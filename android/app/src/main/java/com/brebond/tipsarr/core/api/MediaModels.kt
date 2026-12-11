@@ -37,6 +37,8 @@ data class MediaItem(
     val releaseDate: String? = null,
     val requestStatus: RequestStatus? = null,
     val genreIds: List<Int> = emptyList(),
+    /** Flagged adult on TMDB (only set by a search with adult content included). */
+    val adult: Boolean = false,
 ) {
     val id: String get() = "${type.name}-$tmdbId"
     val releaseYear: String? get() = releaseDate?.take(4)?.takeIf { it.isNotEmpty() }

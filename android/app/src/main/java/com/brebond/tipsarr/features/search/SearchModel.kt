@@ -36,7 +36,8 @@ enum class SearchAvailability { Any, Missing, InLibrary }
 
 enum class SearchSort { Relevance, Rating, Year }
 
-/** What the Filters sheet on Search can change. They apply on the titles already loaded. */
+/** What the Filters sheet on Search can change. They apply on the titles already loaded, except [includeAdult]: it
+ *  changes the search itself (the screen searches again when it changes). */
 data class SearchFilters(
     val genres: Set<String> = emptySet(),
     val anyGenre: Boolean = false,
@@ -45,9 +46,11 @@ data class SearchFilters(
     val minRating: Double? = null,
     val availability: SearchAvailability = SearchAvailability.Any,
     val sort: SearchSort = SearchSort.Relevance,
+    /** Titles flagged adult on TMDB; only offered with the searchAdult permission, off on every new search. */
+    val includeAdult: Boolean = false,
 ) {
     val activeCount: Int
-        get() = listOf(genres.isNotEmpty(), yearFrom != null || yearTo != null, minRating != null, availability != SearchAvailability.Any, sort != SearchSort.Relevance).count { it }
+        get() = listOf(genres.isNotEmpty(), yearFrom != null || yearTo != null, minRating != null, availability != SearchAvailability.Any, sort != SearchSort.Relevance, includeAdult).count { it }
 }
 
 class SearchModel(private val api: TipsarrApi, context: Context) {
@@ -66,12 +69,18 @@ class SearchModel(private val api: TipsarrApi, context: Context) {
     var genres by mutableStateOf<List<MergedGenre>>(emptyList())
         private set
     var filters by mutableStateOf(SearchFilters())
+    /** The person has the searchAdult permission: without it the adult filter does not exist. */
+    var canSearchAdult by mutableStateOf(false)
     var recents by mutableStateOf(prefs.getString(RECENTS, null)?.split('\n')?.filter { it.isNotEmpty() } ?: emptyList())
         private set
 
     private var page = 0
     private var hasMore = false
     private var currentQuery = ""
+    private var currentAdult = false
+
+    /** Adult titles only with the permission (the server ignores the flag without it anyway). */
+    val includeAdult: Boolean get() = filters.includeAdult && canSearchAdult
 
     val trimmed: String get() = query.trim()
 
@@ -151,18 +160,21 @@ class SearchModel(private val api: TipsarrApi, context: Context) {
             people = emptyList()
             return
         }
+        val adult = includeAdult
+        if (adult != currentAdult) { items = emptyList(); people = emptyList() }
         currentQuery = text
+        currentAdult = adult
         if (items.isEmpty() && people.isEmpty()) phase = Phase.Loading
         try {
-            val result = api.search(text, 1)
-            if (currentQuery != text) return
+            val result = api.search(text, 1, adult)
+            if (currentQuery != text || currentAdult != adult) return
             items = result.items.distinctBy { it.id }
             people = result.people
             page = result.page
             hasMore = result.hasMore
             phase = Phase.Loaded
         } catch (e: ApiError) {
-            if (currentQuery == text) phase = Phase.Failed(e)
+            if (currentQuery == text && currentAdult == adult) phase = Phase.Failed(e)
         }
     }
 
@@ -170,9 +182,10 @@ class SearchModel(private val api: TipsarrApi, context: Context) {
         if (phase != Phase.Loaded || !hasMore || loadingMore || index < items.size - 6) return
         loadingMore = true
         val text = currentQuery
+        val adult = currentAdult
         try {
-            val next = api.search(text, page + 1)
-            if (currentQuery != text) return
+            val next = api.search(text, page + 1, adult)
+            if (currentQuery != text || currentAdult != adult) return
             val known = items.mapTo(HashSet()) { it.id }
             items = items + next.items.distinctBy { it.id }.filter { it.id !in known }
             page = next.page

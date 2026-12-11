@@ -34,7 +34,7 @@ private fun SearchAvailability.title(): Int = when (this) {
     SearchAvailability.InLibrary -> R.string.m_search_avail_in
 }
 
-/** Genres, year range, minimum rating, availability and sort for the search results. Changes apply as you make them. */
+/** Genres, year range, minimum rating, availability, sort and (with the permission) adult titles for the search results. Changes apply as you make them. */
 @Composable
 fun SearchFiltersSheet(model: SearchModel, onDismiss: () -> Unit) {
     var filters by remember { mutableStateOf(model.filters) }
@@ -66,5 +66,16 @@ fun SearchFiltersSheet(model: SearchModel, onDismiss: () -> Unit) {
         // Titles are resolved here because FilterSort takes plain strings.
         val titles = SearchSort.entries.associateWith { stringResource(it.title()) }
         FilterSort(filters.sort, SearchSort.entries, { titles.getValue(it) }, { update(filters.copy(sort = it)) })
+        if (model.canSearchAdult) FilterSection(stringResource(R.string.search_adult)) {
+            val options = listOf(false to R.string.search_adult_exclude, true to R.string.search_adult_include)
+            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                options.forEachIndexed { index, (value, label) ->
+                    SegmentedButton(
+                        selected = filters.includeAdult == value, onClick = { update(filters.copy(includeAdult = value)) },
+                        shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                    ) { Text(stringResource(label)) }
+                }
+            }
+        }
     }
 }
