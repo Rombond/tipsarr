@@ -6,7 +6,10 @@ import (
 	"errors"
 	"log/slog"
 	"net/http"
+	"strconv"
+	"strings"
 	"sync"
+	"time"
 
 	"github.com/Rombond/tipsarr/backend/internal/jobs"
 	"github.com/Rombond/tipsarr/backend/internal/library"
@@ -101,6 +104,9 @@ func registerSync(api huma.API, d Deps) {
 					"send it in the X-Tipsarr-Token header instead (see Settings > Jellyfin). The address form will be removed in a future major version")
 			})
 		}
+		if err := d.Store.SetSetting(ctx, settingWebhookLastAt, strconv.FormatInt(time.Now().Unix(), 10)); err != nil {
+			slog.Warn("Jellyfin webhook: save last received", "err", err)
+		}
 		switch in.Body.NotificationType {
 		case "ItemAdded", "ItemDeleted":
 			d.Library.QueueLibrary()
@@ -108,6 +114,20 @@ func registerSync(api huma.API, d Deps) {
 			d.Library.QueueUserHistory(library.NormalizeID(in.Body.UserID))
 		}
 		return &struct{}{}, nil
+	})
+}
+
+// jellyfinHookPlainText lets the Jellyfin webhook post its JSON body as text/plain: the plugin's
+// Generic destination sends that content type unless a Content-Type header is added, and the
+// request would otherwise be refused (415) with only a warning in Jellyfin's log. Only this path:
+// elsewhere text/plain stays refused, as browsers send it cross-site without a preflight.
+func jellyfinHookPlainText(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.Method == http.MethodPost && r.URL.Path == "/api/v1/hooks/jellyfin" &&
+			strings.HasPrefix(strings.ToLower(r.Header.Get("Content-Type")), "text/plain") {
+			r.Header.Set("Content-Type", "application/json")
+		}
+		next.ServeHTTP(w, r)
 	})
 }
 

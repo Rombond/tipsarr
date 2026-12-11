@@ -125,7 +125,7 @@
     <string name="error_chart_not_found">No chart is stored for that weekend.</string>
     <string name="error_demo_disabled">Disabled in the demo: this would contact another service.</string>
     <string name="error_demo_expired">Your demo session has ended. Reload the page to start a new one.</string>
-    <string name="error_duplicate_request">This title already has an active request.</string>
+    <string name="error_duplicate_request">This title, or one of the chosen seasons, already has an active request.</string>
     <string name="error_follow_final">This request is finished: there is nothing left to follow.</string>
     <string name="error_follow_limit">Too many requests are followed on this device.</string>
     <string name="error_forbidden">You are not allowed to do this.</string>
@@ -641,6 +641,8 @@
     <string name="perm_requesttv_desc">May request TV shows.</string>
     <string name="perm_requestview">View all requests</string>
     <string name="perm_requestview_desc">Sees everyone\'s requests, not only their own.</string>
+    <string name="perm_searchadult">Search adult content</string>
+    <string name="perm_searchadult_desc">May include titles flagged adult on TMDB in search. Off by default on every search.</string>
     <string name="perm_viewissues">View all issues</string>
     <string name="perm_viewissues_desc">Sees everyone\'s issues, not only their own.</string>
     <string name="person_biography">Biography</string>
@@ -782,6 +784,10 @@
     <string name="requests_tabs_aria">Request status</string>
     <string name="requests_title">Requests</string>
     <string name="requests_total">%1$s request | %1$s requests</string>
+    <string name="search_adult">Adult content</string>
+    <string name="search_adult_badge">18+</string>
+    <string name="search_adult_exclude">Excluded</string>
+    <string name="search_adult_include">Included</string>
     <string name="search_aria">Search movies, TV shows and people</string>
     <string name="search_avail">Availability</string>
     <string name="search_avail_in">In library</string>

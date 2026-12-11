@@ -145,7 +145,10 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
     val tabNow = rememberUpdatedState(tab)
     val toasts = remember { ToastCenter(scope) }
     val openTitle: (MediaItem) -> Unit = { model.openTitle(tab, MediaRoute(it.type, it.tmdbId, it.title)) }
-    LaunchedEffect(profile) { model.me = profile }
+    LaunchedEffect(profile) {
+        model.me = profile
+        model.search.canSearchAdult = profile.can(Permission.SEARCH_ADULT)
+    }
     LaunchedEffect(tab, model.me.effectivePermissions) { model.refreshPending() }
     // No region yet: the phone's one, which the person can change in Settings.
     LaunchedEffect(account.id, profile.region) {

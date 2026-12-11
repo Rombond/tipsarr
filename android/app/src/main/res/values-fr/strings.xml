@@ -125,7 +125,7 @@
     <string name="error_chart_not_found">Aucun classement n’est enregistré pour ce week-end.</string>
     <string name="error_demo_disabled">Désactivé dans la démo : cette action contacterait un autre service.</string>
     <string name="error_demo_expired">Ta session de démo est terminée. Recharge la page pour en commencer une nouvelle.</string>
-    <string name="error_duplicate_request">Ce titre a déjà une demande en cours.</string>
+    <string name="error_duplicate_request">Ce titre, ou une des saisons choisies, a déjà une demande en cours.</string>
     <string name="error_follow_final">Cette demande est terminée : il n’y a plus rien à suivre.</string>
     <string name="error_follow_limit">Trop de demandes sont suivies sur cet appareil.</string>
     <string name="error_forbidden">Tu n’as pas le droit de faire ça.</string>
@@ -641,6 +641,8 @@
     <string name="perm_requesttv_desc">Peut demander des séries.</string>
     <string name="perm_requestview">Voir toutes les demandes</string>
     <string name="perm_requestview_desc">Voit les demandes de tout le monde, pas seulement les siennes.</string>
+    <string name="perm_searchadult">Rechercher du contenu adulte</string>
+    <string name="perm_searchadult_desc">Peut inclure dans la recherche les titres marqués adultes sur TMDB. Désactivé par défaut à chaque recherche.</string>
     <string name="perm_viewissues">Voir tous les signalements</string>
     <string name="perm_viewissues_desc">Voit les signalements de tout le monde, pas seulement les siens.</string>
     <string name="person_biography">Biographie</string>
@@ -782,6 +784,10 @@
     <string name="requests_tabs_aria">Statut des demandes</string>
     <string name="requests_title">Demandes</string>
     <string name="requests_total">%1$s demande | %1$s demandes</string>
+    <string name="search_adult">Contenu adulte</string>
+    <string name="search_adult_badge">18+</string>
+    <string name="search_adult_exclude">Exclu</string>
+    <string name="search_adult_include">Inclus</string>
     <string name="search_aria">Rechercher des films, des séries et des personnes</string>
     <string name="search_avail">Disponibilité</string>
     <string name="search_avail_in">Dans la bibliothèque</string>

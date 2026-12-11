@@ -1,12 +1,15 @@
 <script lang="ts">
 	import { t } from '$lib/i18n/index.svelte';
 	import { page } from '$app/state';
+	import { untrack } from 'svelte';
 	import { api, unwrap, errorText, type Schemas } from '$lib/api/client';
 	import MediaCard from '$lib/components/media/media-card.svelte';
 	import PersonCard from '$lib/components/media/person-card.svelte';
 	import { Skeleton } from '$lib/components/ui/skeleton';
 	import SimpleSelect from '$lib/components/ui/simple-select.svelte';
 	import { Input } from '$lib/components/ui/input';
+	import { auth } from '$lib/stores/auth.svelte';
+	import { P } from '$lib/permissions';
 	import ArrowLeftIcon from '@lucide/svelte/icons/arrow-left';
 	import FilterIcon from '@lucide/svelte/icons/sliders-horizontal';
 	import XIcon from '@lucide/svelte/icons/x';
@@ -27,7 +30,12 @@
 	let minRating = $state('');
 	let avail = $state('any');
 	let sort = $state<Sort>('relevance');
-	const activeFilters = $derived([yearFrom, yearTo, minRating].filter(Boolean).length + (avail !== 'any' ? 1 : 0) + (sort !== 'relevance' ? 1 : 0));
+	// Adult titles are the one filter the server applies: shown only with the searchAdult permission, off by default.
+	const mayAdult = $derived(auth.can(P.searchAdult));
+	let adult = $state(false);
+	const activeFilters = $derived(
+		[yearFrom, yearTo, minRating].filter(Boolean).length + (avail !== 'any' ? 1 : 0) + (sort !== 'relevance' ? 1 : 0) + (adult ? 1 : 0),
+	);
 
 	function yearOf(i: Schemas['Item']) {
 		return Number(i.releaseDate?.slice(0, 4)) || 0;
@@ -52,6 +60,11 @@
 		yearFrom = yearTo = minRating = '';
 		avail = 'any';
 		sort = 'relevance';
+		if (adult) setAdult(false);
+	}
+	function setAdult(on: boolean) {
+		adult = on;
+		load();
 	}
 
 	const allMovies = $derived(result?.items.filter((i) => i.type === 'movie') ?? []);
@@ -72,7 +85,7 @@
 		loading = true;
 		error = null;
 		try {
-			result = await unwrap(api.GET('/search', { params: { query: { q: query, tags: true } } }));
+			result = await unwrap(api.GET('/search', { params: { query: { q: query, tags: true, adult: adult && mayAdult } } }));
 		} catch (e) {
 			error = e as Error;
 		} finally {
@@ -86,6 +99,10 @@
 		{ value: 'year', label: t('library.sort_year') },
 	]);
 	const ratingOptions = $derived([{ value: '', label: t('library.any') }, ...[5, 6, 7, 8].map((n) => ({ value: String(n), label: `${n}+` }))]);
+	const adultOptions = $derived([
+		{ value: 'no', label: t('search.adult_exclude') },
+		{ value: 'yes', label: t('search.adult_include') },
+	]);
 	const availOptions = $derived([
 		{ value: 'any', label: t('library.any') },
 		{ value: 'missing', label: t('search.avail_missing') },
@@ -95,7 +112,8 @@
 	$effect(() => {
 		query;
 		tab = 'all';
-		load();
+		// untracked: load also reads the adult filter, which reloads by itself (setAdult)
+		untrack(load);
 	});
 </script>
 
@@ -160,7 +178,7 @@
 				{/if}
 			</div>
 			{#if panelOpen}
-				<div class="grid gap-3 rounded-lg border border-border p-4 sm:grid-cols-2 lg:grid-cols-4">
+				<div class="grid gap-3 rounded-lg border border-border p-4 sm:grid-cols-2 {mayAdult ? 'lg:grid-cols-5' : 'lg:grid-cols-4'}">
 					<div class="grid gap-1 text-sm">
 						<span class="font-medium">{t('library.year')}</span>
 						<div class="flex items-center gap-2">
@@ -181,6 +199,12 @@
 						<span class="font-medium">{t('library.sort_by')}</span>
 						<SimpleSelect label={t('library.sort_by')} value={sort} options={sortOptions} onchange={(v) => (sort = v as Sort)} class="w-full" />
 					</div>
+					{#if mayAdult}
+						<div class="grid gap-1 text-sm">
+							<span class="font-medium">{t('search.adult')}</span>
+							<SimpleSelect label={t('search.adult')} value={adult ? 'yes' : 'no'} options={adultOptions} onchange={(v) => setAdult(v === 'yes')} class="w-full" />
+						</div>
+					{/if}
 				</div>
 			{/if}
 		</div>
