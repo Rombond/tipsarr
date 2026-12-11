@@ -387,6 +387,22 @@ func (s *Store) ActiveRequestStatuses(ctx context.Context, mediaType string, ids
 	return out, nil
 }
 
+// ActiveRequestedSeasons lists the seasons of a show covered by an active (pending or approved) request.
+func (s *Store) ActiveRequestedSeasons(ctx context.Context, tmdbID int) (map[int]bool, error) {
+	var nums []int
+	if err := s.DB.NewSelect().TableExpr("request_seasons AS rs").ColumnExpr("rs.season_number").
+		Join("JOIN requests AS r ON r.id = rs.request_id").
+		Where("r.media_type = 'tv'").Where("r.tmdb_id = ?", tmdbID).
+		Where("r.status IN (?)", bun.In([]string{StatusPending, StatusApproved})).Scan(ctx, &nums); err != nil {
+		return nil, err
+	}
+	out := make(map[int]bool, len(nums))
+	for _, n := range nums {
+		out[n] = true
+	}
+	return out, nil
+}
+
 // RequestsAwaitingAlert lists requests that turned available but whose alert has not been handled.
 func (s *Store) RequestsAwaitingAlert(ctx context.Context) ([]Request, error) {
 	var rows []Request

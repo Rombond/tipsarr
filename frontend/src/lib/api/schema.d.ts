@@ -2847,6 +2847,8 @@ export interface components {
             /** Format: int64 */
             number: number;
             posterPath?: string;
+            /** @description An active request already covers this season */
+            requested: boolean;
         };
         SeasonDetail: {
             airDate?: string;
