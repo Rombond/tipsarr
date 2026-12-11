@@ -35,6 +35,9 @@ const (
 	ViewIssues         Mask = 2097152 // see everyone's issues
 	CreateIssues       Mask = 4194304 // report a problem with a title
 
+	// Tipsarr's own flags: far above Seerr's numbers so a future Seerr flag never collides.
+	SearchAdult Mask = 1 << 40 // may include titles flagged adult on TMDB in search
+
 	// Reserved: part of the mask so the numbers match Seerr, but no feature uses them yet.
 	AutoRequest      Mask = 8388608
 	AutoRequestMovie Mask = 16777216
@@ -49,7 +52,7 @@ const (
 type Flag struct {
 	Name     string   `json:"name"`
 	Value    Mask     `json:"value"`
-	Group    string   `json:"group" enum:"admin,requests,auto-approve,issues,reserved"`
+	Group    string   `json:"group" enum:"admin,requests,auto-approve,issues,discover,reserved"`
 	Implies  []string `json:"implies,omitempty" doc:"Flags that come with this one and cannot be switched off while it is on"`
 	Reserved bool     `json:"reserved" doc:"Defined so the numbers match Seerr; no feature uses it yet, hide it"`
 }
@@ -76,6 +79,7 @@ var Catalog = []Flag{
 	{Name: "manageIssues", Value: ManageIssues, Group: "issues", Implies: []string{"viewIssues", "createIssues"}},
 	{Name: "viewIssues", Value: ViewIssues, Group: "issues"},
 	{Name: "createIssues", Value: CreateIssues, Group: "issues"},
+	{Name: "searchAdult", Value: SearchAdult, Group: "discover"},
 	{Name: "autoRequest", Value: AutoRequest, Group: "reserved", Reserved: true, Implies: []string{"autoRequestMovie", "autoRequestTV"}},
 	{Name: "autoRequestMovie", Value: AutoRequestMovie, Group: "reserved", Reserved: true},
 	{Name: "autoRequestTV", Value: AutoRequestTV, Group: "reserved", Reserved: true},

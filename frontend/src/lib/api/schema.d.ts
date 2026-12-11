@@ -1936,6 +1936,8 @@ export interface components {
             role: "admin" | "user";
         };
         Detail: {
+            /** @description Flagged adult on TMDB (only returned by a search with adult=true) */
+            adult?: boolean;
             /**
              * @description Library availability (filled by library sync)
              * @enum {string}
@@ -2113,7 +2115,7 @@ export interface components {
         };
         Flag: {
             /** @enum {string} */
-            group: "admin" | "requests" | "auto-approve" | "issues" | "reserved";
+            group: "admin" | "requests" | "auto-approve" | "issues" | "discover" | "reserved";
             /** @description Flags that come with this one and cannot be switched off while it is on */
             implies?: string[];
             name: string;
@@ -2176,6 +2178,8 @@ export interface components {
             ok: boolean;
         };
         HistoryItem: {
+            /** @description Flagged adult on TMDB (only returned by a search with adult=true) */
+            adult?: boolean;
             /**
              * @description Library availability (filled by library sync)
              * @enum {string}
@@ -2336,6 +2340,8 @@ export interface components {
             updatedAt: number;
         };
         Item: {
+            /** @description Flagged adult on TMDB (only returned by a search with adult=true) */
+            adult?: boolean;
             /**
              * @description Library availability (filled by library sync)
              * @enum {string}
@@ -3153,6 +3159,8 @@ export interface components {
             shows: number;
         };
         Teaser: {
+            /** @description Flagged adult on TMDB (only returned by a search with adult=true) */
+            adult?: boolean;
             /**
              * @description Library availability (filled by library sync)
              * @enum {string}
@@ -9510,6 +9518,8 @@ export interface operations {
                 q: string;
                 /** @description Also look for titles carrying a matching tag (slower; for the results page) */
                 tags?: boolean;
+                /** @description Include titles flagged adult on TMDB. Needs the searchAdult permission; ignored without it and on the demo server */
+                adult?: boolean;
             };
             header?: never;
             path?: never;

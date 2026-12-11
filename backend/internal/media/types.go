@@ -21,6 +21,7 @@ type Item struct {
 	BackdropPath  string  `json:"backdropPath,omitempty"`
 	VoteAverage   float64 `json:"voteAverage"`
 	GenreIDs      []int   `json:"genreIds,omitempty"`
+	Adult         bool    `json:"adult,omitempty" doc:"Flagged adult on TMDB (only returned by a search with adult=true)"`
 	Availability  string  `json:"availability" enum:"none,partial,available" doc:"Library availability (filled by library sync)"`
 	RequestStatus string  `json:"requestStatus,omitempty" enum:"pending,approved" doc:"Set while an active request exists for this title"`
 }

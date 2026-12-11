@@ -403,6 +403,9 @@ components:
     Detail:
       additionalProperties: false
       properties:
+        adult:
+          description: Flagged adult on TMDB (only returned by a search with adult=true)
+          type: boolean
         availability:
           description: Library availability (filled by library sync)
           enum:
@@ -742,6 +745,7 @@ components:
             - requests
             - auto-approve
             - issues
+            - discover
             - reserved
           type: string
         implies:
@@ -903,6 +907,9 @@ components:
     HistoryItem:
       additionalProperties: false
       properties:
+        adult:
+          description: Flagged adult on TMDB (only returned by a search with adult=true)
+          type: boolean
         availability:
           description: Library availability (filled by library sync)
           enum:
@@ -1263,6 +1270,9 @@ components:
     Item:
       additionalProperties: false
       properties:
+        adult:
+          description: Flagged adult on TMDB (only returned by a search with adult=true)
+          type: boolean
         availability:
           description: Library availability (filled by library sync)
           enum:
@@ -2913,6 +2923,9 @@ components:
     Teaser:
       additionalProperties: false
       properties:
+        adult:
+          description: Flagged adult on TMDB (only returned by a search with adult=true)
+          type: boolean
         availability:
           description: Library availability (filled by library sync)
           enum:
@@ -8699,6 +8712,13 @@ paths:
           name: tags
           schema:
             description: Also look for titles carrying a matching tag (slower; for the results page)
+            type: boolean
+        - description: Include titles flagged adult on TMDB. Needs the searchAdult permission; ignored without it and on the demo server
+          explode: false
+          in: query
+          name: adult
+          schema:
+            description: Include titles flagged adult on TMDB. Needs the searchAdult permission; ignored without it and on the demo server
             type: boolean
       responses:
         "200":
