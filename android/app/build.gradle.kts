@@ -22,6 +22,7 @@ android {
     }
     namespace = "com.brebond.tipsarr"
     compileSdk = 37
+    compileSdkMinor = 2
 
     defaultConfig {
         applicationId = "com.brebond.tipsarr"
