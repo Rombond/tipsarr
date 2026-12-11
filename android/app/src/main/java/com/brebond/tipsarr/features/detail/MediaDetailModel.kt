@@ -130,6 +130,8 @@ class MediaDetailModel(
         get() {
             val detail = detail ?: return DetailAction.Request
             if (detail.availability == Availability.Available) return DetailAction.Available(detail.watchUrl)
+            // A show with seasons nobody has requested yet can still be requested.
+            if (route.type == MediaType.Tv && requestableSeasons.isNotEmpty() && (request?.isOpen == true || detail.requestOpen)) return DetailAction.Request
             request?.let { request ->
                 if (request.isOpen) return DetailAction.InProgress(request.state, cancellable = true)
                 if (request.state == RequestState.Declined) return DetailAction.RequestAgain
@@ -140,12 +142,12 @@ class MediaDetailModel(
             return DetailAction.Request
         }
 
-    /** Radarr monitors the movie, or every season of the show is in the library or monitored by Sonarr. */
+    /** Radarr monitors the movie, or every season of the show is in the library, monitored by Sonarr or requested. */
     private val nothingLeftToRequest: Boolean
         get() {
             val detail = detail ?: return false
             if (route.type == MediaType.Movie) return detail.monitored
-            return regularSeasons.isNotEmpty() && regularSeasons.all { it.isComplete || it.monitored }
+            return regularSeasons.isNotEmpty() && requestableSeasons.isEmpty()
         }
 
     /** The badge next to the title. */
@@ -159,6 +161,13 @@ class MediaDetailModel(
         }
 
     val regularSeasons: List<SeasonInfo> get() = detail?.seasons.orEmpty().filter { it.number > 0 }
+
+    /** The season is missing, not monitored and no active request covers it (anyone's, or one the user just made). */
+    fun isRequestable(season: SeasonInfo): Boolean =
+        !season.isComplete && !season.monitored && !season.requested && season.number !in coveredSeasons
+
+    /** Seasons a new request can still ask for. */
+    val requestableSeasons: List<SeasonInfo> get() = regularSeasons.filter(::isRequestable)
 
     // Actions
 
