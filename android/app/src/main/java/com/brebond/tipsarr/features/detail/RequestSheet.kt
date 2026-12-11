@@ -145,8 +145,11 @@ fun RequestSheet(model: MediaDetailModel, onDismiss: () -> Unit, onDone: (Reques
                                 Text(season.name, fontSize = Tokens.FontSize.body, fontWeight = FontWeight.SemiBold, color = Tokens.palette.fg)
                                 if (season.episodeCount > 0) Text(context.plural("seasons_episodes", season.episodeCount), fontSize = Tokens.FontSize.footnote, color = Tokens.palette.mutedFg)
                             }
-                            season.badges.forEach { StatusBadge(it) }
-                            if (covered && !inLibrary && !tracked && !season.requested) StatusBadge(model.request?.state ?: com.brebond.tipsarr.ui.RequestState.Requested)
+                            // Stacked: two badges side by side squeeze the season name to one letter per line.
+                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.xs)) {
+                                season.badges.forEach { StatusBadge(it) }
+                                if (covered && !inLibrary && !tracked && !season.requested) StatusBadge(model.request?.state ?: com.brebond.tipsarr.ui.RequestState.Requested)
+                            }
                         }
                     }
                 }

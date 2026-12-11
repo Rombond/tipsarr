@@ -129,8 +129,11 @@ struct RequestSheet: View {
                             }
                         }
                         Spacer()
-                        ForEach(season.badges, id: \.self) { StatusBadge(state: $0) }
-                        if covered && !inLibrary && !tracked && !season.requested { StatusBadge(state: model.request?.state ?? .requested) }
+                        // Stacked: two badges side by side squeeze the season name.
+                        VStack(alignment: .trailing, spacing: Tokens.Spacing.xs) {
+                            ForEach(season.badges, id: \.self) { StatusBadge(state: $0) }
+                            if covered && !inLibrary && !tracked && !season.requested { StatusBadge(state: model.request?.state ?? .requested) }
+                        }
                     }
                     .padding(Tokens.Spacing.md)
                     .frame(minHeight: Tokens.Size.touchTarget + Tokens.Spacing.md)
