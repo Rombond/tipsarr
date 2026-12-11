@@ -95,6 +95,8 @@ final class MediaDetailModel {
     var action: DetailAction {
         guard let detail else { return .request }
         if detail.availability == .available { return .available(detail.watchURL) }
+        // A show with seasons nobody has requested yet can still be requested.
+        if route.type == .tv && !requestableSeasons.isEmpty && (request?.isOpen == true || detail.requestOpen) { return .request }
         if let request {
             if request.isOpen { return .inProgress(request.state, cancellable: true) }
             if request.state == .declined { return .requestAgain }
@@ -116,14 +118,22 @@ final class MediaDetailModel {
         }
     }
 
-    /// Radarr monitors the movie, or every season of the show is in the library or monitored by Sonarr.
+    /// Radarr monitors the movie, or every season of the show is in the library, monitored by Sonarr or requested.
     private var nothingLeftToRequest: Bool {
         guard let detail else { return false }
         if route.type == .movie { return detail.monitored }
-        return !regularSeasons.isEmpty && regularSeasons.allSatisfy { $0.isComplete || $0.monitored }
+        return !regularSeasons.isEmpty && requestableSeasons.isEmpty
     }
 
     var regularSeasons: [SeasonInfo] { (detail?.seasons ?? []).filter { $0.number > 0 } }
+
+    /// The season is missing, not monitored and no active request covers it (anyone's, or one the user just made).
+    func isRequestable(_ season: SeasonInfo) -> Bool {
+        !season.isComplete && !season.monitored && !season.requested && !coveredSeasons.contains(season.number)
+    }
+
+    /// Seasons a new request can still ask for.
+    var requestableSeasons: [SeasonInfo] { regularSeasons.filter(isRequestable) }
 
     // MARK: Actions
 

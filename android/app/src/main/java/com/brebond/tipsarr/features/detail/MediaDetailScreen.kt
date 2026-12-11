@@ -153,7 +153,7 @@ fun MediaDetailScreen(model: MediaDetailModel, serverUrl: String, onBack: () -> 
                 if (model.prepareRequest()) {
                     sheet = DetailSheet.Request
                 } else {
-                    val seasons = if (model.route.type == MediaType.Tv) model.regularSeasons.map { it.number } else null
+                    val seasons = if (model.route.type == MediaType.Tv) model.requestableSeasons.map { it.number } else null
                     announce(model.submitRequest(seasons, null, null))
                 }
             } catch (e: ApiError) { fail(e) }

@@ -30,7 +30,7 @@ import (
 
 var (
 	ErrAlreadyAvailable = errors.New("already available in the library")
-	ErrDuplicate        = errors.New("this title already has an active request")
+	ErrDuplicate        = errors.New("this title or season already has an active request")
 	ErrAlreadyMonitored = errors.New("Radarr/Sonarr already monitors it and will fetch what is missing")
 	ErrNoInstance       = errors.New("no Radarr/Sonarr instance is configured for this media type")
 	ErrBadState         = errors.New("request is not in a state that allows this")
@@ -60,10 +60,13 @@ type Service struct {
 	libGenSeen int64 // library generation CloseFulfilled last checked; -1 = never
 	progress   map[string]Progress
 	seasons    map[string][]SeasonProgress // shows: per-season completion while in flight
+
+	followUps      map[string]*followUp // request id -> library refreshes still due after its download
+	followUpDelays []time.Duration
 }
 
 func New(s *store.Store, m *media.Service, h *events.Hub, n *notify.Service, dryRun bool) *Service {
-	svc := &Service{store: s, media: m, hub: h, notify: n, dryRun: dryRun, progress: map[string]Progress{}, seasons: map[string][]SeasonProgress{}, now: time.Now, titleHold: titleHold, seasonHold: seasonHold, libGenSeen: -1}
+	svc := &Service{store: s, media: m, hub: h, notify: n, dryRun: dryRun, progress: map[string]Progress{}, seasons: map[string][]SeasonProgress{}, now: time.Now, titleHold: titleHold, seasonHold: seasonHold, libGenSeen: -1, followUps: map[string]*followUp{}, followUpDelays: followUpDelays}
 	svc.newServarr = func(in *store.ServarrInstance) *servarr.Client {
 		return servarr.New(in.Kind, in.URL, in.APIKey, dryRun)
 	}
@@ -389,12 +392,14 @@ func (s *Service) Create(ctx context.Context, u *store.User, p CreateParams) (*V
 	if d.Monitored {
 		return nil, ErrAlreadyMonitored
 	}
-	active, err := s.store.ActiveRequestStatuses(ctx, p.Type, []int{p.TMDBID})
-	if err != nil {
-		return nil, err
-	}
-	if active[p.TMDBID] != "" {
-		return nil, ErrDuplicate
+	if p.Type == "movie" {
+		active, err := s.store.ActiveRequestStatuses(ctx, p.Type, []int{p.TMDBID})
+		if err != nil {
+			return nil, err
+		}
+		if active[p.TMDBID] != "" {
+			return nil, ErrDuplicate
+		}
 	}
 
 	var seasons []int
@@ -410,13 +415,23 @@ func (s *Service) Create(ctx context.Context, u *store.User, p CreateParams) (*V
 		if len(valid) == 0 {
 			return nil, fmt.Errorf("%w: this show has no seasons yet", ErrInvalid)
 		}
+		// an active request covers only its own seasons: the others stay requestable (#94)
+		requested, err := s.store.ActiveRequestedSeasons(ctx, p.TMDBID)
+		if err != nil {
+			return nil, err
+		}
 		if len(p.Seasons) == 0 {
 			for n := range valid {
-				if !done[n] {
+				if !done[n] && !requested[n] {
 					seasons = append(seasons, n) // "every season" means every season the library still lacks
 				}
 			}
 			if len(seasons) == 0 {
+				for n := range requested {
+					if valid[n] && !done[n] {
+						return nil, ErrDuplicate
+					}
+				}
 				for n := range tracked {
 					if tracked[n] {
 						return nil, ErrAlreadyMonitored
@@ -435,6 +450,9 @@ func (s *Service) Create(ctx context.Context, u *store.User, p CreateParams) (*V
 				}
 				if done[n] {
 					return nil, fmt.Errorf("%w: season %d is already in the library", ErrAlreadyAvailable, n)
+				}
+				if requested[n] {
+					return nil, fmt.Errorf("%w: season %d", ErrDuplicate, n)
 				}
 				if !seen[n] {
 					seen[n] = true

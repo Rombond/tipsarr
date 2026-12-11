@@ -4,7 +4,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import * as Dialog from '$lib/components/ui/dialog';
 	import StatusBadge from '$lib/components/ui/status-badge.svelte';
-	import { seasonStatuses } from '$lib/status';
+	import { seasonStatuses, seasonWanted } from '$lib/status';
 	import SimpleSelect from '$lib/components/ui/simple-select.svelte';
 
 	export type RequestChoice = { seasons?: number[]; qualityProfileId?: number; rootFolder?: string };
@@ -37,8 +37,8 @@
 	} = $props();
 
 	const regular = $derived(seasons.filter((s) => s.number > 0));
-	// seasons the library already holds in full cannot be asked for again
-	const wanted = $derived(regular.filter((s) => !(s.episodeCount > 0 && s.libraryEpisodes >= s.episodeCount) && !s.monitored));
+	// seasons the library holds in full, Sonarr monitors or a request already covers cannot be asked for again
+	const wanted = $derived(regular.filter(seasonWanted));
 	const askSeasons = $derived(type === 'tv' && regular.length > 1);
 	let picked = $state<number[]>([]);
 	let profile = $state('');

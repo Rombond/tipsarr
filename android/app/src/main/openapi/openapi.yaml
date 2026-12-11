@@ -403,6 +403,9 @@ components:
     Detail:
       additionalProperties: false
       properties:
+        adult:
+          description: Flagged adult on TMDB (only returned by a search with adult=true)
+          type: boolean
         availability:
           description: Library availability (filled by library sync)
           enum:
@@ -903,6 +906,9 @@ components:
     HistoryItem:
       additionalProperties: false
       properties:
+        adult:
+          description: Flagged adult on TMDB (only returned by a search with adult=true)
+          type: boolean
         availability:
           description: Library availability (filled by library sync)
           enum:
@@ -1263,6 +1269,9 @@ components:
     Item:
       additionalProperties: false
       properties:
+        adult:
+          description: Flagged adult on TMDB (only returned by a search with adult=true)
+          type: boolean
         availability:
           description: Library availability (filled by library sync)
           enum:
@@ -2285,6 +2294,9 @@ components:
           type: integer
         posterPath:
           type: string
+        requested:
+          description: An active request already covers this season
+          type: boolean
       required:
         - number
         - name
@@ -2491,6 +2503,10 @@ components:
         tmdbConfigured:
           description: Secrets are write-only; this only says whether a key is saved
           type: boolean
+        webhookLastAt:
+          description: When the last Jellyfin webhook with a valid token arrived (Unix seconds); 0 = never
+          format: int64
+          type: integer
         webhookPath:
           description: Path for the Jellyfin webhook plugin to call, with the secret in the X-Tipsarr-Token header (read it with POST /admin/secrets/jellyfin_webhook/reveal)
           type: string
@@ -2505,6 +2521,7 @@ components:
         - boxofficeRegions
         - webhookPath
         - webhookTokenConfigured
+        - webhookLastAt
         - dryRun
         - oidcIssuer
         - oidcClientId
@@ -2905,6 +2922,9 @@ components:
     Teaser:
       additionalProperties: false
       properties:
+        adult:
+          description: Flagged adult on TMDB (only returned by a search with adult=true)
+          type: boolean
         availability:
           description: Library availability (filled by library sync)
           enum:
@@ -8691,6 +8711,13 @@ paths:
           name: tags
           schema:
             description: Also look for titles carrying a matching tag (slower; for the results page)
+            type: boolean
+        - description: Include titles flagged adult on TMDB. Needs the searchAdult permission; ignored without it and on the demo server
+          explode: false
+          in: query
+          name: adult
+          schema:
+            description: Include titles flagged adult on TMDB. Needs the searchAdult permission; ignored without it and on the demo server
             type: boolean
       responses:
         "200":

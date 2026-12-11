@@ -74,7 +74,7 @@ fun RequestSheet(model: MediaDetailModel, onDismiss: () -> Unit, onDone: (Reques
     val scope = rememberCoroutineScope()
     val detail = model.detail
     val isTv = model.route.type == MediaType.Tv
-    val selectable = model.regularSeasons.filter { it.number !in model.coveredSeasons && !it.isComplete && !it.monitored }
+    val selectable = model.requestableSeasons
     var selected by remember { mutableStateOf(selectable.map { it.number }.toSet()) }
     var profileId by remember { mutableStateOf(model.options?.qualityProfileId) }
     var folder by remember { mutableStateOf(model.options?.let { it.rootFolder.ifEmpty { it.rootFolders.firstOrNull()?.path } }) }
@@ -128,7 +128,7 @@ fun RequestSheet(model: MediaDetailModel, onDismiss: () -> Unit, onDone: (Reques
                     model.regularSeasons.forEach { season ->
                         val inLibrary = season.isComplete
                         val tracked = season.monitored && !inLibrary
-                        val covered = season.number in model.coveredSeasons || inLibrary || tracked
+                        val covered = !model.isRequestable(season)
                         val isSelected = season.number in selected
                         Row(
                             Modifier.fillMaxWidth().defaultMinSize(minHeight = Tokens.Size.touchTarget + Tokens.Spacing.md)
@@ -145,8 +145,11 @@ fun RequestSheet(model: MediaDetailModel, onDismiss: () -> Unit, onDone: (Reques
                                 Text(season.name, fontSize = Tokens.FontSize.body, fontWeight = FontWeight.SemiBold, color = Tokens.palette.fg)
                                 if (season.episodeCount > 0) Text(context.plural("seasons_episodes", season.episodeCount), fontSize = Tokens.FontSize.footnote, color = Tokens.palette.mutedFg)
                             }
-                            season.badges.forEach { StatusBadge(it) }
-                            if (covered && !inLibrary && !tracked) StatusBadge(model.request?.state ?: com.brebond.tipsarr.ui.RequestState.Requested)
+                            // Stacked: two badges side by side squeeze the season name to one letter per line.
+                            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.xs)) {
+                                season.badges.forEach { StatusBadge(it) }
+                                if (covered && !inLibrary && !tracked && !season.requested) StatusBadge(model.request?.state ?: com.brebond.tipsarr.ui.RequestState.Requested)
+                            }
                         }
                     }
                 }
