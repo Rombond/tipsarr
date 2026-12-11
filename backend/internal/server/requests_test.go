@@ -1025,7 +1025,7 @@ func TestRequestOtherSeasons(t *testing.T) {
 		t.Fatalf("season 2 is still missing, the detail must stay requestable: %s", b)
 	}
 	if !strings.Contains(b, `"number":1,"name":"Season 1","episodeCount":10,"libraryEpisodes":0,"monitored":false,"requested":true`) ||
-		!strings.Contains(b, `"number":2,"name":"Season 2","episodeCount":10,"libraryEpisodes":0,"monitored":false,"requested":false`) {
+		!strings.Contains(b, `"number":2,"name":"Season 2","episodeCount":10,"libraryEpisodes":0,"monitored":false}`) {
 		t.Fatalf("seasons should say which one is requested: %s", b)
 	}
 	// the season already asked for is refused, by name

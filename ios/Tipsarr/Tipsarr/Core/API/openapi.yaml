@@ -2205,7 +2205,6 @@ components:
         - episodeCount
         - libraryEpisodes
         - monitored
-        - requested
       type: object
     SeasonDetail:
       properties:

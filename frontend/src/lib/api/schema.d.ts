@@ -2848,7 +2848,7 @@ export interface components {
             number: number;
             posterPath?: string;
             /** @description An active request already covers this season */
-            requested: boolean;
+            requested?: boolean;
         };
         SeasonDetail: {
             airDate?: string;
