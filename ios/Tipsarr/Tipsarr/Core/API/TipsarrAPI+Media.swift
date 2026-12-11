@@ -141,7 +141,7 @@ extension MediaDetail {
             requestOpen: d.requestStatus != nil,
             monitored: d.monitored ?? false,
             seasons: (d.seasons ?? []).map {
-                SeasonInfo(number: Int($0.number), name: $0.name, episodeCount: Int($0.episodeCount), airDate: $0.airDate, libraryEpisodes: Int($0.libraryEpisodes), monitored: $0.monitored)
+                SeasonInfo(number: Int($0.number), name: $0.name, episodeCount: Int($0.episodeCount), airDate: $0.airDate, libraryEpisodes: Int($0.libraryEpisodes), monitored: $0.monitored, requested: $0.requested)
             },
             seasonNumbering: d.seasonNumbering?.rawValue,
             seasonNumberingDiffers: d.seasonNumberingDiffers ?? false,
