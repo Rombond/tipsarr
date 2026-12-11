@@ -105,7 +105,7 @@ fun SearchScreen(
     modifier: Modifier = Modifier,
 ) {
     // Debounce: typing restarts this effect before the request starts.
-    LaunchedEffect(model.query) {
+    LaunchedEffect(model.query, model.includeAdult) {
         delay(350)
         model.search()
     }

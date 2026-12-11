@@ -14,7 +14,7 @@ struct RootView: View {
             case .login(let server, let username):
                 LoginView(server: server, prefillUsername: username)
             case .offline:
-                StateView.offline { Task { await session.retry() } }
+                OfflineLaunchView()
             case .failed(let message, let detail):
                 FailedView(message: message, detail: detail)
             case .updateRequired(let minVersion):

@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/Rombond/tipsarr/backend/internal/media"
+	"github.com/Rombond/tipsarr/backend/internal/perms"
 	"github.com/danielgtaylor/huma/v2"
 )
 
@@ -122,11 +123,14 @@ func registerDiscover(api huma.API, d Deps) {
 		PageParam
 		Query string `query:"q" required:"true" minLength:"1" maxLength:"200"`
 		Tags  bool   `query:"tags" doc:"Also look for titles carrying a matching tag (slower; for the results page)"`
+		Adult bool   `query:"adult" doc:"Include titles flagged adult on TMDB. Needs the searchAdult permission; ignored without it and on the demo server"`
 	}) (*struct{ Body *media.SearchResult }, error) {
-		o, err := prefs(ctx)
+		u, err := requireUser(ctx)
 		if err != nil {
 			return nil, err
 		}
+		o := media.Opts{Language: u.Language, Region: u.Region}
+		o.Adult = in.Adult && !d.Demo && u.Can(perms.SearchAdult)
 		r, err := d.Media.Search(ctx, o, in.Query, in.Page, in.Tags)
 		return &struct{ Body *media.SearchResult }{r}, mediaErr(err)
 	})

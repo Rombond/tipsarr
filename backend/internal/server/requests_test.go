@@ -1002,3 +1002,53 @@ func putInLibrary(t *testing.T, e *env, mediaType string, tmdbID int64) {
 		t.Fatal(err)
 	}
 }
+
+// Issue #94: an active request covers only its own seasons. The other seasons of the show can still be asked for,
+// and the detail offers the Request button again until every missing season is covered.
+func TestRequestOtherSeasons(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, true)
+	_, admin, bob := setupUsers(t, e)
+	sonarr := newFakeArr(t, "sonarr")
+	addInstance(t, e, admin, "sonarr", sonarr)
+
+	resp, body := call(t, e.app, "POST", "/api/v1/requests", `{"type":"tv","tmdbId":2,"seasons":[1]}`, bob)
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("create S1 = %d %s", resp.StatusCode, body)
+	}
+	first := decodeReq(t, body)
+	if resp, body := call(t, e.app, "POST", "/api/v1/requests/"+first.ID+"/approve", `{}`, admin); resp.StatusCode != 200 {
+		t.Fatalf("approve = %d %s", resp.StatusCode, body)
+	}
+	_, b := call(t, e.app, "GET", "/api/v1/media/tv/2", "", bob)
+	if strings.Contains(b, `"requestStatus"`) {
+		t.Fatalf("season 2 is still missing, the detail must stay requestable: %s", b)
+	}
+	if !strings.Contains(b, `"number":1,"name":"Season 1","episodeCount":10,"libraryEpisodes":0,"monitored":false,"requested":true`) ||
+		!strings.Contains(b, `"number":2,"name":"Season 2","episodeCount":10,"libraryEpisodes":0,"monitored":false}`) {
+		t.Fatalf("seasons should say which one is requested: %s", b)
+	}
+	// the season already asked for is refused, by name
+	resp, body = call(t, e.app, "POST", "/api/v1/requests", `{"type":"tv","tmdbId":2,"seasons":[1,2]}`, bob)
+	if resp.StatusCode != http.StatusConflict || !strings.Contains(body, "season 1") {
+		t.Fatalf("duplicate season = %d %s", resp.StatusCode, body)
+	}
+	// "every season" asks only for what is not covered yet
+	resp, body = call(t, e.app, "POST", "/api/v1/requests", `{"type":"tv","tmdbId":2}`, bob)
+	if resp.StatusCode != http.StatusCreated {
+		t.Fatalf("create rest = %d %s", resp.StatusCode, body)
+	}
+	if rest := decodeReq(t, body); len(rest.Seasons) != 1 || rest.Seasons[0] != 2 {
+		t.Fatalf("rest seasons = %v", rest.Seasons)
+	}
+	if _, b := call(t, e.app, "GET", "/api/v1/media/tv/2", "", bob); !strings.Contains(b, `"requestStatus"`) {
+		t.Fatalf("every season is covered, the detail must show the request: %s", b)
+	}
+	resp, body = call(t, e.app, "POST", "/api/v1/requests", `{"type":"tv","tmdbId":2}`, bob)
+	if resp.StatusCode != http.StatusConflict {
+		t.Fatalf("nothing left = %d %s", resp.StatusCode, body)
+	}
+	if w := sonarr.writes(); len(w) != 0 {
+		t.Fatalf("DRY-RUN LEAK: %v", w)
+	}
+}

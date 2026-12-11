@@ -46,6 +46,8 @@ type Opts struct {
 	// Seasons: a TV Detail asks the SeasonSource (Sonarr) for TVDB-numbered seasons. Only callers that
 	// show or use seasons set it; others get TMDB seasons without paying for a Sonarr call.
 	Seasons bool
+	// Adult includes titles flagged adult on TMDB in Search. The caller checks the permission.
+	Adult bool
 }
 
 func (o Opts) lang() string {
@@ -153,6 +155,7 @@ type rawItem struct {
 	BackdropPath string  `json:"backdrop_path"`
 	VoteAverage  float64 `json:"vote_average"`
 	GenreIDs     []int   `json:"genre_ids"`
+	Adult        bool    `json:"adult"`
 	// person results
 	ProfilePath string `json:"profile_path"`
 	Department  string `json:"known_for_department"`
@@ -171,7 +174,7 @@ func (r rawItem) toItem(fallbackType string) Item {
 	return Item{
 		Type: t, TMDBID: r.ID, Title: title, ReleaseDate: date, Overview: r.Overview,
 		PosterPath: r.PosterPath, BackdropPath: r.BackdropPath, VoteAverage: r.VoteAverage,
-		GenreIDs: r.GenreIDs, Availability: AvailabilityNone,
+		GenreIDs: r.GenreIDs, Adult: r.Adult, Availability: AvailabilityNone,
 	}
 }
 
@@ -287,7 +290,7 @@ func (s *Service) GenreNamer(ctx context.Context, o Opts) func(string) string {
 func (s *Service) Search(ctx context.Context, o Opts, query string, page int, tags bool) (*SearchResult, error) {
 	q := pageQ(o, page)
 	q.Set("query", query)
-	q.Set("include_adult", "false")
+	q.Set("include_adult", strconv.FormatBool(o.Adult))
 	var raw rawList
 	if err := s.get(ctx, "/search/multi", q, ttlList, &raw); err != nil {
 		return nil, err

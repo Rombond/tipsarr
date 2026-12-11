@@ -72,6 +72,7 @@ fun MediaPoster(item: MediaItem, onClick: () -> Unit, modifier: Modifier = Modif
             subtitle = subtitle ?: item.releaseYear,
             rank = rank,
             kind = item.type,
+            adult = item.adult,
             state = item.state,
             rating = { ScoreLabel(item.type, item.tmdbId, item.voteAverage) },
             poster = { RemoteImage(item.posterPath, TmdbSize.W342, Modifier.fillMaxSize()) },

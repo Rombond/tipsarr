@@ -12,14 +12,31 @@ struct LaunchView: View {
 
 /// The launch flow failed on a reachable server. Retry, or open the accounts (switch, add, sign out) so nobody is stuck.
 struct FailedView: View {
-    @Environment(SessionManager.self) private var session
     let message: String
     let detail: String
+
+    var body: some View {
+        LaunchProblemView(state: StateView(symbol: "exclamationmark.triangle", title: LText.verbatim(message), message: LText.verbatim(detail)))
+    }
+}
+
+/// The server cannot be reached at launch. Same way out as FailedView: an account on a server that is gone
+/// (a test server, a moved address) must not lock the app.
+struct OfflineLaunchView: View {
+    var body: some View {
+        LaunchProblemView(state: StateView(symbol: "wifi.slash", title: "m.offline.title", message: "m.offline.body"))
+    }
+}
+
+/// A launch problem with Retry and "Settings and accounts".
+private struct LaunchProblemView: View {
+    @Environment(SessionManager.self) private var session
+    let state: StateView
     @State private var showAccounts = false
 
     var body: some View {
         VStack(spacing: Tokens.Spacing.lg) {
-            StateView(symbol: "exclamationmark.triangle", title: LText.verbatim(message), message: LText.verbatim(detail))
+            state
             VStack(spacing: Tokens.Spacing.sm) {
                 Button { Task { await session.retry() } } label: { Text("common.retry") }
                     .buttonStyle(.tipsarr(.primary, fullWidth: true))

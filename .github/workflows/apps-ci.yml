@@ -32,7 +32,7 @@ jobs:
         working-directory: android
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-java@77dd5b2ce225ea11469928ac317850245a74ae78 # v6.2.0
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: '25'
@@ -40,7 +40,28 @@ jobs:
       - name: google-services.json
         env:
           GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
-        run: echo "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
+        # Dependabot and fork PRs get no secrets: build with a placeholder config instead (push is untested there).
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            echo "$GOOGLE_SERVICES_JSON" | base64 -d > app/google-services.json
+          else
+            echo "::warning::GOOGLE_SERVICES_JSON is not available, using a placeholder google-services.json"
+            cat > app/google-services.json <<'EOF'
+          {
+            "project_info": { "project_number": "000000000000", "project_id": "tipsarr-ci", "storage_bucket": "tipsarr-ci.appspot.com" },
+            "client": [{
+              "client_info": {
+                "mobilesdk_app_id": "1:000000000000:android:0000000000000000",
+                "android_client_info": { "package_name": "com.brebond.tipsarr" }
+              },
+              "oauth_client": [],
+              "api_key": [{ "current_key": "AIzaSyA00000000000000000000000000000000" }],
+              "services": { "appinvite_service": { "other_platform_oauth_client": [] } }
+            }],
+            "configuration_version": "1"
+          }
+          EOF
+          fi
       # Release (unsigned) catches resources removed by the shrinker, which debug does not (see 831b453).
       - run: ./gradlew --no-daemon assembleRelease lint testDebugUnitTest
 
