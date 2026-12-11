@@ -21,6 +21,8 @@ export const P = {
 	manageIssues: 1048576,
 	viewIssues: 2097152,
 	createIssues: 4194304,
+	// Tipsarr's own flags, far above Seerr's numbers
+	searchAdult: 1099511627776, // 2^40
 } as const;
 
 /** True when the mask has every one of the flags. */

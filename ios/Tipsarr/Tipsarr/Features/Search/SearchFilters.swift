@@ -1,6 +1,7 @@
 import Foundation
 
-/// Filters of the search results. They work on the results already loaded, nothing is sent to the server.
+/// Filters of the search results. They work on the results already loaded, nothing is sent to the server, except
+/// `includeAdult`: it changes the search itself (`SearchView` searches again when it changes).
 struct SearchFilters: Sendable, Equatable {
     enum Availability: Sendable { case any, missing, inLibrary }
     enum Sort: Sendable, CaseIterable {
@@ -23,9 +24,11 @@ struct SearchFilters: Sendable, Equatable {
     /// A title needs one of the genres instead of all of them.
     var anyGenre = false
     var sort: Sort = .relevance
+    /// Titles flagged adult on TMDB; only offered with the searchAdult permission, off on every new search.
+    var includeAdult = false
 
     var activeCount: Int {
-        [yearFrom != nil || yearTo != nil, minRating != nil, availability != .any, !genres.isEmpty, sort != .relevance].filter { $0 }.count
+        [yearFrom != nil || yearTo != nil, minRating != nil, availability != .any, !genres.isEmpty, sort != .relevance, includeAdult].filter { $0 }.count
     }
 
     func apply(to items: [MediaItem], genreList: [MergedGenre]) -> [MediaItem] {

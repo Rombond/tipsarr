@@ -641,6 +641,8 @@
     <string name="perm_requesttv_desc">Peut demander des séries.</string>
     <string name="perm_requestview">Voir toutes les demandes</string>
     <string name="perm_requestview_desc">Voit les demandes de tout le monde, pas seulement les siennes.</string>
+    <string name="perm_searchadult">Rechercher du contenu adulte</string>
+    <string name="perm_searchadult_desc">Peut inclure dans la recherche les titres marqués adultes sur TMDB. Désactivé par défaut à chaque recherche.</string>
     <string name="perm_viewissues">Voir tous les signalements</string>
     <string name="perm_viewissues_desc">Voit les signalements de tout le monde, pas seulement les siens.</string>
     <string name="person_biography">Biographie</string>
@@ -782,6 +784,10 @@
     <string name="requests_tabs_aria">Statut des demandes</string>
     <string name="requests_title">Demandes</string>
     <string name="requests_total">%1$s demande | %1$s demandes</string>
+    <string name="search_adult">Contenu adulte</string>
+    <string name="search_adult_badge">18+</string>
+    <string name="search_adult_exclude">Exclu</string>
+    <string name="search_adult_include">Inclus</string>
     <string name="search_aria">Rechercher des films, des séries et des personnes</string>
     <string name="search_avail">Disponibilité</string>
     <string name="search_avail_in">Dans la bibliothèque</string>

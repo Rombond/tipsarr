@@ -241,6 +241,11 @@ func fakeTMDB(t *testing.T) *httptest.Server {
 			{"episode_number":1,"name":"One"},{"episode_number":2,"name":"Two"},{"episode_number":3,"name":"Three"}]}`))
 	}))
 	mux.HandleFunc("/search/multi", hit(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("include_adult") == "true" {
+			_, _ = w.Write([]byte(`{"page":1,"total_pages":1,"results":[
+				{"id":290953,"media_type":"tv","name":"The Black Dagger Brotherhood","adult":true}]}`))
+			return
+		}
 		_, _ = w.Write([]byte(`{"page":1,"total_pages":1,"results":[
 			{"id":1,"media_type":"movie","title":"Movie One"},{"id":8,"media_type":"person","name":"Zed","profile_path":"/z.jpg"}]}`))
 	}))
