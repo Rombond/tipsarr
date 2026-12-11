@@ -27,7 +27,7 @@ fun Root(session: SessionManager, settings: AppSettings, onLanguageChanged: () -
             SessionPhase.Launching -> LaunchScreen()
             SessionPhase.Connect -> ConnectScreen(session)
             is SessionPhase.Login -> LoginScreen(session, current.server, current.prefillUsername)
-            SessionPhase.Offline -> OfflineScreen { scope.launch { session.retry() } }
+            SessionPhase.Offline -> OfflineScreen(session) { scope.launch { session.retry() } }
             is SessionPhase.Failed -> FailedScreen(session, current.error, current.detail, onRetry = { scope.launch { session.retry() } })
             is SessionPhase.UpdateRequired -> UpdateRequiredScreen(current.minVersion)
             is SessionPhase.SessionExpired -> SessionExpiredScreen(session, current.account, current.server)
