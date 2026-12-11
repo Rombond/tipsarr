@@ -40,6 +40,19 @@ struct PosterCard: View {
                             .padding(Tokens.Spacing.sm)
                     }
                 }
+                .overlay(alignment: .bottomTrailing) {
+                    // Bottom right: the top corners already hold the kind and the request state.
+                    if adult {
+                        Text("search.adult_badge")
+                            .font(.system(size: 10, weight: .semibold))
+                            .foregroundStyle(.white)
+                            .padding(.horizontal, Tokens.Spacing.sm)
+                            .padding(.vertical, 2)
+                            .background(Tokens.palette.destructive.opacity(0.85), in: .capsule)
+                            .padding(Tokens.Spacing.sm)
+                            .accessibilityHidden(true)
+                    }
+                }
                 .overlay(alignment: .topLeading) {
                     HStack(spacing: Tokens.Spacing.xs) {
                         if let kind {
@@ -51,14 +64,6 @@ struct PosterCard: View {
                                 .padding(.vertical, 2)
                                 .background(.black.opacity(0.7), in: .capsule)
                                 .accessibilityHidden(true)
-                        }
-                        if adult {
-                            Text("search.adult_badge")
-                                .font(.system(size: 10, weight: .semibold))
-                                .foregroundStyle(.white)
-                                .padding(.horizontal, Tokens.Spacing.sm)
-                                .padding(.vertical, 2)
-                                .background(Tokens.palette.destructive.opacity(0.85), in: .capsule)
                         }
                         if watched {
                             Image(systemName: "eye.fill")

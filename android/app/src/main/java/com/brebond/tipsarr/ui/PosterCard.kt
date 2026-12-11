@@ -77,23 +77,26 @@ fun PosterCard(
                     modifier = Modifier.align(Alignment.BottomStart).padding(Tokens.Spacing.sm).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)).defaultMinSize(minWidth = 22.dp, minHeight = 22.dp).wrapContentSize(),
                 )
             }
-            if (kindLabel != null || adultLabel != null) {
+            if (kindLabel != null) {
                 // Top left, like the web card; the watched eye (library only) moves below it.
-                Row(Modifier.align(Alignment.TopStart).padding(Tokens.Spacing.sm), horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.xs)) {
-                    if (kindLabel != null) Text(
-                        kindLabel.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1,
-                        modifier = Modifier.clip(CircleShape).background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 7.dp, vertical = 2.dp),
-                    )
-                    if (adultLabel != null) Text(
-                        adultLabel, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1,
-                        modifier = Modifier.clip(CircleShape).background(p.destructive.copy(alpha = 0.85f)).padding(horizontal = 7.dp, vertical = 2.dp),
-                    )
-                }
+                Text(
+                    kindLabel.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1,
+                    modifier = Modifier.align(Alignment.TopStart).padding(Tokens.Spacing.sm).clip(CircleShape)
+                        .background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 7.dp, vertical = 2.dp),
+                )
+            }
+            if (adultLabel != null) {
+                // Bottom right: the top corners already hold the kind and the request state.
+                Text(
+                    adultLabel, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(Tokens.Spacing.sm).clip(CircleShape)
+                        .background(p.destructive.copy(alpha = 0.85f)).padding(horizontal = 7.dp, vertical = 2.dp),
+                )
             }
             if (watched) {
                 Icon(
                     Icons.Filled.Visibility, contentDescription = null, tint = Color.White,
-                    modifier = Modifier.align(Alignment.TopStart).padding(start = Tokens.Spacing.sm, top = if (kindLabel != null || adultLabel != null) 30.dp else Tokens.Spacing.sm).clip(CircleShape)
+                    modifier = Modifier.align(Alignment.TopStart).padding(start = Tokens.Spacing.sm, top = if (kindLabel != null) 30.dp else Tokens.Spacing.sm).clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.55f)).padding(5.dp).size(12.dp),
                 )
             }

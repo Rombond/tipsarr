@@ -65,7 +65,6 @@ final class SearchModel {
             people = []
             return
         }
-        if adult != currentAdult { items = []; people = [] }
         currentQuery = text
         currentAdult = adult
         if items.isEmpty && people.isEmpty { phase = .loading }

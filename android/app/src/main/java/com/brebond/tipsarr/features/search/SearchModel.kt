@@ -161,7 +161,6 @@ class SearchModel(private val api: TipsarrApi, context: Context) {
             return
         }
         val adult = includeAdult
-        if (adult != currentAdult) { items = emptyList(); people = emptyList() }
         currentQuery = text
         currentAdult = adult
         if (items.isEmpty() && people.isEmpty()) phase = Phase.Loading
