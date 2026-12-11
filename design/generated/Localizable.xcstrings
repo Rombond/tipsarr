@@ -2002,13 +2002,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This title already has an active request."
+            "value": "This title, or one of the chosen seasons, already has an active request."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce titre a déjà une demande en cours."
+            "value": "Ce titre, ou une des saisons choisies, a déjà une demande en cours."
           }
         }
       }

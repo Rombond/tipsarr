@@ -125,7 +125,7 @@
     <string name="error_chart_not_found">Aucun classement n’est enregistré pour ce week-end.</string>
     <string name="error_demo_disabled">Désactivé dans la démo : cette action contacterait un autre service.</string>
     <string name="error_demo_expired">Ta session de démo est terminée. Recharge la page pour en commencer une nouvelle.</string>
-    <string name="error_duplicate_request">Ce titre a déjà une demande en cours.</string>
+    <string name="error_duplicate_request">Ce titre, ou une des saisons choisies, a déjà une demande en cours.</string>
     <string name="error_follow_final">Cette demande est terminée : il n’y a plus rien à suivre.</string>
     <string name="error_follow_limit">Trop de demandes sont suivies sur cet appareil.</string>
     <string name="error_forbidden">Tu n’as pas le droit de faire ça.</string>

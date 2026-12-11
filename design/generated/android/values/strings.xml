@@ -125,7 +125,7 @@
     <string name="error_chart_not_found">No chart is stored for that weekend.</string>
     <string name="error_demo_disabled">Disabled in the demo: this would contact another service.</string>
     <string name="error_demo_expired">Your demo session has ended. Reload the page to start a new one.</string>
-    <string name="error_duplicate_request">This title already has an active request.</string>
+    <string name="error_duplicate_request">This title, or one of the chosen seasons, already has an active request.</string>
     <string name="error_follow_final">This request is finished: there is nothing left to follow.</string>
     <string name="error_follow_limit">Too many requests are followed on this device.</string>
     <string name="error_forbidden">You are not allowed to do this.</string>

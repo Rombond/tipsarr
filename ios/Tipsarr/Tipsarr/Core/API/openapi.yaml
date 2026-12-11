@@ -2196,6 +2196,9 @@ components:
           type: integer
         posterPath:
           type: string
+        requested:
+          description: An active request already covers this season
+          type: boolean
       required:
         - number
         - name
