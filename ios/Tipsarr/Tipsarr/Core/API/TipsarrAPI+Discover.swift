@@ -79,7 +79,8 @@ extension MediaItem {
             state: state,
             overview: item.overview.flatMap { $0.isEmpty ? nil : $0 },
             backdropPath: item.backdropPath.flatMap { $0.isEmpty ? nil : $0 },
-            genreIds: (item.genreIds ?? []).map(Int.init)
+            genreIds: (item.genreIds ?? []).map(Int.init),
+            adult: item.adult ?? false
         )
     }
 }
@@ -105,9 +106,10 @@ extension TipsarrAPI {
         }
     }
 
-    func search(_ query: String, page: Int) async throws -> SearchPage {
+    /// `adult` asks for titles flagged adult too; the server ignores it without the searchAdult permission.
+    func search(_ query: String, page: Int, adult: Bool = false) async throws -> SearchPage {
         try await load { client in
-            guard case .ok(let ok) = try await client.search(query: .init(page: Int64(page), q: query)) else { throw APIError.unexpected }
+            guard case .ok(let ok) = try await client.search(query: .init(page: Int64(page), q: query, adult: adult ? true : nil)) else { throw APIError.unexpected }
             let body = try ok.body.json
             return SearchPage(
                 items: body.items.map(MediaItem.init),

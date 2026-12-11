@@ -10,7 +10,7 @@ struct PermissionEditor: View {
     /// The keys to users and settings can only be given by admins.
     var keysLocked = false
 
-    private let groups = ["requests", "auto-approve", "issues", "admin"]
+    private let groups = ["requests", "auto-approve", "issues", "discover", "admin"]
 
     var body: some View {
         let locked = catalog.forced(mask)

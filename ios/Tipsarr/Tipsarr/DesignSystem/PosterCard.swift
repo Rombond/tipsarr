@@ -16,6 +16,8 @@ struct PosterCard: View {
     var state: RequestState?
     /// Chart position, drawn on the poster's bottom-left corner.
     var rank: Int?
+    /// Flagged adult on TMDB: an "18+" label next to the kind.
+    var adult = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.xs) {
@@ -49,6 +51,14 @@ struct PosterCard: View {
                                 .padding(.vertical, 2)
                                 .background(.black.opacity(0.7), in: .capsule)
                                 .accessibilityHidden(true)
+                        }
+                        if adult {
+                            Text("search.adult_badge")
+                                .font(.system(size: 10, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, Tokens.Spacing.sm)
+                                .padding(.vertical, 2)
+                                .background(Tokens.palette.destructive.opacity(0.85), in: .capsule)
                         }
                         if watched {
                             Image(systemName: "eye.fill")
@@ -88,7 +98,7 @@ struct PosterCard: View {
     }
 
     init(title: String, subtitle: String? = nil, posterPath: String? = nil, posterSize: TMDBSize = .w342,
-         serverPosterPath: String? = nil, watched: Bool = false, kind: MediaType? = nil, rating: RatingInput? = nil, state: RequestState? = nil, rank: Int? = nil) {
+         serverPosterPath: String? = nil, watched: Bool = false, kind: MediaType? = nil, rating: RatingInput? = nil, state: RequestState? = nil, rank: Int? = nil, adult: Bool = false) {
         self.title = title
         self.subtitle = subtitle
         self.posterPath = posterPath
@@ -99,12 +109,13 @@ struct PosterCard: View {
         self.rating = rating
         self.state = state
         self.rank = rank
+        self.adult = adult
     }
 
     /// Standard card for a list item: year, score and request state.
     init(item: MediaItem, posterSize: TMDBSize = .w342) {
         self.init(title: item.title, subtitle: item.releaseYear, posterPath: item.posterPath, posterSize: posterSize,
-                  kind: item.type, rating: RatingInput(type: item.type, tmdbId: item.tmdbId, tmdb: item.voteAverage), state: item.state)
+                  kind: item.type, rating: RatingInput(type: item.type, tmdbId: item.tmdbId, tmdb: item.voteAverage), state: item.state, adult: item.adult)
     }
 
     private var poster: some View {
@@ -131,6 +142,7 @@ struct PosterCard: View {
         var text = Text(verbatim: title)
         if let kind { text = text + Text(verbatim: ", ") + Text(choose(kind == .tv, "type.tv", "type.movie")) }
         if let subtitle { text = text + Text(verbatim: ", \(subtitle)") }
+        if adult { text = text + Text(verbatim: ", ") + Text("search.adult_badge") }
         if let state { text = text + Text(verbatim: ", ") + Text(state.title) }
         return text
     }
