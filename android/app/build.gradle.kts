@@ -1,6 +1,6 @@
 import java.util.Properties
 
-val appVersion = "1.1.0"
+val appVersion = "1.2.0"
 
 // Release signing: `keystore.properties` (not committed) points at the keystore; without it the release build is left unsigned.
 val keystoreProps = Properties().apply {
@@ -28,7 +28,7 @@ android {
         applicationId = "com.brebond.tipsarr"
         minSdk = 26
         targetSdk = 36
-        versionCode = 12
+        versionCode = 13
         versionName = appVersion
         buildConfigField("String", "APP_VERSION", "\"$appVersion\"")
     }
