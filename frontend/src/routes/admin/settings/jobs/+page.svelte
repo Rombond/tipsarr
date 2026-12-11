@@ -36,6 +36,8 @@
 	const every = (s: number) => (s >= 3600 ? t('settings.job_every', { hours: Math.round(s / 3600) }) : t('settings.job_every_min', { minutes: Math.max(1, Math.round(s / 60)) }));
 	const when = (unix: number) => (unix ? fmtDateTime(unix) : t('common.never'));
 	const statusLabel = (s: string) => (hasKey(`job.${s}`) ? t(`job.${s}` as 'job.ok') : s);
+	// the plugin can vanish or be misconfigured silently: say when the last valid webhook came in
+	const hookStale = $derived(!!settings?.webhookLastAt && Date.now() / 1000 - settings.webhookLastAt > 24 * 3600);
 	const webhookUrl = $derived(settings ? `${location.origin}${settings.webhookPath}` : '');
 	// the secret is not part of the settings: shown on demand (admin role only)
 	let hookToken = $state('');
@@ -127,6 +129,13 @@
 				{'{"NotificationType":"{{NotificationType}}","UserId":"{{UserId}}","ItemType":"{{ItemType}}"}'}
 			</code>
 			<p class="text-muted-foreground">{t('settings.hook_secret')}</p>
+			<p class="text-muted-foreground">{t('settings.hook_setup')}</p>
+			{#if !settings.webhookLastAt}
+				<p class="text-muted-foreground">{t('settings.hook_never')}</p>
+			{:else}
+				<p>{t('settings.hook_last', { when: fmtDateTime(settings.webhookLastAt) })}</p>
+				{#if hookStale}<p class="text-amber-600 dark:text-amber-400">{t('settings.hook_stale')}</p>{/if}
+			{/if}
 			<p class="text-amber-600 dark:text-amber-400">{t('settings.hook_query_deprecated')}</p>
 		</CardContent>
 	</Card>
