@@ -101,7 +101,7 @@ func NewHuma(r chi.Router, d Deps) huma.API {
 
 	var api huma.API
 	r.Route("/api/v1", func(r chi.Router) {
-		r.Use(sessionMiddleware(d))
+		r.Use(sessionMiddleware(d), jellyfinHookPlainText)
 		api = humachi.New(r, cfg)
 		registerSystem(api, d)
 		registerSetup(api, d)
