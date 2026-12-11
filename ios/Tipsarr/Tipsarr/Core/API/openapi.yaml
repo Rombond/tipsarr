@@ -717,7 +717,6 @@ components:
             - requests
             - auto-approve
             - issues
-            - discover
             - reserved
           type: string
         implies:

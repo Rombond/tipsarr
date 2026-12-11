@@ -615,7 +615,6 @@
     <string name="perm_createissues_desc">May report a problem with a title.</string>
     <string name="perm_group_admin">Admin tools</string>
     <string name="perm_group_auto_approve">Auto-approve</string>
-    <string name="perm_group_discover">Discover</string>
     <string name="perm_group_issues">Issues</string>
     <string name="perm_group_requests">Requests</string>
     <string name="perm_manageissues">Manage issues</string>

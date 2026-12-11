@@ -52,7 +52,7 @@ const (
 type Flag struct {
 	Name     string   `json:"name"`
 	Value    Mask     `json:"value"`
-	Group    string   `json:"group" enum:"admin,requests,auto-approve,issues,discover,reserved"`
+	Group    string   `json:"group" enum:"admin,requests,auto-approve,issues,reserved"`
 	Implies  []string `json:"implies,omitempty" doc:"Flags that come with this one and cannot be switched off while it is on"`
 	Reserved bool     `json:"reserved" doc:"Defined so the numbers match Seerr; no feature uses it yet, hide it"`
 }
@@ -79,7 +79,7 @@ var Catalog = []Flag{
 	{Name: "manageIssues", Value: ManageIssues, Group: "issues", Implies: []string{"viewIssues", "createIssues"}},
 	{Name: "viewIssues", Value: ViewIssues, Group: "issues"},
 	{Name: "createIssues", Value: CreateIssues, Group: "issues"},
-	{Name: "searchAdult", Value: SearchAdult, Group: "discover"},
+	{Name: "searchAdult", Value: SearchAdult, Group: "requests"},
 	{Name: "autoRequest", Value: AutoRequest, Group: "reserved", Reserved: true, Implies: []string{"autoRequestMovie", "autoRequestTV"}},
 	{Name: "autoRequestMovie", Value: AutoRequestMovie, Group: "reserved", Reserved: true},
 	{Name: "autoRequestTV", Value: AutoRequestTV, Group: "reserved", Reserved: true},

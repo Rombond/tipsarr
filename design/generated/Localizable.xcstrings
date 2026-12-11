@@ -9858,22 +9858,6 @@
         }
       }
     },
-    "perm.group.discover": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Discover"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Découverte"
-          }
-        }
-      }
-    },
     "perm.group.issues": {
       "localizations": {
         "en": {

@@ -20,11 +20,14 @@
 
 	// flags marked reserved exist only so the numbers match Seerr: no feature uses them
 	const shown = $derived(flags.filter((f) => !f.reserved));
-	const groups = ['requests', 'auto-approve', 'issues', 'discover', 'admin'];
+	const groups = ['requests', 'auto-approve', 'issues', 'admin'];
 	const locked = $derived(forced(mask, flags));
 
 	function toggle(f: Flag, on: boolean) {
-		const next = on ? mask | f.value : mask & ~f.value;
+		const m = BigInt(mask);
+		const v = BigInt(f.value);
+		// BigInt: searchAdult is 2^40, beyond the 32 bits of JS bitwise operators
+		const next = Number(on ? m | v : m & ~v);
 		mask = normalize(next, flags);
 	}
 	const isKey = (f: Flag) => f.value === P.manageUsers || f.value === P.manageSettings;

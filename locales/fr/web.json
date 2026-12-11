@@ -792,7 +792,6 @@
   "perm.group.admin": "Outils d’administration",
   "perm.group.requests": "Demandes",
   "perm.group.auto-approve": "Approbation automatique",
-  "perm.group.discover": "Découverte",
   "perm.group.issues": "Signalements",
   "perm.manageSettings": "Gérer les réglages",
   "perm.manageSettings.desc": "Réglages du serveur, Radarr et Sonarr, webhooks et tâches de synchronisation.",

@@ -2115,7 +2115,7 @@ export interface components {
         };
         Flag: {
             /** @enum {string} */
-            group: "admin" | "requests" | "auto-approve" | "issues" | "discover" | "reserved";
+            group: "admin" | "requests" | "auto-approve" | "issues" | "reserved";
             /** @description Flags that come with this one and cannot be switched off while it is on */
             implies?: string[];
             name: string;

@@ -792,7 +792,6 @@
   "perm.group.admin": "Admin tools",
   "perm.group.requests": "Requests",
   "perm.group.auto-approve": "Auto-approve",
-  "perm.group.discover": "Discover",
   "perm.group.issues": "Issues",
   "perm.manageSettings": "Manage settings",
   "perm.manageSettings.desc": "Server settings, Radarr and Sonarr, webhooks and sync jobs.",

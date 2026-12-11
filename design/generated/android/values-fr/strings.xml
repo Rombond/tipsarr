@@ -615,7 +615,6 @@
     <string name="perm_createissues_desc">Peut signaler un problème sur un titre.</string>
     <string name="perm_group_admin">Outils d’administration</string>
     <string name="perm_group_auto_approve">Approbation automatique</string>
-    <string name="perm_group_discover">Découverte</string>
     <string name="perm_group_issues">Signalements</string>
     <string name="perm_group_requests">Demandes</string>
     <string name="perm_manageissues">Gérer les signalements</string>

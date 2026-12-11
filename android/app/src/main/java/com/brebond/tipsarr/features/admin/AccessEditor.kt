@@ -66,7 +66,7 @@ data class QuotaText(val movieLimit: String = "", val movieDays: String = "", va
     }
 }
 
-private val GROUPS = listOf("requests", "auto-approve", "issues", "discover", "admin")
+private val GROUPS = listOf("requests", "auto-approve", "issues", "admin")
 
 /**
  * The checkbox list of permission flags. Like in Seerr, a flag that brings others with it (manage requests brings
