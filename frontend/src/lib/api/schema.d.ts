@@ -2967,6 +2967,11 @@ export interface components {
             teasersFilesUrl: string;
             /** @description Secrets are write-only; this only says whether a key is saved */
             tmdbConfigured: boolean;
+            /**
+             * Format: int64
+             * @description When the last Jellyfin webhook with a valid token arrived (Unix seconds); 0 = never
+             */
+            webhookLastAt: number;
             /** @description Path for the Jellyfin webhook plugin to call, with the secret in the X-Tipsarr-Token header (read it with POST /admin/secrets/jellyfin_webhook/reveal) */
             webhookPath: string;
             /** @description The Jellyfin webhook secret exists; it is never returned here */

@@ -164,11 +164,16 @@ able to sign in: let `/api/` through and use Tipsarr's own [OpenID Connect](auth
    shown under Settings → Jellyfin webhook (**Show the secret**; **New secret** replaces it, then update the plugin), and add
    the request header `X-Tipsarr-Token` with that secret; keep it private. The older form with the secret in the address
    (`?token=…`) still works but is deprecated (it ends up in proxy logs; Tipsarr logs a warning once) and will be removed
-   in a future major version.
+   in a future major version. If both run in Docker on one network, use the container address
+   (`http://<tipsarr container>:8080/api/v1/hooks/jellyfin`). Tick the item types Movies, Series, Seasons and Episodes.
+   The secret is 48 hexadecimal characters; it is not the Jellyfin API key. The card shows when the last webhook arrived
+   and warns when none came in for a day (the plugin can disappear after a Jellyfin update).
 4. **Playback Reporting (optional)**: with Jellyfin's Playback Reporting plugin installed, the Stats page shows exact
    watch time instead of estimates.
 
 Without a webhook, the library is synced every 6 hours and the watch history every hour (Jobs page: run them now).
+When Radarr or Sonarr finish a download, Tipsarr also refreshes the library after 1, 3 and 10 minutes until the title
+shows up, as Jellyfin can take a while to index new files.
 
 ## Radarr and Sonarr
 

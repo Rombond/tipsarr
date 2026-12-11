@@ -123,7 +123,7 @@ func (s *Service) pollOne(ctx context.Context, c *servarr.Client, r *store.Reque
 		if err := s.markAvailable(ctx, r); err != nil {
 			return err
 		}
-		s.refreshLibrary()
+		s.followUpLibrary(r, s.requestedSeasons(ctx, r)...)
 		return nil
 	}
 

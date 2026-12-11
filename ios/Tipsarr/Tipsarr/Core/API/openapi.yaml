@@ -2395,6 +2395,10 @@ components:
         tmdbConfigured:
           description: Secrets are write-only; this only says whether a key is saved
           type: boolean
+        webhookLastAt:
+          description: When the last Jellyfin webhook with a valid token arrived (Unix seconds); 0 = never
+          format: int64
+          type: integer
         webhookPath:
           description: Path for the Jellyfin webhook plugin to call, with the secret in the X-Tipsarr-Token header (read it with POST /admin/secrets/jellyfin_webhook/reveal)
           type: string
@@ -2409,6 +2413,7 @@ components:
         - boxofficeRegions
         - webhookPath
         - webhookTokenConfigured
+        - webhookLastAt
         - dryRun
         - oidcIssuer
         - oidcClientId
