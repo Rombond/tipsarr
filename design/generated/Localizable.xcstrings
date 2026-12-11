@@ -9858,6 +9858,22 @@
         }
       }
     },
+    "perm.group.discover": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discover"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Découverte"
+          }
+        }
+      }
+    },
     "perm.group.issues": {
       "localizations": {
         "en": {
@@ -10270,6 +10286,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Voit les demandes de tout le monde, pas seulement les siennes."
+          }
+        }
+      }
+    },
+    "perm.searchAdult": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search adult content"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rechercher du contenu adulte"
+          }
+        }
+      }
+    },
+    "perm.searchAdult.desc": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "May include titles flagged adult on TMDB in search. Off by default on every search."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Peut inclure dans la recherche les titres marqués adultes sur TMDB. Désactivé par défaut à chaque recherche."
           }
         }
       }
@@ -12559,6 +12607,70 @@
           "stringUnit": {
             "state": "translated",
             "value": "%1$@ demande | %1$@ demandes"
+          }
+        }
+      }
+    },
+    "search.adult": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adult content"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Contenu adulte"
+          }
+        }
+      }
+    },
+    "search.adult_badge": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "18+"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "18+"
+          }
+        }
+      }
+    },
+    "search.adult_exclude": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Excluded"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Exclu"
+          }
+        }
+      }
+    },
+    "search.adult_include": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Included"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inclus"
           }
         }
       }

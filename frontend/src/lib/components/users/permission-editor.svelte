@@ -20,7 +20,7 @@
 
 	// flags marked reserved exist only so the numbers match Seerr: no feature uses them
 	const shown = $derived(flags.filter((f) => !f.reserved));
-	const groups = ['requests', 'auto-approve', 'issues', 'admin'];
+	const groups = ['requests', 'auto-approve', 'issues', 'discover', 'admin'];
 	const locked = $derived(forced(mask, flags));
 
 	function toggle(f: Flag, on: boolean) {
