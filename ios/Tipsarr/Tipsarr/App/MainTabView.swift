@@ -3,9 +3,14 @@ import UserNotifications
 
 enum AppTab: Hashable {
     case teasers, discover, search, requests, library, profile
+
+    /// The tabs to show, in the system bar's order (Search last, as the iPhone has it). Profile is not a tab: it opens
+    /// from the top right of Discover. Teasers only while the server can serve it.
+    static func tabs(teasers: Bool) -> [AppTab] { (teasers ? [.teasers] : []) + [.discover, .requests, .library, .search] }
 }
 
-/// iOS 26 floating tab bar.
+/// The app's navigation: one system `TabView` in every context (iPhone, iPad, iPhone Duo). The system places the
+/// bar (bottom, top, or on the side on the Duo); a tab never adds a second split view next to it.
 struct MainTabView: View {
     @Environment(SessionManager.self) private var session
     @Environment(AppSettings.self) private var settings
@@ -21,13 +26,9 @@ struct MainTabView: View {
     @State private var teasersModel: TeasersModel
     @State private var teaserVideos: TeaserVideoPool
     @State private var live = LiveUpdates()
-    @State private var pane = DetailPane()
-    @State private var foldedHinge = false
     /// The Teasers tab only exists while the server reports `features.teasers`.
     private var teasersOn: Bool { session.serverStatus?.teasersAvailable ?? false }
     private var tabList: [AppTab] { AppTab.tabs(teasers: teasersOn) }
-    /// Tabs opened at least once; wide windows keep them alive so each tab keeps its navigation and scroll position.
-    @State private var visited: Set<AppTab> = [.discover]
 
     init(account: Account, profile: Profile) {
         self.account = account
@@ -41,10 +42,7 @@ struct MainTabView: View {
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            shell(ShellStyle.style(size: proxy.size, compact: sizeClass == .compact, hinge: FoldInfo.verticalHinge(proxy)), trailingInset: proxy.safeAreaInsets.trailing)
-        }
-        .onGeometryChange(for: Bool.self, of: { FoldInfo.verticalHinge($0) != nil }) { foldedHinge = $0 }
+        tabs
         // Attached before the environment values below: a sheet only inherits what is injected inside it.
         .sheet(isPresented: $router.profileOpen) {
             ProfileView(account: account, profile: profile, api: api, path: $router.profilePath) {
@@ -137,76 +135,61 @@ struct MainTabView: View {
         .id("\(account.id)|\(settings.language ?? "")|\(profile.language)|\(profile.region)")
     }
 
-    /// The four tabs inside the system bar (iPhone, narrow windows), or with our own bar: a sidebar on a
-    /// landscape iPad window, a floating bar at the bottom of a portrait one.
-    @ViewBuilder private func shell(_ style: ShellStyle, trailingInset: CGFloat = 0) -> some View {
-        let badges: [AppTab: Int] = profile.can(.manageRequests) ? [.requests: pendingCount] : [:]
-        if case .dualPane(let hinge) = style {
-            // Left of the hinge: the tab content with its own bar. Right of it: the opened title or request.
-            HStack(spacing: 0) {
-                tabs(style)
-                    // Navigation stacks take the window's trailing safe area (clock strip) although this pane ends at the hinge.
-                    .environment(\.paneTrailingInset, trailingInset)
-                    .environment(\.detailPane, pane)
-                    .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: 88) }
-                    .overlay(alignment: .bottom) {
-                        FloatingTabBar(selection: Binding(get: { router.tab }, set: { router.tab = $0; pane.content = nil }), tabs: tabList, badges: badges, showsTitles: false).padding(.bottom, Tokens.Spacing.sm)
-                    }
-                    .frame(width: max(hinge.leftWidth, 0))
-                Color.clear.frame(width: max(hinge.rightStart - hinge.leftWidth, 0))
-                DetailPaneView(pane: pane, tab: router.tab, account: account, profile: profile, trailingInset: trailingInset)
-                    .frame(maxWidth: .infinity)
+    /// The system tab bar, in every window size. The system decides where it goes (bottom on iPhone, top on iPad,
+    /// on the side on the Duo); the app never draws its own.
+    private var tabs: some View {
+        TabView(selection: $router.tab) {
+            if teasersOn {
+                Tab("m.tab.teasers", systemImage: "play.rectangle", value: AppTab.teasers) { content(.teasers) }
             }
-        } else {
-            HStack(spacing: 0) {
-                if style == .sidebar {
-                    AppSidebar(selection: $router.tab, tabs: tabList, account: account, profile: profile, badges: badges) { router.openProfile() }
+            Tab("m.tab.discover", systemImage: "safari", value: AppTab.discover) { content(.discover) }
+            Tab("m.tab.requests", systemImage: "checklist", value: AppTab.requests) { content(.requests) }
+                .badge(profile.can(.manageRequests) ? pendingCount : 0)
+            Tab("m.tab.library", systemImage: "books.vertical", value: AppTab.library) { content(.library) }
+            // iPhone: a normal last tab, so the search field stays visible under the title. Wide windows: the system's search tab
+            // (magnifying glass in the bar, a text row in the sidebar).
+            Tab("m.tab.search", systemImage: "magnifyingglass", value: AppTab.search, role: sizeClass == .regular ? .search : nil) { content(.search) }
+        }
+        // A bottom bar on iPhone; on iPad (and the Duo's inner display) the tabs live in the system sidebar, which the person can
+        // fold into a top bar. That sidebar is the tab view's, not a split view of ours: tabs may still hold their own two columns.
+        .tabViewStyle(.sidebarAdaptable)
+        .defaultAdaptableTabBarPlacement(.sidebar)
+        .tabViewSidebarHeader {
+            HStack(spacing: Tokens.Spacing.md) {
+                Image("IconPreviewDefault")
+                    .resizable()
+                    .frame(width: 36, height: 36)
+                    .clipShape(.rect(cornerRadius: 8, style: .continuous))
+                    .accessibilityHidden(true)
+                Text(verbatim: "Tipsarr").font(.title2.weight(.bold))
+            }
+        }
+        .tabViewSidebarBottomBar {
+            Button { router.openProfile() } label: {
+                HStack(spacing: Tokens.Spacing.md) {
+                    AvatarView(userID: profile.id, name: profile.name, size: 36)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(verbatim: profile.name).font(.subheadline.weight(.semibold))
+                        Text(verbatim: account.serverURL.host() ?? account.serverURL.absoluteString)
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    Spacer(minLength: 0)
                 }
-                tabs(style)
-                    .safeAreaInset(edge: .bottom, spacing: 0) {
-                        if style == .bottomBar { Color.clear.frame(height: 96) }
-                    }
-                    .overlay(alignment: .bottom) {
-                        if style == .bottomBar { FloatingTabBar(selection: $router.tab, tabs: tabList, badges: badges).padding(.bottom, Tokens.Spacing.sm) }
-                    }
+                .contentShape(.rect)
             }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            // Clear of the rounded corners of the screen: the row sat on the bezel.
+            .padding(.horizontal, Tokens.Spacing.lg)
+            .padding(.bottom, Tokens.Spacing.lg)
         }
     }
 
-    @ViewBuilder private func tabs(_ style: ShellStyle) -> some View {
-        if style == .system {
-            // iPhone and narrow windows: the system tab bar.
-            TabView(selection: $router.tab) {
-                if teasersOn {
-                    Tab("m.tab.teasers", systemImage: "play.rectangle", value: AppTab.teasers) { content(.teasers) }
-                }
-                Tab("m.tab.discover", systemImage: "safari", value: AppTab.discover) { content(.discover) }
-                Tab("m.tab.requests", systemImage: "checklist", value: AppTab.requests) { content(.requests) }
-                    .badge(profile.can(.manageRequests) ? pendingCount : 0)
-                Tab("m.tab.library", systemImage: "books.vertical", value: AppTab.library) { content(.library) }
-                // A normal last tab, not the separate search tab: its field stays visible under the title.
-                Tab("m.tab.search", systemImage: "magnifyingglass", value: AppTab.search) { content(.search) }
-            }
-        } else {
-            // Wide windows draw their own bar (sidebar or floating bar), so no TabView: the system bar cannot be hidden on iPad.
-            ZStack {
-                ForEach(tabList, id: \.self) { tab in
-                    if visited.contains(tab) {
-                        content(tab, bottomInset: style == .bottomBar ? 96 : (style == .sidebar ? 0 : 88))
-                            .opacity(router.tab == tab ? 1 : 0)
-                            .allowsHitTesting(router.tab == tab)
-                            .accessibilityHidden(router.tab != tab)
-                    }
-                }
-            }
-            .onChange(of: router.tab, initial: true) { _, tab in visited.insert(tab) }
-        }
-    }
-
-    @ViewBuilder private func content(_ tab: AppTab, bottomInset: CGFloat = 0) -> some View {
+    @ViewBuilder private func content(_ tab: AppTab) -> some View {
         switch tab {
+        // Discover, Library, Search and Teasers are plain navigation stacks: a title opens by pushing its screen.
         case .teasers:
-            TeasersView(model: teasersModel, pool: teaserVideos, isSelected: router.tab == .teasers, path: $router.teasersPath, bottomInset: bottomInset) {
+            TeasersView(model: teasersModel, pool: teaserVideos, isSelected: router.tab == .teasers, path: $router.teasersPath) {
                 // The server stopped serving Teasers while the tab was open.
                 Task { await session.refreshStatus() }
                 router.tab = .discover
@@ -219,16 +202,13 @@ struct MainTabView: View {
         }
     }
 
-    /// True while the Duo is unfolded (the shell injected `pane`).
-    private var dualPaneActive: Bool { foldedHinge }
-
     private var api: TipsarrAPI { TipsarrAPI(serverURL: account.serverURL, token: account.token) }
 
     /// A link for this account's server opens its screen; links for another server wait for that account.
     private func consumeLink() async {
         guard let link = session.pendingLink, link.host == account.serverURL.host()?.lowercased() else { return }
         session.clearPendingLink()
-        await router.open(link.target, api: api, pane: dualPaneActive ? pane : nil)
+        await router.open(link.target, api: api)
     }
 
     private func refreshPending() async {
