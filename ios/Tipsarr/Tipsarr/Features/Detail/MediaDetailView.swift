@@ -190,7 +190,7 @@ struct MediaDetailView: View {
                 Button { openInJellyfin(web: url) } label: {
                     Label { Text("m.detail.open_jellyfin") } icon: { Image(systemName: "play.fill") }
                 }
-                .buttonStyle(.tipsarr(.primary, fullWidth: true, capsule: true))
+                .buttonStyle(.tipsarr(.success, fullWidth: true, capsule: true))
             } else {
                 Label { Text(RequestState.available.title) } icon: { Image(systemName: RequestState.available.symbol) }
                     .font(.headline)

@@ -6,8 +6,6 @@ struct TeasersView: View {
     /// This tab is the selected one (wide windows keep every opened tab alive).
     let isSelected: Bool
     @Binding var path: NavigationPath
-    /// Height of our own tab bar when the shell draws one over the content (iPad, Duo); the system bar is already in the safe area.
-    var bottomInset: CGFloat = 0
     /// The server answered "teasers_disabled": the feature was turned off while the tab was open.
     var onUnavailable: () -> Void = {}
 
@@ -19,27 +17,24 @@ struct TeasersView: View {
     @State private var zoomed = false
     /// Pinching hid the interface: it stays hidden until the next trailer or the button that brings it back.
     @State private var uiHidden = false
-    @State private var landscape = false
     @State private var draft: RequestDraft?
     let pool: TeaserVideoPool
     /// Sound stays off for later trailers and launches once the person muted a trailer.
     @AppStorage("teasersMuted") private var muted = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.appContext) private var context
-    @Environment(\.detailPane) private var pane
     @Environment(ToastCenter.self) private var toast
 
     private static let endID = "teasers-end"
     private static let waitID = "teasers-wait"
     private static let audioQueue = DispatchQueue(label: "tipsarr.teasers.audio", qos: .userInitiated)
 
-    init(model: TeasersModel, pool: TeaserVideoPool, isSelected: Bool, path: Binding<NavigationPath>, bottomInset: CGFloat = 0, onUnavailable: @escaping () -> Void = {}) {
+    init(model: TeasersModel, pool: TeaserVideoPool, isSelected: Bool, path: Binding<NavigationPath>, onUnavailable: @escaping () -> Void = {}) {
         self.model = model
         self.pool = pool
         self.onUnavailable = onUnavailable
         self.isSelected = isSelected
         _path = path
-        self.bottomInset = bottomInset
     }
 
     /// The waiting page is on screen (or is the only page): trailers are being prepared.
@@ -62,11 +57,11 @@ struct TeasersView: View {
                     .frame(width: geo.size.width + insets.leading + insets.trailing, height: geo.size.height + insets.top + insets.bottom)
                     .offset(x: -insets.leading, y: -insets.top)
             }
-            .onGeometryChange(for: Bool.self, of: { $0.size.width > $0.size.height }) { landscape = $0 }
             .background(Color.black)
             .toolbar(.hidden, for: .navigationBar)
-            // The tab bar gives way in landscape.
-            .toolbarVisibility(landscape || (uiHidden && !zoomed) ? .hidden : .automatic, for: .tabBar)
+            // The tab bar stays in landscape too, or the tab could not be left. It only gives way while a pinch hides the interface
+            // (the eye button brings it back).
+            .toolbarVisibility(uiHidden && !zoomed ? .hidden : .automatic, for: .tabBar)
             .mediaDestinations()
         }
         .task { await model.loadIfNeeded() }
@@ -146,7 +141,7 @@ struct TeasersView: View {
                         }
                         .foregroundStyle(.white)
                         .padding(.horizontal, Tokens.Spacing.lg)
-                        .padding(.bottom, max(insets.bottom, bottomInset) + Tokens.Spacing.xl + 24)
+                        .padding(.bottom, insets.bottom + Tokens.Spacing.xl + 24)
                         .shadow(color: .black.opacity(0.5), radius: 4)
                     }
                     .containerRelativeFrame([.horizontal, .vertical])
@@ -172,7 +167,7 @@ struct TeasersView: View {
                 ForEach(model.items) { teaser in
                     TeaserPage(
                         teaser: teaser, video: pool.video(for: teaser), isCurrent: current == teaser.id || (current == nil && teaser.id == model.items.first?.id),
-                        feedActive: feedActive, paused: tapPaused, muted: muted, uiHidden: uiHidden, bottomInset: max(insets.bottom, bottomInset), topInset: insets.top,
+                        feedActive: feedActive, paused: tapPaused, muted: muted, uiHidden: uiHidden, bottomInset: insets.bottom, topInset: insets.top,
                         leadingInset: insets.leading, trailingInset: insets.trailing, fold: fold, showsHint: model.items.first?.id == teaser.id,
                         onTap: { tapPaused.toggle() },
                         onZoom: { zoomed = $0; if $0 { uiHidden = true } },
@@ -245,11 +240,11 @@ struct TeasersView: View {
     }
 
     private func open(_ route: MediaRoute) {
-        if let pane { pane.content = .media(route) } else { path.append(route) }
+        path.append(route)
     }
 
     private func open(_ teaser: Teaser) {
-        if let pane { pane.content = .media(teaser.item.route) } else { path.append(teaser.item.route) }
+        path.append(teaser.item.route)
     }
 
     /// Takes a card out and keeps the next one in view.
@@ -334,6 +329,8 @@ private struct TeaserPage: View {
     var onFileFailed: () -> Void
 
     @Environment(\.appContext) private var context
+    /// An iPhone turned sideways: too short for a column of five buttons above the tab bar.
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     /// Hold on a side of the page: 2x speed.
     @State private var fast = false
     /// A finger is on the progress bar.
@@ -508,8 +505,9 @@ private struct TeaserPage: View {
                 info
                 actions
             }
+            // Both sides keep clear of the Dynamic Island and the home indicator: the buttons are tapped, so they stay inside the safe area.
             .padding(.leading, Tokens.Spacing.lg + leadingInset)
-            .padding(.trailing, Tokens.Spacing.lg)
+            .padding(.trailing, Tokens.Spacing.lg + trailingInset)
             .padding(.bottom, max(bottomInset, Tokens.Spacing.lg) + Tokens.Spacing.md + 24)
         }
         .environment(\.colorScheme, .dark)
@@ -581,8 +579,9 @@ private struct TeaserPage: View {
     }
 
     private var actions: some View {
-        // A column on the right edge of the card; a row under the title in the laptop posture.
-        let layout = fold == nil ? AnyLayout(VStackLayout(spacing: Tokens.Spacing.lg)) : AnyLayout(HStackLayout(spacing: Tokens.Spacing.lg))
+        // A column on the right edge of the card; a row under the title in the laptop posture and on a phone held sideways.
+        let column = fold == nil && verticalSizeClass != .compact
+        let layout = column ? AnyLayout(VStackLayout(spacing: Tokens.Spacing.lg)) : AnyLayout(HStackLayout(spacing: Tokens.Spacing.lg))
         return layout {
             if let state = teaser.item.state {
                 circle(state.symbol, label: state.title, tint: state.color) {}.disabled(true)

@@ -7,12 +7,12 @@ struct RequestsView: View {
     @State private var deleting: RequestRecord?
     @Environment(ToastCenter.self) private var toast
     @Environment(\.liveUpdates) private var live
-    @Environment(\.detailPane) private var pane
     private var follows: LiveFollowManager { .shared }
     @Binding var path: NavigationPath
     /// Selected request id in the two-column layout.
     @Binding var selection: String?
     @State private var width: CGFloat = 0
+    @State private var columnVisibility: NavigationSplitViewVisibility = .all
     var openDiscover: () -> Void = {}
 
     init(api: TipsarrAPI, canManage: Bool, canViewAll: Bool, path: Binding<NavigationPath>, selection: Binding<String?>, openDiscover: @escaping () -> Void = {}) {
@@ -30,7 +30,6 @@ struct RequestsView: View {
             if split { splitBody } else { stackBody }
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
-        .onAppear { pane?.requestsModel = model }
         .task(id: filter) { await model.load(filter) }
         .onChange(of: live?.requestsTick) { Task { await model.load(filter) } }
         .sheet(item: $declining) { record in
@@ -55,11 +54,10 @@ struct RequestsView: View {
     private var stackBody: some View {
         NavigationStack(path: $path) {
             list(selecting: nil)
-                .paneInset()
                 .background(Tokens.palette.bg)
                 .navigationTitle("requests.title")
                 .navigationDestination(for: RequestRecord.self) { record in
-                    RequestDetailScreen(record: record, model: model).paneInset()
+                    RequestDetailScreen(record: record, model: model)
                 }
                 .mediaDestinations()
         }
@@ -68,22 +66,32 @@ struct RequestsView: View {
     private var selectedRecord: RequestRecord? { model.items.first { $0.id == selection } }
 
     private var splitBody: some View {
-        NavigationSplitView(columnVisibility: .constant(.all)) {
+        // The system's sidebar button hides and shows the list; the tab bar is the system's too, so nothing else animates.
+        NavigationSplitView(columnVisibility: $columnVisibility) {
             list(selecting: $selection)
-                .background(Tokens.palette.bg)
+                .scrollContentBackground(.hidden)
+                .columnBackground(.secondary)
                 .navigationTitle("requests.title")
                 .navigationSplitViewColumnWidth(min: 340, ideal: 400, max: 460)
         } detail: {
             NavigationStack {
-                if let record = selectedRecord {
-                    RequestDetailView(initial: record, model: model).id(record.id)
-                } else {
-                    StateView(symbol: "checklist", title: "m.requests.select").background(Tokens.palette.bg)
+                Group {
+                    if let record = selectedRecord {
+                        RequestDetailView(initial: record, model: model).id(record.id)
+                    } else {
+                        StateView(symbol: "checklist", title: "m.requests.select").background(Tokens.palette.bg)
+                    }
                 }
+                .columnBackground(.primary)
+                // The window behind the columns and the tab bar, so no black bar shows above the list.
+                .containerBackground(Tokens.palette.bg, for: .navigationSplitView)
+                // Inside the stack, or a link in the detail looks for a column after the detail column.
+                .mediaDestinations()
             }
-            .mediaDestinations()
         }
         .navigationSplitViewStyle(.balanced)
+        // Behind the columns and the tab bar: no black bar above the list.
+        .background(Tokens.palette.bg)
         // The first request is shown as soon as the list arrives.
         .onChange(of: model.items.first?.id) { _, first in
             if selection == nil || !model.items.contains(where: { $0.id == selection }) { selection = first }
