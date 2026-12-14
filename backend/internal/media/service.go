@@ -452,6 +452,18 @@ type rawDetail struct {
 	Similar         rawList `json:"similar"`
 }
 
+// ShowIMDBID returns the IMDb id of a show (its "external ids" on TMDB, "" when TMDB has none).
+// Used by the IMDb ratings importer, which only needs this one field and not the whole detail.
+func (s *Service) ShowIMDBID(ctx context.Context, tmdbID int) (string, error) {
+	var raw struct {
+		IMDbID string `json:"imdb_id"`
+	}
+	if err := s.get(ctx, "/tv/"+strconv.Itoa(tmdbID)+"/external_ids", nil, 24*time.Hour, &raw); err != nil {
+		return "", err
+	}
+	return raw.IMDbID, nil
+}
+
 func (s *Service) Detail(ctx context.Context, o Opts, mediaType string, id int) (*Detail, error) {
 	q := url.Values{"language": {o.lang()}, "append_to_response": {"credits,recommendations,similar,external_ids,videos,keywords,reviews"}, "include_video_language": {videoLanguages(o.lang())}}
 	var raw rawDetail
