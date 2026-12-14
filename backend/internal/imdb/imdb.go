@@ -100,6 +100,9 @@ func (s *Service) Refresh(ctx context.Context) (i18n.Msg, error) {
 	if err != nil {
 		return i18n.Msg{}, err
 	}
+	if epBody != nil {
+		defer epBody.Close()
+	}
 	var episodes []store.IMDBEpisode
 	if epChanged {
 		eps, err := parseEpisodes(ctx, epBody, series)
@@ -107,9 +110,6 @@ func (s *Service) Refresh(ctx context.Context) (i18n.Msg, error) {
 			return i18n.Msg{}, err
 		}
 		episodes = eps
-		if epETag != "" {
-			_ = s.store.SetSetting(ctx, settingETagEpisodes, epETag)
-		}
 	} else {
 		kept, err := s.store.AllIMDBEpisodes(ctx)
 		if err != nil {
@@ -130,6 +130,9 @@ func (s *Service) Refresh(ctx context.Context) (i18n.Msg, error) {
 	if err != nil {
 		return i18n.Msg{}, err
 	}
+	if rtBody != nil {
+		defer rtBody.Close()
+	}
 	var ratings []store.IMDBRating
 	if rtChanged {
 		rs, err := parseRatings(ctx, rtBody, ratingSet)
@@ -137,9 +140,6 @@ func (s *Service) Refresh(ctx context.Context) (i18n.Msg, error) {
 			return i18n.Msg{}, err
 		}
 		ratings = rs
-		if rtETag != "" {
-			_ = s.store.SetSetting(ctx, settingETagRatings, rtETag)
-		}
 	} else {
 		kept, err := s.store.AllIMDBRatings(ctx)
 		if err != nil {
@@ -161,6 +161,14 @@ func (s *Service) Refresh(ctx context.Context) (i18n.Msg, error) {
 	if err := s.store.ReplaceIMDBData(ctx, ratings, episodes); err != nil {
 		return i18n.Msg{}, err
 	}
+	// The ETags are saved only once the import is committed: saved earlier, a failed import
+	// would leave the next run with 304s over a stale or empty copy.
+	if epChanged && epETag != "" {
+		_ = s.store.SetSetting(ctx, settingETagEpisodes, epETag)
+	}
+	if rtChanged && rtETag != "" {
+		_ = s.store.SetSetting(ctx, settingETagRatings, rtETag)
+	}
 	return i18n.M("srv.job.imdb.imported", "shows", len(tconsts), "episodes", len(episodes), "rated", len(ratings)), nil
 }
 
@@ -177,6 +185,7 @@ func (s *Service) resolveShows(ctx context.Context, ids []int64) (tconsts []stri
 		switch {
 		case ok && show.TConst != "" && now-show.CheckedAt < int64(resolveTTL.Seconds()):
 			tconsts = append(tconsts, show.TConst) // cached mapping still fresh
+			continue
 		case ok && show.TConst == "" && now-show.CheckedAt < int64(retryNoIDAge.Seconds()):
 			continue // checked yesterday: no IMDb id yet, try again tomorrow
 		}
@@ -255,8 +264,11 @@ func parseEpisodes(ctx context.Context, r io.Reader, wanted map[string]bool) ([]
 		if len(f) < 4 || !wanted[f[1]] {
 			continue
 		}
-		season, _ := strconv.Atoi(f[2])
-		episode, _ := strconv.Atoi(f[3])
+		season, err1 := strconv.Atoi(f[2])
+		episode, err2 := strconv.Atoi(f[3])
+		if err1 != nil || err2 != nil {
+			continue // \N: IMDb does not number this episode
+		}
 		out = append(out, store.IMDBEpisode{TConst: f[0], Parent: f[1], Season: season, Episode: episode})
 	}
 	return out, sc.Err()
