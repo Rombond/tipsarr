@@ -51,12 +51,12 @@ func (s *Store) ShowTMDBIDs(ctx context.Context) ([]int64, error) {
 		return nil, err
 	}
 	var reqIDs []int64
-	if err := s.DB.NewSelect().Model((*Request)(nil)).Column("DISTINCT tmdb_id").
+	if err := s.DB.NewSelect().Model((*Request)(nil)).ColumnExpr("DISTINCT tmdb_id").
 		Where("media_type = ?", "tv").Scan(ctx, &reqIDs); err != nil {
 		return nil, err
 	}
 	var markIDs []int64
-	if err := s.DB.NewSelect().Model((*UserMark)(nil)).Column("DISTINCT tmdb_id").
+	if err := s.DB.NewSelect().Model((*UserMark)(nil)).ColumnExpr("DISTINCT tmdb_id").
 		Where("kind = ? AND media_type = ?", MarkWatchlist, "tv").Scan(ctx, &markIDs); err != nil {
 		return nil, err
 	}
