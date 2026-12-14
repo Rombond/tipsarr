@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/Rombond/tipsarr/backend/internal/media"
+	"github.com/Rombond/tipsarr/backend/internal/perms"
 	"github.com/danielgtaylor/huma/v2"
 )
 
@@ -122,11 +123,14 @@ func registerDiscover(api huma.API, d Deps) {
 		PageParam
 		Query string `query:"q" required:"true" minLength:"1" maxLength:"200"`
 		Tags  bool   `query:"tags" doc:"Also look for titles carrying a matching tag (slower; for the results page)"`
+		Adult bool   `query:"adult" doc:"Include titles flagged adult on TMDB. Needs the searchAdult permission; ignored without it and on the demo server"`
 	}) (*struct{ Body *media.SearchResult }, error) {
-		o, err := prefs(ctx)
+		u, err := requireUser(ctx)
 		if err != nil {
 			return nil, err
 		}
+		o := media.Opts{Language: u.Language, Region: u.Region}
+		o.Adult = in.Adult && !d.Demo && u.Can(perms.SearchAdult)
 		r, err := d.Media.Search(ctx, o, in.Query, in.Page, in.Tags)
 		return &struct{ Body *media.SearchResult }{r}, mediaErr(err)
 	})
@@ -151,8 +155,8 @@ func registerDiscover(api huma.API, d Deps) {
 
 	huma.Register(api, huma.Operation{
 		OperationID: "showRatings", Method: http.MethodGet, Path: "/media/tv/{id}/ratings",
-		Summary:     "Rotten Tomatoes scores of a show",
-		Description: "Radarr only knows movies, so shows get Rotten Tomatoes' own search. Empty when nothing is found.",
+		Summary:     "Rotten Tomatoes and IMDb scores of a show",
+		Description: "Radarr only knows movies, so shows get Rotten Tomatoes' own search, plus the IMDb rating imported by the imdb-ratings job from the IMDb datasets (licence: personal, non-commercial use). Empty when nothing is found.",
 		Tags:        []string{"media"}, Security: sec, Errors: errs,
 	}, func(ctx context.Context, in *struct {
 		ID int `path:"id" minimum:"1"`
@@ -164,7 +168,14 @@ func registerDiscover(api huma.API, d Deps) {
 		if err != nil {
 			return &struct{ Body ratings.MovieScores }{}, nil
 		}
-		return &struct{ Body ratings.MovieScores }{d.Ratings.Show(ctx, in.ID, det.Title, yearOf(det.ReleaseDate))}, nil
+		body := d.Ratings.Show(ctx, in.ID, det.Title, yearOf(det.ReleaseDate))
+		if d.IMDB != nil {
+			if sc, tconst, ok := d.IMDB.ShowScore(ctx, int64(in.ID)); ok {
+				body.IMDb = &ratings.Score{Value: sc.Value, Votes: int(sc.Votes)}
+				body.IMDbURL = "https://www.imdb.com/title/" + tconst
+			}
+		}
+		return &struct{ Body ratings.MovieScores }{body}, nil
 	})
 
 	huma.Register(api, huma.Operation{

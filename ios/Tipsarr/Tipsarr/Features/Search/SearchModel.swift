@@ -17,6 +17,7 @@ final class SearchModel {
     private var page = 0
     private var hasMore = false
     private var currentQuery = ""
+    private var currentAdult = false
     private static let recentsKey = "recentSearches"
 
     init(api: TipsarrAPI) {
@@ -56,7 +57,7 @@ final class SearchModel {
 
     // MARK: Search
 
-    func search(_ query: String) async {
+    func search(_ query: String, adult: Bool = false) async {
         let text = query.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else {
             phase = .idle
@@ -65,17 +66,18 @@ final class SearchModel {
             return
         }
         currentQuery = text
+        currentAdult = adult
         if items.isEmpty && people.isEmpty { phase = .loading }
         do {
-            let result = try await api.search(text, page: 1)
-            guard currentQuery == text else { return }
+            let result = try await api.search(text, page: 1, adult: adult)
+            guard currentQuery == text, currentAdult == adult else { return }
             items = Self.unique(result.items)
             people = result.people
             page = result.page
             hasMore = result.hasMore
             phase = .loaded
         } catch {
-            guard currentQuery == text, !Task.isCancelled else { return }
+            guard currentQuery == text, currentAdult == adult, !Task.isCancelled else { return }
             phase = .failed(APIError.from(error))
         }
     }
@@ -86,9 +88,10 @@ final class SearchModel {
         loadingMore = true
         defer { loadingMore = false }
         let text = currentQuery
+        let adult = currentAdult
         do {
-            let next = try await api.search(text, page: page + 1)
-            guard currentQuery == text else { return }
+            let next = try await api.search(text, page: page + 1, adult: adult)
+            guard currentQuery == text, currentAdult == adult else { return }
             let known = Set(items.map(\.id))
             items += Self.unique(next.items).filter { !known.contains($0.id) }
             page = next.page

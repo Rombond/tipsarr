@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { t } from '$lib/i18n/index.svelte';
-	import { fmtDate } from '$lib/i18n/format';
+	import { fmtDate, fmtNumber } from '$lib/i18n/format';
 	import { api, unwrap, imageUrl, errorText, type Schemas } from '$lib/api/client';
 	import StatusBadge from '$lib/components/ui/status-badge.svelte';
 	import { seasonStatuses, episodeStatus } from '$lib/status';
@@ -93,7 +93,7 @@
 											{/if}
 										</p>
 										<p class="text-xs text-muted-foreground">
-											{date(e.airDate)}{#if e.runtimeMinutes} · {t('time.min', { count: e.runtimeMinutes })}{/if}{#if e.voteAverage} · ★ {e.voteAverage.toFixed(1)}{/if}
+											{date(e.airDate)}{#if e.runtimeMinutes} · {t('time.min', { count: e.runtimeMinutes })}{/if}{#if e.voteAverage} · ★ {e.voteAverage.toFixed(1)}{/if}{#if e.imdbRating}<span title={e.imdbVotes ? t('ratings.votes', { count: fmtNumber(e.imdbVotes) }) : 'IMDb'}> · IMDb {e.imdbRating.toFixed(1)}</span>{/if}
 										</p>
 										{#if e.overview}<p class="mt-1 line-clamp-3 text-xs text-muted-foreground">{e.overview}</p>{/if}
 									</div>

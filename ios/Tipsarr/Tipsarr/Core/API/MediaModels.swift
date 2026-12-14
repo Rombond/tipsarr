@@ -12,6 +12,8 @@ struct SeasonInfo: Sendable, Hashable, Identifiable {
     var libraryEpisodes: Int = 0
     /// Sonarr already monitors the season and fetches what is missing.
     var monitored: Bool = false
+    /// An active request (anyone's) already covers the season.
+    var requested: Bool = false
     /// The library holds every announced episode: nothing left to request.
     var isComplete: Bool { episodeCount > 0 && libraryEpisodes >= episodeCount }
     /// Badges of the season: in the library, partly in it, and/or tracked by Sonarr (shown like an approved request).
@@ -19,7 +21,7 @@ struct SeasonInfo: Sendable, Hashable, Identifiable {
         if isComplete { return [.available] }
         var out: [RequestState] = []
         if libraryEpisodes > 0 { out.append(.partial) }
-        if monitored { out.append(.approved) }
+        if monitored { out.append(.approved) } else if requested { out.append(.requested) }
         return out
     }
     var id: Int { number }

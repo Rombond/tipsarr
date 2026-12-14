@@ -5,6 +5,8 @@ struct SearchFiltersSheet: View {
     let genres: [MergedGenre]
     /// Years of the loaded results: the year menus offer exactly those.
     let years: ClosedRange<Int>?
+    /// The person has the searchAdult permission: without it the adult filter does not exist.
+    var canSearchAdult = false
 
     var body: some View {
         NavigationStack {
@@ -15,6 +17,7 @@ struct SearchFiltersSheet: View {
                     ratingSection
                     availabilitySection
                     sortSection
+                    if canSearchAdult { adultSection }
                 }
                 .padding(Tokens.Spacing.xl)
             }
@@ -42,6 +45,16 @@ struct SearchFiltersSheet: View {
                 Text("library.any").tag(SearchFilters.Availability.any)
                 Text("m.search.avail_missing").tag(SearchFilters.Availability.missing)
                 Text("m.search.avail_in").tag(SearchFilters.Availability.inLibrary)
+            }
+            .pickerStyle(.segmented)
+        }
+    }
+
+    private var adultSection: some View {
+        FilterSection("search.adult") {
+            Picker("search.adult", selection: $filters.includeAdult) {
+                Text("search.adult_exclude").tag(false)
+                Text("search.adult_include").tag(true)
             }
             .pickerStyle(.segmented)
         }

@@ -1223,8 +1223,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Rotten Tomatoes scores of a show
-         * @description Radarr only knows movies, so shows get Rotten Tomatoes' own search. Empty when nothing is found.
+         * Rotten Tomatoes and IMDb scores of a show
+         * @description Radarr only knows movies, so shows get Rotten Tomatoes' own search, plus the IMDb rating imported by the imdb-ratings job from the IMDb datasets (licence: personal, non-commercial use). Empty when nothing is found.
          */
         get: operations["showRatings"];
         put?: never;
@@ -1936,6 +1936,8 @@ export interface components {
             role: "admin" | "user";
         };
         Detail: {
+            /** @description Flagged adult on TMDB (only returned by a search with adult=true) */
+            adult?: boolean;
             /**
              * @description Library availability (filled by library sync)
              * @enum {string}
@@ -2040,6 +2042,10 @@ export interface components {
         };
         Episode: {
             airDate?: string;
+            /** Format: double */
+            imdbRating?: number;
+            /** Format: int64 */
+            imdbVotes?: number;
             name: string;
             /** Format: int64 */
             number: number;
@@ -2176,6 +2182,8 @@ export interface components {
             ok: boolean;
         };
         HistoryItem: {
+            /** @description Flagged adult on TMDB (only returned by a search with adult=true) */
+            adult?: boolean;
             /**
              * @description Library availability (filled by library sync)
              * @enum {string}
@@ -2336,6 +2344,8 @@ export interface components {
             updatedAt: number;
         };
         Item: {
+            /** @description Flagged adult on TMDB (only returned by a search with adult=true) */
+            adult?: boolean;
             /**
              * @description Library availability (filled by library sync)
              * @enum {string}
@@ -2847,6 +2857,8 @@ export interface components {
             /** Format: int64 */
             number: number;
             posterPath?: string;
+            /** @description An active request already covers this season */
+            requested?: boolean;
         };
         SeasonDetail: {
             airDate?: string;
@@ -2967,6 +2979,11 @@ export interface components {
             teasersFilesUrl: string;
             /** @description Secrets are write-only; this only says whether a key is saved */
             tmdbConfigured: boolean;
+            /**
+             * Format: int64
+             * @description When the last Jellyfin webhook with a valid token arrived (Unix seconds); 0 = never
+             */
+            webhookLastAt: number;
             /** @description Path for the Jellyfin webhook plugin to call, with the secret in the X-Tipsarr-Token header (read it with POST /admin/secrets/jellyfin_webhook/reveal) */
             webhookPath: string;
             /** @description The Jellyfin webhook secret exists; it is never returned here */
@@ -3146,6 +3163,8 @@ export interface components {
             shows: number;
         };
         Teaser: {
+            /** @description Flagged adult on TMDB (only returned by a search with adult=true) */
+            adult?: boolean;
             /**
              * @description Library availability (filled by library sync)
              * @enum {string}
@@ -4486,7 +4505,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                job: "library-sync" | "history-sync" | "boxoffice-refresh" | "servarr-import" | "playback-sync" | "ytdlp-update";
+                job: "library-sync" | "history-sync" | "boxoffice-refresh" | "servarr-import" | "playback-sync" | "ytdlp-update" | "imdb-ratings";
             };
             cookie?: never;
         };
@@ -9503,6 +9522,8 @@ export interface operations {
                 q: string;
                 /** @description Also look for titles carrying a matching tag (slower; for the results page) */
                 tags?: boolean;
+                /** @description Include titles flagged adult on TMDB. Needs the searchAdult permission; ignored without it and on the demo server */
+                adult?: boolean;
             };
             header?: never;
             path?: never;

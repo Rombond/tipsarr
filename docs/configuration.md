@@ -27,6 +27,12 @@ Each person has a set of rights (the bit values are the same as Seerr's, so a ma
 | Requests | request (movies, shows), request 4K (movies, shows), choose the folder, see everyone's requests, manage requests (approve, decline, edit, no limit) |
 | Auto-approve | auto-approve (movies, shows), auto-approve 4K (movies, shows) |
 | Issues | report issues, see everyone's issues, manage issues |
+| Discover | search adult content |
+
+"Search adult content" is Tipsarr's own right (Seerr has no counterpart). TMDB hides titles flagged adult from its
+search, and that flag is set by the community, sometimes on mainstream erotic dramas. With this right, the search
+filters show an "Adult content" choice; it is off by default on every search, and matching titles carry an "18+" badge.
+The public demo never shows adult titles.
 
 Admins can do everything. The rights and request limits of people who sign in for the first time are set under
 Users → Defaults for new people.
@@ -73,6 +79,7 @@ copies the settings from Jellyfin's LDAP plugin. An uploaded picture takes prior
 | `request-poll` | 15 s | progress of requests in Radarr/Sonarr |
 | `servarr-import` | 1 h | import from Radarr/Sonarr |
 | `boxoffice-refresh` | 12 h | box-office charts |
+| `imdb-ratings` | 24 h | IMDb ratings for shows and episodes (needs a TMDB API key; off in demo mode, or with `TIPSARR_IMDB_RATINGS=false`) |
 | `teaser-pool`, `trailer-files-sync`, `ytdlp-update` | | Teasers, only when enabled |
 | `housekeeping` | 1 h | expired sessions and cache |
 

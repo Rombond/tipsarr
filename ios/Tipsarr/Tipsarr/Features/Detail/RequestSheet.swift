@@ -27,7 +27,7 @@ struct RequestSheet: View {
         return Plural.text(isTV ? "req.quota_tv" : "req.quota_movie", count: left, [String(left), String(q.days)])
     }
     private var isTV: Bool { model.route.type == .tv }
-    private var selectable: [SeasonInfo] { model.regularSeasons.filter { !model.coveredSeasons.contains($0.number) && !$0.isComplete && !$0.monitored } }
+    private var selectable: [SeasonInfo] { model.requestableSeasons }
 
     var body: some View {
         ScrollView {
@@ -114,7 +114,7 @@ struct RequestSheet: View {
             ForEach(model.regularSeasons) { season in
                 let inLibrary = season.isComplete
                 let tracked = season.monitored && !inLibrary
-                let covered = model.coveredSeasons.contains(season.number) || inLibrary || tracked
+                let covered = !model.isRequestable(season)
                 Button { toggle(season.number) } label: {
                     HStack(spacing: Tokens.Spacing.md) {
                         Image(systemName: selectedSeasons.contains(season.number) || covered ? "checkmark.circle.fill" : "circle")
@@ -129,8 +129,11 @@ struct RequestSheet: View {
                             }
                         }
                         Spacer()
-                        ForEach(season.badges, id: \.self) { StatusBadge(state: $0) }
-                        if covered && !inLibrary && !tracked { StatusBadge(state: model.request?.state ?? .requested) }
+                        // Stacked: two badges side by side squeeze the season name.
+                        VStack(alignment: .trailing, spacing: Tokens.Spacing.xs) {
+                            ForEach(season.badges, id: \.self) { StatusBadge(state: $0) }
+                            if covered && !inLibrary && !tracked && !season.requested { StatusBadge(state: model.request?.state ?? .requested) }
+                        }
                     }
                     .padding(Tokens.Spacing.md)
                     .frame(minHeight: Tokens.Size.touchTarget + Tokens.Spacing.md)

@@ -21,6 +21,7 @@ type Item struct {
 	BackdropPath  string  `json:"backdropPath,omitempty"`
 	VoteAverage   float64 `json:"voteAverage"`
 	GenreIDs      []int   `json:"genreIds,omitempty"`
+	Adult         bool    `json:"adult,omitempty" doc:"Flagged adult on TMDB (only returned by a search with adult=true)"`
 	Availability  string  `json:"availability" enum:"none,partial,available" doc:"Library availability (filled by library sync)"`
 	RequestStatus string  `json:"requestStatus,omitempty" enum:"pending,approved" doc:"Set while an active request exists for this title"`
 }
@@ -89,6 +90,8 @@ type Season struct {
 	LibraryEpisodes int `json:"libraryEpisodes" doc:"Episodes of this season already in the library"`
 	// Monitored: Sonarr already tracks this season, it fetches what is missing by itself (and airing episodes as they come).
 	Monitored bool `json:"monitored" doc:"Sonarr already monitors this season"`
+	// Requested: an active (pending or approved) request already covers this season.
+	Requested bool `json:"requested,omitempty" doc:"An active request already covers this season"`
 	// TMDBNumber is the TMDB season matching this (TVDB-numbered) season, 0 when none.
 	TMDBNumber int `json:"-"`
 	// CountUnknown: neither Sonarr nor TMDB told how many episodes the season has.
@@ -144,6 +147,10 @@ type Episode struct {
 	StillPath   string  `json:"stillPath,omitempty"`
 	Runtime     int     `json:"runtimeMinutes,omitempty"`
 	VoteAverage float64 `json:"voteAverage"`
+	// IMDbRating / IMDbVotes come from the IMDb datasets (internal/imdb, job imdb-ratings) and are
+	// only filled when the season numbers TMDB and IMDb agree; 0 / omitted = nothing shown.
+	IMDbRating float64 `json:"imdbRating,omitempty"`
+	IMDbVotes  int64   `json:"imdbVotes,omitempty"`
 	// State is what Sonarr knows: "available" (a file exists), "monitored" (no file yet, Sonarr looks for it),
 	// "missing" (no file and not monitored). Empty when no Sonarr instance could tell.
 	State string `json:"state,omitempty" enum:"available,monitored,missing"`

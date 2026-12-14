@@ -21,14 +21,21 @@ export const STATUS: Record<StatusKey, { icon: typeof CheckIcon; solid: string; 
 	failed: { icon: TriangleAlertIcon, solid: 'bg-orange-600 text-white', soft: 'bg-orange-500/15 text-orange-700 dark:text-orange-300' },
 };
 
-/** Badges of one season: in the library, partly in it, and/or tracked by Sonarr (shown like an approved request). */
-export function seasonStatuses(s: { episodeCount: number; libraryEpisodes?: number; monitored?: boolean }): StatusKey[] {
+/** Badges of one season: in the library, partly in it, tracked by Sonarr (shown like an approved request), or
+ *  covered by an active request. */
+export function seasonStatuses(s: { episodeCount: number; libraryEpisodes?: number; monitored?: boolean; requested?: boolean }): StatusKey[] {
 	const have = s.libraryEpisodes ?? 0;
 	if (s.episodeCount > 0 && have >= s.episodeCount) return ['available'];
 	const out: StatusKey[] = [];
 	if (have > 0) out.push('partial');
 	if (s.monitored) out.push('approved');
+	else if (s.requested) out.push('requested');
 	return out;
+}
+
+/** Whether a season can still be asked for: not whole in the library, not monitored by Sonarr, not already requested. */
+export function seasonWanted(s: { episodeCount: number; libraryEpisodes?: number; monitored?: boolean; requested?: boolean }): boolean {
+	return !(s.episodeCount > 0 && (s.libraryEpisodes ?? 0) >= s.episodeCount) && !s.monitored && !s.requested;
 }
 
 /** The badge of one episode as Sonarr knows it: a file, or being looked for. Missing and unknown show none. */

@@ -10,8 +10,9 @@ suspend fun TipsarrApi.genres(type: MediaType): List<Genre> =
 suspend fun TipsarrApi.byGenre(type: MediaType, genre: Int, page: Int): MediaPage =
     get("/discover/${if (type == MediaType.Movie) "movies" else "tv"}?page=$page&genre=$genre", MediaPage.serializer())
 
-suspend fun TipsarrApi.search(query: String, page: Int): SearchPage =
-    get("/search?page=$page&q=${URLEncoder.encode(query, "UTF-8")}", SearchPage.serializer())
+/** [adult] asks for titles flagged adult too; the server ignores it without the searchAdult permission. */
+suspend fun TipsarrApi.search(query: String, page: Int, adult: Boolean = false): SearchPage =
+    get("/search?page=$page&q=${URLEncoder.encode(query, "UTF-8")}${if (adult) "&adult=true" else ""}", SearchPage.serializer())
 
 suspend fun TipsarrApi.person(id: Int): PersonDetail = get("/person/$id", PersonDetail.serializer())
 

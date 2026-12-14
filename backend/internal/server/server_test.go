@@ -241,6 +241,11 @@ func fakeTMDB(t *testing.T) *httptest.Server {
 			{"episode_number":1,"name":"One"},{"episode_number":2,"name":"Two"},{"episode_number":3,"name":"Three"}]}`))
 	}))
 	mux.HandleFunc("/search/multi", hit(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("include_adult") == "true" {
+			_, _ = w.Write([]byte(`{"page":1,"total_pages":1,"results":[
+				{"id":290953,"media_type":"tv","name":"The Black Dagger Brotherhood","adult":true}]}`))
+			return
+		}
 		_, _ = w.Write([]byte(`{"page":1,"total_pages":1,"results":[
 			{"id":1,"media_type":"movie","title":"Movie One"},{"id":8,"media_type":"person","name":"Zed","profile_path":"/z.jpg"}]}`))
 	}))
@@ -895,4 +900,72 @@ func revealSecret(t *testing.T, app *httptest.Server, admin *http.Cookie, name s
 		t.Fatalf("reveal %s = %d %s", name, resp.StatusCode, body)
 	}
 	return v.Value
+}
+
+// The Jellyfin plugin's Generic destination posts JSON as text/plain: it is accepted, the token is
+// still checked, and a valid webhook is recorded for the admin's "last received" (issue #72).
+func TestJellyfinWebhookPlainTextAndLastReceived(t *testing.T) {
+	t.Parallel()
+	jf := fakeJellyfin(t)
+	app, _, _ := newAppFull(t)
+	admin := loginAs(t, app, jf.URL, "alice", "secret")
+	call(t, app, "PUT", "/api/v1/admin/settings", `{"jellyfinApiKey":"jfkey"}`, admin)
+	token := revealSecret(t, app, admin, "jellyfin_webhook")
+	lastAt := func() int64 {
+		_, body := call(t, app, "GET", "/api/v1/admin/settings", "", admin)
+		var s struct {
+			WebhookLastAt int64 `json:"webhookLastAt"`
+		}
+		_ = json.Unmarshal([]byte(body), &s)
+		return s.WebhookLastAt
+	}
+	post := func(token, contentType string) int {
+		req, _ := http.NewRequest("POST", app.URL+"/api/v1/hooks/jellyfin", strings.NewReader(`{"NotificationType":"ItemAdded"}`))
+		req.Header.Set("Content-Type", contentType)
+		req.Header.Set("X-Tipsarr-Token", token)
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		return resp.StatusCode
+	}
+	if got := lastAt(); got != 0 {
+		t.Fatalf("last received before any webhook = %d", got)
+	}
+	if got := post("nope", "text/plain; charset=utf-8"); got != http.StatusUnauthorized {
+		t.Fatalf("text/plain with a wrong token = %d", got)
+	}
+	if got := lastAt(); got != 0 {
+		t.Fatalf("a rejected webhook was recorded: %d", got)
+	}
+	if got := post(token, "text/plain; charset=utf-8"); got != http.StatusNoContent {
+		t.Fatalf("text/plain webhook = %d", got)
+	}
+	if got := lastAt(); got == 0 {
+		t.Fatal("valid webhook not recorded")
+	}
+}
+
+// An unknown API path or a non-GET request never gets the SPA (200 + HTML): a webhook posted to a wrong
+// address must fail visibly (issue #72).
+func TestUnknownAPIPathIsNotTheSPA(t *testing.T) {
+	t.Parallel()
+	app, _, _ := newAppFull(t)
+	for _, c := range []struct{ method, path string }{
+		{"POST", "/api/hooks/jellyfin"},
+		{"GET", "/api/nope"},
+		{"POST", "/some/page"},
+		{"GET", "/api/v1/nope"},
+	} {
+		req, _ := http.NewRequest(c.method, app.URL+c.path, strings.NewReader(`{}`))
+		resp, err := http.DefaultClient.Do(req)
+		if err != nil {
+			t.Fatal(err)
+		}
+		resp.Body.Close()
+		if resp.StatusCode != http.StatusNotFound && resp.StatusCode != http.StatusMethodNotAllowed {
+			t.Errorf("%s %s = %d, want 404 or 405", c.method, c.path, resp.StatusCode)
+		}
+	}
 }

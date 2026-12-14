@@ -428,7 +428,7 @@ struct MediaDetailView: View {
             return
         }
         do {
-            let seasons = model.route.type == .tv ? model.regularSeasons.map(\.number) : nil
+            let seasons = model.route.type == .tv ? model.requestableSeasons.map(\.number) : nil
             announce(try await model.submitRequest(seasons: seasons, profileID: nil, folder: nil))
         } catch {
             toast.show(APIError.from(error).localizedMessage, kind: .error)

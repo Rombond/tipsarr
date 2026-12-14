@@ -14,6 +14,7 @@ import (
 	"github.com/Rombond/tipsarr/backend/internal/boxoffice"
 	"github.com/Rombond/tipsarr/backend/internal/clientip"
 	"github.com/Rombond/tipsarr/backend/internal/events"
+	"github.com/Rombond/tipsarr/backend/internal/imdb"
 	"github.com/Rombond/tipsarr/backend/internal/issues"
 	"github.com/Rombond/tipsarr/backend/internal/jobs"
 	"github.com/Rombond/tipsarr/backend/internal/library"
@@ -60,6 +61,7 @@ type Deps struct {
 	Teasers       *teasers.Service
 	Trailers      *trailers.Service // optional: trailer files from the resolver sidecar
 	BoxOffice     *boxoffice.Service
+	IMDB          *imdb.Service // show and episode IMDb ratings (job imdb-ratings)
 	Marks         *marks.Service
 	LoginLimiter  *auth.Limiter // optional
 	SetupToken    string        // required by POST /setup when non-empty (set by main on a fresh install)
@@ -101,7 +103,7 @@ func NewHuma(r chi.Router, d Deps) huma.API {
 
 	var api huma.API
 	r.Route("/api/v1", func(r chi.Router) {
-		r.Use(sessionMiddleware(d))
+		r.Use(sessionMiddleware(d), jellyfinHookPlainText)
 		api = humachi.New(r, cfg)
 		registerSystem(api, d)
 		registerSetup(api, d)
