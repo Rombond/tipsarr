@@ -575,6 +575,8 @@
   "settings.job.boxoffice-refresh.desc": "Fetches the latest weekend charts and matches them to TMDB.",
   "settings.job.servarr-import": "Radarr / Sonarr import",
   "settings.job.servarr-import.desc": "Adds movies and shows already in Radarr or Sonarr to the requests list.",
+  "settings.job.imdb-ratings": "IMDb ratings",
+  "settings.job.imdb-ratings.desc": "Imports IMDb ratings for your shows and episodes from the IMDb datasets (licence: personal, non-commercial use). Each server downloads the daily files itself and keeps only the shows it knows.",
   "settings.job_running_btn": "Running…",
   "settings.job_started": "{name} started",
   "settings.job_done": "finished",

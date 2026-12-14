@@ -155,8 +155,8 @@ func registerDiscover(api huma.API, d Deps) {
 
 	huma.Register(api, huma.Operation{
 		OperationID: "showRatings", Method: http.MethodGet, Path: "/media/tv/{id}/ratings",
-		Summary:     "Rotten Tomatoes scores of a show",
-		Description: "Radarr only knows movies, so shows get Rotten Tomatoes' own search. Empty when nothing is found.",
+		Summary:     "Rotten Tomatoes and IMDb scores of a show",
+		Description: "Radarr only knows movies, so shows get Rotten Tomatoes' own search, plus the IMDb rating imported by the imdb-ratings job from the IMDb datasets (licence: personal, non-commercial use). Empty when nothing is found.",
 		Tags:        []string{"media"}, Security: sec, Errors: errs,
 	}, func(ctx context.Context, in *struct {
 		ID int `path:"id" minimum:"1"`
@@ -168,7 +168,14 @@ func registerDiscover(api huma.API, d Deps) {
 		if err != nil {
 			return &struct{ Body ratings.MovieScores }{}, nil
 		}
-		return &struct{ Body ratings.MovieScores }{d.Ratings.Show(ctx, in.ID, det.Title, yearOf(det.ReleaseDate))}, nil
+		body := d.Ratings.Show(ctx, in.ID, det.Title, yearOf(det.ReleaseDate))
+		if d.IMDB != nil {
+			if sc, tconst, ok := d.IMDB.ShowScore(ctx, int64(in.ID)); ok {
+				body.IMDb = &ratings.Score{Value: sc.Value, Votes: int(sc.Votes)}
+				body.IMDbURL = "https://www.imdb.com/title/" + tconst
+			}
+		}
+		return &struct{ Body ratings.MovieScores }{body}, nil
 	})
 
 	huma.Register(api, huma.Operation{

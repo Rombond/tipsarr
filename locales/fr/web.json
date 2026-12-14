@@ -880,6 +880,8 @@
   "search.no_match": "Aucun résultat ne correspond à ces filtres.",
   "settings.job.ytdlp-update": "Mise à jour de yt-dlp",
   "settings.job.ytdlp-update.desc": "Cherche une nouvelle version de yt-dlp et remplace aussitôt le binaire du résolveur de bandes-annonces. Ne tourne que lorsque les fichiers de bandes-annonces sont activés.",
+  "settings.job.imdb-ratings": "Notes IMDb",
+  "settings.job.imdb-ratings.desc": "Importe les notes IMDb de tes séries et épisodes depuis les données IMDb (licence : usage personnel, non commercial). Chaque serveur télécharge lui-même les fichiers quotidiens et ne garde que les séries qu’il connaît.",
   "settings.job.teaser-pool": "Réserve Teasers",
   "settings.job.teaser-pool.desc": "Reconstruit la liste d’environ 75 films et 25 séries dont les bandes-annonces sont toujours prêtes pour le fil Teasers (par langue), demande les fichiers manquants au résolveur et les protège du nettoyage. Ne tourne que lorsque les fichiers de bandes-annonces sont activés.",
   "trailers.title": "Fichiers de bandes-annonces (avancé)",

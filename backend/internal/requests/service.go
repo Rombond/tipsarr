@@ -22,6 +22,7 @@ import (
 
 	"github.com/Rombond/tipsarr/backend/internal/clients/servarr"
 	"github.com/Rombond/tipsarr/backend/internal/events"
+	"github.com/Rombond/tipsarr/backend/internal/imdb"
 	"github.com/Rombond/tipsarr/backend/internal/media"
 	"github.com/Rombond/tipsarr/backend/internal/notify"
 	"github.com/Rombond/tipsarr/backend/internal/perms"
@@ -47,6 +48,8 @@ type Service struct {
 	hub    *events.Hub
 	notify *notify.Service
 	dryRun bool
+	// imdb serves the IMDb ratings of episodes (internal/imdb); nil = the feature is off.
+	imdb *imdb.Service
 	// newServarr builds a client for an instance; swapped in tests.
 	newServarr func(in *store.ServarrInstance) *servarr.Client
 

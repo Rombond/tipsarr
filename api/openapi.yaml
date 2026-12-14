@@ -624,6 +624,12 @@ components:
       properties:
         airDate:
           type: string
+        imdbRating:
+          format: double
+          type: number
+        imdbVotes:
+          format: int64
+          type: integer
         name:
           type: string
         number:
@@ -4439,6 +4445,7 @@ paths:
               - servarr-import
               - playback-sync
               - ytdlp-update
+              - imdb-ratings
             type: string
       responses:
         "202":
@@ -7609,7 +7616,7 @@ paths:
         - media
   /media/tv/{id}/ratings:
     get:
-      description: Radarr only knows movies, so shows get Rotten Tomatoes' own search. Empty when nothing is found.
+      description: "Radarr only knows movies, so shows get Rotten Tomatoes' own search, plus the IMDb rating imported by the imdb-ratings job from the IMDb datasets (licence: personal, non-commercial use). Empty when nothing is found."
       operationId: showRatings
       parameters:
         - in: path
@@ -7659,7 +7666,7 @@ paths:
       security:
         - session: []
         - bearer: []
-      summary: Rotten Tomatoes scores of a show
+      summary: Rotten Tomatoes and IMDb scores of a show
       tags:
         - media
   /media/tv/{id}/seasons/{season}:

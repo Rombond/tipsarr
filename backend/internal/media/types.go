@@ -147,6 +147,10 @@ type Episode struct {
 	StillPath   string  `json:"stillPath,omitempty"`
 	Runtime     int     `json:"runtimeMinutes,omitempty"`
 	VoteAverage float64 `json:"voteAverage"`
+	// IMDbRating / IMDbVotes come from the IMDb datasets (internal/imdb, job imdb-ratings) and are
+	// only filled when the season numbers TMDB and IMDb agree; 0 / omitted = nothing shown.
+	IMDbRating float64 `json:"imdbRating,omitempty"`
+	IMDbVotes  int64   `json:"imdbVotes,omitempty"`
 	// State is what Sonarr knows: "available" (a file exists), "monitored" (no file yet, Sonarr looks for it),
 	// "missing" (no file and not monitored). Empty when no Sonarr instance could tell.
 	State string `json:"state,omitempty" enum:"available,monitored,missing"`
