@@ -1223,8 +1223,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * Rotten Tomatoes scores of a show
-         * @description Radarr only knows movies, so shows get Rotten Tomatoes' own search. Empty when nothing is found.
+         * Rotten Tomatoes and IMDb scores of a show
+         * @description Radarr only knows movies, so shows get Rotten Tomatoes' own search, plus the IMDb rating imported by the imdb-ratings job from the IMDb datasets (licence: personal, non-commercial use). Empty when nothing is found.
          */
         get: operations["showRatings"];
         put?: never;
@@ -2042,6 +2042,10 @@ export interface components {
         };
         Episode: {
             airDate?: string;
+            /** Format: double */
+            imdbRating?: number;
+            /** Format: int64 */
+            imdbVotes?: number;
             name: string;
             /** Format: int64 */
             number: number;
@@ -4501,7 +4505,7 @@ export interface operations {
             query?: never;
             header?: never;
             path: {
-                job: "library-sync" | "history-sync" | "boxoffice-refresh" | "servarr-import" | "playback-sync" | "ytdlp-update";
+                job: "library-sync" | "history-sync" | "boxoffice-refresh" | "servarr-import" | "playback-sync" | "ytdlp-update" | "imdb-ratings";
             };
             cookie?: never;
         };

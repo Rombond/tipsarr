@@ -1,7 +1,9 @@
 <script lang="ts">
 	// All the scores of a title on one line, each a link to its source (like Seerr, whose logos are
 	// used): TMDB for every title, and for movies IMDb, Rotten Tomatoes (critics and audience) and
-	// Metacritic. Scores that are missing are left out; nothing shows while there is nothing to show.
+	// Metacritic. Shows also get IMDb: the imdb-ratings job imports it from the IMDb datasets
+	// (non-commercial licence, each server downloads them itself). Scores that are missing are
+	// left out; nothing shows while there is nothing to show.
 	import { t } from '$lib/i18n/index.svelte';
 	import { api, unwrap, type Schemas } from '$lib/api/client';
 	import { fmtNumber } from '$lib/i18n/format';
@@ -15,7 +17,7 @@
 		const id = tmdbId;
 		scores = null;
 		// movies: IMDb, Metacritic and Rotten Tomatoes (Radarr first, Rotten Tomatoes' own search as a
-		// fallback); shows: Rotten Tomatoes only
+		// fallback); shows: Rotten Tomatoes, plus IMDb imported by the imdb-ratings job
 		const req = type === 'movie' ? api.GET('/media/movie/{id}/ratings', { params: { path: { id } } }) : api.GET('/media/tv/{id}/ratings', { params: { path: { id } } });
 		unwrap(req)
 			.then((s) => {

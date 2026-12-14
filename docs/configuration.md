@@ -79,6 +79,7 @@ copies the settings from Jellyfin's LDAP plugin. An uploaded picture takes prior
 | `request-poll` | 15 s | progress of requests in Radarr/Sonarr |
 | `servarr-import` | 1 h | import from Radarr/Sonarr |
 | `boxoffice-refresh` | 12 h | box-office charts |
+| `imdb-ratings` | 24 h | IMDb ratings for shows and episodes (needs a TMDB API key; off in demo mode, or with `TIPSARR_IMDB_RATINGS=false`) |
 | `teaser-pool`, `trailer-files-sync`, `ytdlp-update` | | Teasers, only when enabled |
 | `housekeeping` | 1 h | expired sessions and cache |
 

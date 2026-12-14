@@ -98,6 +98,8 @@ stored in the database.
 | `TIPSARR_SECRET_KEY` | `<config>/secret.key` | Key encrypting the stored secrets: 32 bytes in base64 (`openssl rand -base64 32`). See [Secrets encryption key](#secrets-encryption-key) |
 | `TIPSARR_LOG_LEVEL` | `info` | `debug`, `info`, `warn`, `error` |
 | `TIPSARR_TRAILERS_DIR` | `<config>/trailers` | Folder shared with the optional `trailer-resolver` sidecar (Teasers), mounted read-only |
+| `TIPSARR_IMDB_RATINGS` | `true` | `false` (or `0`) turns off the daily import of IMDb ratings for shows and episodes |
+| `TIPSARR_IMDB_URL` | `https://datasets.imdbws.com/` | Where the daily IMDb dataset files are downloaded from |
 | `PUID` / `PGID` | `65532` | User and group the container runs as |
 
 Variables used only for development and the demo (`TIPSARR_TMDB_URL`, `TIPSARR_TMDB_IMAGE_URL`, `TIPSARR_BOXOFFICE_URL`,
