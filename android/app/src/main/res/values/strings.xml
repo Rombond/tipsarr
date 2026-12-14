@@ -363,6 +363,8 @@
     <string name="m_job_boxoffice_refresh_desc">Fetches the latest weekend charts and matches them to TMDB.</string>
     <string name="m_job_history_sync">Watch history sync</string>
     <string name="m_job_history_sync_desc">Reads what each user watched, for “because you watched” suggestions.</string>
+    <string name="m_job_imdb_ratings">IMDb ratings</string>
+    <string name="m_job_imdb_ratings_desc">Imports IMDb ratings for your shows and episodes from the IMDb datasets. Each server downloads the daily files itself and keeps only the shows it knows.</string>
     <string name="m_job_library_sync">Library sync</string>
     <string name="m_job_library_sync_desc">Reads your Jellyfin movies and TV shows, so titles show as available.</string>
     <string name="m_job_playback_sync">Playback sync</string>
