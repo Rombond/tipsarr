@@ -27,7 +27,7 @@ var (
 const (
 	settingTMDBKey = "tmdb.api_key"
 	ttlList        = time.Hour
-	ttlDetail      = 24 * time.Hour
+	ttlDetail      = 7 * 24 * time.Hour // TMDB posters/titles rarely change; a short TTL forced frequent expiries that blocked requests on TMDB (#104)
 	defaultLang    = "en-US"
 )
 
