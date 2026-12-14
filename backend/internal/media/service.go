@@ -27,7 +27,8 @@ var (
 const (
 	settingTMDBKey = "tmdb.api_key"
 	ttlList        = time.Hour
-	ttlDetail      = 7 * 24 * time.Hour // TMDB posters/titles rarely change; a short TTL forced frequent expiries that blocked requests on TMDB (#104)
+	ttlDetail      = 24 * time.Hour
+	ttlBasic       = 7 * 24 * time.Hour // basic title/overview/poster (box office, library fallback): rarely change; a short TTL forced frequent expiries that blocked requests on TMDB (#104)
 	defaultLang    = "en-US"
 )
 
@@ -870,7 +871,7 @@ type basicInfo struct {
 
 func (s *Service) basic(ctx context.Context, mediaType string, id int, lang string) (basicInfo, error) {
 	var b basicInfo
-	err := s.get(ctx, "/"+mediaType+"/"+strconv.Itoa(id), url.Values{"language": {lang}}, ttlDetail, &b)
+	err := s.get(ctx, "/"+mediaType+"/"+strconv.Itoa(id), url.Values{"language": {lang}}, ttlBasic, &b)
 	return b, err
 }
 
