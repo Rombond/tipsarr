@@ -363,6 +363,8 @@
     <string name="m_job_boxoffice_refresh_desc">Récupère les derniers classements du week-end et les associe à TMDB.</string>
     <string name="m_job_history_sync">Synchro de l’historique</string>
     <string name="m_job_history_sync_desc">Lit ce que chaque utilisateur a regardé, pour les suggestions « Parce que tu as regardé ».</string>
+    <string name="m_job_imdb_ratings">Notes IMDb</string>
+    <string name="m_job_imdb_ratings_desc">Importe les notes IMDb de tes séries et épisodes depuis les données IMDb. Chaque serveur télécharge lui-même les fichiers quotidiens et ne garde que les séries qu’il connaît.</string>
     <string name="m_job_library_sync">Synchro de la bibliothèque</string>
     <string name="m_job_library_sync_desc">Lit tes films et séries Jellyfin pour afficher ce qui est disponible.</string>
     <string name="m_job_playback_sync">Synchro des lectures</string>

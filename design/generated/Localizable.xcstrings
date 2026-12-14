@@ -5808,6 +5808,38 @@
         }
       }
     },
+    "m.job.imdb-ratings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IMDb ratings"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes IMDb"
+          }
+        }
+      }
+    },
+    "m.job.imdb-ratings.desc": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imports IMDb ratings for your shows and episodes from the IMDb datasets. Each server downloads the daily files itself and keeps only the shows it knows."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importe les notes IMDb de tes séries et épisodes depuis les données IMDb. Chaque serveur télécharge lui-même les fichiers quotidiens et ne garde que les séries qu’il connaît."
+          }
+        }
+      }
+    },
     "m.job.library-sync": {
       "localizations": {
         "en": {
