@@ -8,12 +8,14 @@ import (
 )
 
 type Movie struct {
-	ID        int    `json:"id"`
-	Title     string `json:"title"`
-	TMDBID    int    `json:"tmdbId"`
-	HasFile   bool   `json:"hasFile"`
-	Monitored bool   `json:"monitored"`
-	Year      int    `json:"year"`
+	ID               int    `json:"id"`
+	Title            string `json:"title"`
+	TMDBID           int    `json:"tmdbId"`
+	HasFile          bool   `json:"hasFile"`
+	Monitored        bool   `json:"monitored"`
+	Year             int    `json:"year"`
+	QualityProfileID int    `json:"qualityProfileId"`
+	RootFolderPath   string `json:"rootFolderPath"`
 }
 
 // MovieByTMDB returns the movie if Radarr already has it.

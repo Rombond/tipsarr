@@ -62,6 +62,8 @@ key again (the saved key is only ever sent to the host it was saved for).
 
 Settings → Import: titles Radarr and Sonarr already monitor but have not downloaded appear in Requests as approved, so
 everyone can follow them. The `servarr-import` job runs every hour.
+They keep the quality profile and root folder Radarr or Sonarr has for them. While a title downloads, Tipsarr
+follows a profile or folder changed in Radarr or Sonarr.
 
 ## Profile pictures from LDAP
 
