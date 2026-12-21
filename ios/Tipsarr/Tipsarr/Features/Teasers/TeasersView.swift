@@ -23,6 +23,7 @@ struct TeasersView: View {
     @AppStorage("teasersMuted") private var muted = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.appContext) private var context
+    @Environment(\.sidebarWidth) private var sidebarWidth
     @Environment(ToastCenter.self) private var toast
 
     private static let endID = "teasers-end"
@@ -53,7 +54,7 @@ struct TeasersView: View {
                 let insets = geo.safeAreaInsets
                 // The cards cover the safe areas too, so the fold moves down by the top inset in their coordinates.
                 let fold = FoldInfo.laptopFold(geo).map { LaptopFold(top: $0.top + insets.top, bottom: $0.bottom + insets.top) }
-                content(insets: insets, width: geo.size.width, fold: fold)
+                content(insets: insets, fold: fold)
                     .frame(width: geo.size.width + insets.leading + insets.trailing, height: geo.size.height + insets.top + insets.bottom)
                     .offset(x: -insets.leading, y: -insets.top)
             }
@@ -103,7 +104,7 @@ struct TeasersView: View {
 
     // MARK: Pages
 
-    @ViewBuilder private func content(insets: EdgeInsets, width: CGFloat, fold: LaptopFold?) -> some View {
+    @ViewBuilder private func content(insets: EdgeInsets, fold: LaptopFold?) -> some View {
         switch model.phase {
         case _ where model.items.isEmpty && !model.done && !model.placeholders.isEmpty && !model.phase.isFailed:
             placeholderPager(insets: insets)
@@ -114,7 +115,7 @@ struct TeasersView: View {
                       actionTitle: "common.retry") { Task { await model.load() } }
                 .background(Tokens.palette.bg)
         default:
-            pager(insets: insets, width: width, fold: fold)
+            pager(insets: insets, fold: fold)
         }
     }
 
@@ -140,7 +141,8 @@ struct TeasersView: View {
                             if let overview = item.overview { Text(verbatim: overview).font(.subheadline).lineLimit(3).foregroundStyle(.white.opacity(0.85)) }
                         }
                         .foregroundStyle(.white)
-                        .padding(.horizontal, Tokens.Spacing.lg)
+                        .padding(.leading, Tokens.Spacing.lg + sidebarWidth)
+                        .padding(.trailing, Tokens.Spacing.lg)
                         .padding(.bottom, insets.bottom + Tokens.Spacing.xl + 24)
                         .shadow(color: .black.opacity(0.5), radius: 4)
                     }
@@ -161,7 +163,7 @@ struct TeasersView: View {
         }
     }
 
-    private func pager(insets: EdgeInsets, width: CGFloat, fold: LaptopFold?) -> some View {
+    private func pager(insets: EdgeInsets, fold: LaptopFold?) -> some View {
         ScrollView(.vertical) {
             LazyVStack(spacing: 0) {
                 ForEach(model.items) { teaser in
@@ -205,9 +207,8 @@ struct TeasersView: View {
         .scrollPosition(id: $current)
         .scrollIndicators(.hidden)
         .scrollDisabled(zoomed)
-        // A phone-shaped column on wide windows (tablets), never on a phone turned sideways.
-        .frame(maxWidth: width > 700 && UIDevice.current.userInterfaceIdiom != .phone ? 520 : .infinity)
-        .frame(maxWidth: .infinity)
+        // Every page fills the window it lives in. The old phone-shaped column on wide windows left black
+        // bands beside it and pushed the info text against the side bar; the pages now adapt by size class.
         .task(id: waiting) {
             // Ask again every few seconds while the person looks at the waiting page.
             while waiting, !Task.isCancelled {
@@ -331,6 +332,13 @@ private struct TeaserPage: View {
     @Environment(\.appContext) private var context
     /// An iPhone turned sideways: too short for a column of five buttons above the tab bar.
     @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// A wide window (tablet): room for the five buttons in a row at the bottom right.
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.sidebarWidth) private var sidebarWidth
+    /// Where the free part of the window starts: the safe area already holds the side bar when the system reports it
+    /// there (it moves with the bar, no delay); the measured bar covers the case where it does not. Not their sum,
+    /// which left a gap beside the bar.
+    private var leadEdge: CGFloat { max(leadingInset, sidebarWidth) }
     /// Hold on a side of the page: 2x speed.
     @State private var fast = false
     /// A finger is on the progress bar.
@@ -360,6 +368,9 @@ private struct TeaserPage: View {
                 .blur(radius: 24)
             TeaserVideoView(video: video)
                 .id(ObjectIdentifier(video))
+                // Beside the side bar, not under it: the picture fits the part of the window the bar leaves free and
+                // follows the bar when it folds into a top bar. The blurred backdrop still fills the window.
+                .padding(.leading, sidebarWidth > 0 ? leadEdge : 0)
                 .scaleEffect(live.scale, anchor: live.anchor)
                 .animation(live.scale == 1 ? .spring(duration: 0.3) : nil, value: live.scale)
                 .ignoresSafeArea()
@@ -394,7 +405,12 @@ private struct TeaserPage: View {
                 } else {
                     VStack {
                         Spacer()
-                        scrubBar(video).padding(.bottom, bottomInset)
+                        // A dragged control stays clear of the corners: on a tablet the bar also stops short of the edges.
+                        scrubBar(video)
+                            .padding(.bottom, bottomInset)
+                            // On a tablet the bar also stops short of the side bar, which covers the window without being a safe area.
+                            .padding(.leading, horizontalSizeClass == .regular ? Tokens.Spacing.lg + leadEdge : 0)
+                            .padding(.trailing, horizontalSizeClass == .regular ? Tokens.Spacing.lg + trailingInset : 0)
                     }
                 }
             }
@@ -506,7 +522,7 @@ private struct TeaserPage: View {
                 actions
             }
             // Both sides keep clear of the Dynamic Island and the home indicator: the buttons are tapped, so they stay inside the safe area.
-            .padding(.leading, Tokens.Spacing.lg + leadingInset)
+            .padding(.leading, Tokens.Spacing.lg + leadEdge)
             .padding(.trailing, Tokens.Spacing.lg + trailingInset)
             .padding(.bottom, max(bottomInset, Tokens.Spacing.lg) + Tokens.Spacing.md + 24)
         }
@@ -520,7 +536,7 @@ private struct TeaserPage: View {
             actions
         }
         .padding(.top, fold.bottom + 28)
-        .padding(.leading, Tokens.Spacing.lg + leadingInset)
+        .padding(.leading, Tokens.Spacing.lg + leadEdge)
         .padding(.trailing, Tokens.Spacing.lg + trailingInset)
         .frame(maxHeight: .infinity, alignment: .top)
         .environment(\.colorScheme, .dark)
@@ -579,8 +595,8 @@ private struct TeaserPage: View {
     }
 
     private var actions: some View {
-        // A column on the right edge of the card; a row under the title in the laptop posture and on a phone held sideways.
-        let column = fold == nil && verticalSizeClass != .compact
+        // A column on a phone held upright; a row in the laptop posture, on a phone turned sideways and on a tablet.
+        let column = fold == nil && horizontalSizeClass == .compact && verticalSizeClass != .compact
         let layout = column ? AnyLayout(VStackLayout(spacing: Tokens.Spacing.lg)) : AnyLayout(HStackLayout(spacing: Tokens.Spacing.lg))
         return layout {
             if let state = teaser.item.state {
@@ -606,6 +622,20 @@ private struct TeaserPage: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(Text(label))
+    }
+}
+
+/// Width of the tab view's side bar when the bar sits on the side (iPad, the Duo): 0 while the bar is at the
+/// bottom of the phone. The feed's buttons and text stay clear of it, because the bar covers the window
+/// without being part of the safe area.
+private struct SidebarWidthKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    var sidebarWidth: CGFloat {
+        get { self[SidebarWidthKey.self] }
+        set(newValue) { self[SidebarWidthKey.self] = newValue }
     }
 }
 

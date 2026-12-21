@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import UserNotifications
 
 enum AppTab: Hashable {
@@ -28,6 +29,15 @@ struct MainTabView: View {
     /// The bar column on the right of a sideways screen (the Duo, folded or not): detail banners run under it.
     @State private var trailingInset: CGFloat = 0
     @State private var toast = ToastCenter()
+    /// Bumped when the window's appearance changes: the sidebar footer is not rebuilt by the system otherwise,
+    /// and its row kept the colours of the appearance the app was launched in.
+    @State private var appearanceTick = 0
+    /// Width of the side bar when the bar sits on the side (iPad, the Duo): the feed keeps its buttons and text
+    /// clear of it. Measured on the footer itself, the only place the system puts content inside the bar.
+    @State private var sidebarWidth: CGFloat = 0
+    /// Whether the side bar shows, from UIKit before it moves: the measured width only settles once the bar has
+    /// finished folding into a top bar (about 2 s), so the feed follows this instead, in step with the bar.
+    @State private var sidebarShown = true
     @State private var pendingCount = 0
     @State private var ratings: RatingProvider
     /// The Teasers feed and its first trailers are prepared here, so opening the tab shows a picture at once.
@@ -188,9 +198,11 @@ struct MainTabView: View {
                 HStack(spacing: Tokens.Spacing.md) {
                     AvatarView(userID: profile.id, name: profile.name, size: 36)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(verbatim: profile.name).font(.subheadline.weight(.semibold))
+                        // Token colours, not the bar's defaults: the footer kept the appearance it was built in
+                        // when the system appearance changed under it, and these resolve per trait.
+                        Text(verbatim: profile.name).font(.subheadline.weight(.semibold)).foregroundStyle(Tokens.palette.fg)
                         Text(verbatim: account.serverURL.host() ?? account.serverURL.absoluteString)
-                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                            .font(.caption).foregroundStyle(Tokens.palette.mutedFg).lineLimit(1)
                     }
                     Spacer(minLength: 0)
                 }
@@ -201,7 +213,23 @@ struct MainTabView: View {
             // Clear of the rounded corners of the screen: the row sat on the bezel.
             .padding(.horizontal, Tokens.Spacing.lg)
             .padding(.bottom, Tokens.Spacing.lg)
+            .id(appearanceTick)
+            .background {
+                // Where the bar ends on screen, not the footer's own width: folded into a top bar, the footer slides off
+                // the leading edge (or goes), and the feed must take the whole width back.
+                GeometryReader { probe in
+                    let frame = probe.frame(in: .global)
+                    // Only a bar on the leading edge pushes the feed (a bar on the other side, or off screen, does not).
+                    let edge = frame.minX < 40 ? max(0, frame.maxX) : 0
+                    Color.clear
+                        // The last width the bar had: kept while it is folded, for when it comes back.
+                        .onAppear { if edge > 0 { sidebarWidth = edge } }
+                        .onChange(of: edge) { _, now in if now > 0 { sidebarWidth = now } }
+                }
+            }
         }
+        .environment(\.sidebarWidth, sidebarShown ? sidebarWidth : 0)
+        .background { AppearanceWatch { _ in appearanceTick += 1 } }
     }
 
     @ViewBuilder private func content(_ tab: AppTab) -> some View {
@@ -213,6 +241,7 @@ struct MainTabView: View {
                 Task { await session.refreshStatus() }
                 router.tab = .discover
             }
+            .background(SidebarVisibilityProbe { shown in sidebarShown = shown }.frame(width: 0, height: 0))
         case .discover: listPane(DiscoverView(api: api, path: $router.discoverPath, openProfile: { router.openProfile() }, openSettings: { router.openSettings() }))
         case .search: SearchView(api: api)
         case .requests: RequestsView(api: api, canManage: profile.can(.manageRequests), canViewAll: profile.can(.requestView), path: $router.requestsPath, selection: $router.requestsSelection) { router.tab = .discover }
@@ -267,5 +296,83 @@ struct MainTabView: View {
         pendingCount = counts.pending
         // Set here too: onChange does not fire when a rebuilt view fetches the number the icon lacks.
         try? await UNUserNotificationCenter.current().setBadgeCount(counts.pending)
+    }
+}
+
+/// Zero-size view that reports the window's appearance. The tab view's sidebar footer is not rebuilt by the
+/// system when the appearance changes under it (its row kept the colours of the launch appearance), so the
+/// main screen rebuilds the footer itself when this fires.
+private struct AppearanceWatch: UIViewRepresentable {
+    var onChange: (ColorScheme) -> Void
+
+    func makeUIView(context: Context) -> WatchView {
+        let view = WatchView()
+        view.onChange = onChange
+        return view
+    }
+    func updateUIView(_ view: WatchView, context: Context) { view.onChange = onChange }
+}
+
+private final class WatchView: UIView {
+    var onChange: ((ColorScheme) -> Void)?
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        onChange?(traitCollection.userInterfaceStyle == .dark ? .dark : .light)
+    }
+}
+
+/// Tells when the tab view's side bar shows or hides, as soon as it starts to move. SwiftUI has no such signal,
+/// the bar's footer only reports its place once the bar has settled, and the bar's delegate belongs to the tab
+/// view. So this watches `UITabBarController.sidebar.isHidden` on each frame (a plain read) and reports changes.
+private struct SidebarVisibilityProbe: UIViewRepresentable {
+    var onChange: (Bool) -> Void
+
+    func makeUIView(context: Context) -> Probe {
+        let probe = Probe()
+        probe.onChange = onChange
+        return probe
+    }
+    func updateUIView(_ probe: Probe, context: Context) { probe.onChange = onChange }
+
+    final class Probe: UIView {
+        var onChange: ((Bool) -> Void)?
+        private var link: CADisplayLink?
+        private var shown: Bool?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            link?.invalidate()
+            link = nil
+            guard window != nil else { return }
+            let link = CADisplayLink(target: self, selector: #selector(tick))
+            link.add(to: .main, forMode: .common)
+            self.link = link
+        }
+
+        @objc private func tick() {
+            guard let tabs = tabBarController else { return }
+            let now = !tabs.sidebar.isHidden
+            guard now != shown else { return }
+            let first = shown == nil
+            shown = now
+            if first { onChange?(now) } else { withAnimation(.easeInOut(duration: 0.3)) { onChange?(now) } }
+        }
+
+        /// The tab bar controller holding this view: up the responder chain, or anywhere in the window.
+        private var tabBarController: UITabBarController? {
+            var responder: UIResponder? = self
+            while let current = responder {
+                if let tabs = current as? UITabBarController { return tabs }
+                responder = current.next
+            }
+            return Self.find(in: window?.rootViewController)
+        }
+
+        private static func find(in controller: UIViewController?) -> UITabBarController? {
+            guard let controller else { return nil }
+            if let tabs = controller as? UITabBarController { return tabs }
+            for child in controller.children { if let tabs = find(in: child) { return tabs } }
+            return find(in: controller.presentedViewController)
+        }
     }
 }
