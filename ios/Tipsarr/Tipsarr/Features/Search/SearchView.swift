@@ -14,6 +14,8 @@ enum SearchScope: Hashable, CaseIterable {
 }
 
 struct SearchView: View {
+    /// The unfolded Duo in landscape: the landing page splits into two columns.
+    @Environment(\.duoUnfolded) private var duo
     @State private var model: SearchModel
     @State private var query = ""
     @State private var scope: SearchScope = .all
@@ -109,12 +111,23 @@ struct SearchView: View {
     /// Only the recent searches are a List (swipe to delete); the genre chips stay outside it, because inside a List row one tap fires every chip link.
     private var landing: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if !model.recents.isEmpty { recentsList }
-                genres
-                    .padding(.horizontal, Tokens.Spacing.lg)
-                    .padding(.top, Tokens.Spacing._2xl)
-            }
+            Group { if duo, !model.recents.isEmpty {
+                // The unfolded Duo is wide but short: recents on the left, genres on the right, both in sight.
+                HStack(alignment: .top, spacing: 0) {
+                    recentsList
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                    genres
+                        .padding(.horizontal, Tokens.Spacing.lg)
+                        .frame(maxWidth: .infinity, alignment: .topLeading)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 0) {
+                    if !model.recents.isEmpty { recentsList }
+                    genres
+                        .padding(.horizontal, Tokens.Spacing.lg)
+                        .padding(.top, Tokens.Spacing._2xl)
+                }
+            } }
             // Without the recents nothing fills the width, and the chips would sit centred instead of at the edge.
             .frame(maxWidth: .infinity, alignment: .leading)
         }

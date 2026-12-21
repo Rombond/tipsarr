@@ -4,11 +4,14 @@ import SwiftUI
 struct MediaDetailScreen: View {
     let route: MediaRoute
     @Environment(\.appContext) private var context
+    @Environment(\.mediaShown) private var mediaShown
 
     var body: some View {
         if let context {
             MediaDetailView(route: route, context: context)
                 .id(route)
+                .onAppear { mediaShown?(route) }
+                .onDisappear { mediaShown?(nil) }
         }
     }
 }

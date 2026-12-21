@@ -34,6 +34,18 @@ final class DetailPane {
         if wasOpen && !expanded { revealTick += 1 }
     }
 
+    /// A title moved into the pane by unfolding the Duo: no pick, no width animation. The scroll view that shows
+    /// it claims the reveal (`claimReveal`) once the half-width list has laid out.
+    func revealHandedOver() {
+        pickedIn = nil
+        revealTick += 1
+    }
+
+    /// The first scroll view holding the handed-over title takes the reveal, so a title in two rails moves one.
+    func claimReveal(_ memory: PaneScrollMemory) {
+        if pickedIn == nil { pickedIn = memory }
+    }
+
     /// The Duo hybrid's width animation has ended: reveal the picked title in the half-width list, or put the list
     /// back once it has its full width again.
     func listSettled() {
@@ -97,7 +109,9 @@ private struct PaneScroll<ID: Hashable & Sendable>: ViewModifier {
                 if pane.listAtFullWidth { memory.offset = offset }
             }
             .onChange(of: pane.revealTick) {
-                guard pane.pickedIn === memory, case .media(let route)? = pane.content, let target = id(route) else { return }
+                guard case .media(let route)? = pane.content, let target = id(route) else { return }
+                pane.claimReveal(memory)
+                guard pane.pickedIn === memory else { return }
                 // No anchor: the least scrolling that shows the whole poster, so a rail only moves sideways, and the
                 // page around it only as far as the rail is cut at its top or bottom.
                 withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(target) }
@@ -127,6 +141,10 @@ extension EnvironmentValues {
         get { self[DetailPaneKey.self] }
         set { self[DetailPaneKey.self] = newValue }
     }
+
+    /// Told the title a detail page shows each time one appears (nil when it goes), so folding or unfolding the Duo can move an open
+    /// title between the pushed page (folded) and the pane (unfolded).
+    @Entry var mediaShown: ((MediaRoute?) -> Void)? = nil
 
     /// The Duo unfolded in landscape: tab titles use the inline large style (`duoTitle()`).
     @Entry var duoUnfolded = false

@@ -23,6 +23,10 @@ struct MainTabView: View {
     @State private var pane = DetailPane()
     /// True while the Duo is unfolded in landscape: the two-column shell of Discover and Library.
     @State private var duoLandscape = false
+    /// The title on screen in the current tab's stack (Discover, Library), for the fold and unfold hand-over.
+    @State private var shownMedia: MediaRoute?
+    /// The bar column on the right of a sideways screen (the Duo, folded or not): detail banners run under it.
+    @State private var trailingInset: CGFloat = 0
     @State private var toast = ToastCenter()
     @State private var pendingCount = 0
     @State private var ratings: RatingProvider
@@ -157,6 +161,12 @@ struct MainTabView: View {
         // The Duo's posture: unfolded in landscape, Discover and Library split into a list and a pane.
         .onGeometryChange(for: Bool.self, of: { FoldInfo.landscapeUnfolded($0) }) { duoLandscape = $0 }
         .environment(\.duoUnfolded, duoLandscape)
+        .environment(\.mediaShown) { shownMedia = $0 }
+        .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.trailing }) { trailingInset = $0 }
+        .environment(\.paneTrailingInset, trailingInset)
+        // The open title follows the fold: folding pushes the pane's title as a page, unfolding moves a pushed title
+        // into the pane. Otherwise the folded screen shows the list, and unfolding shows the same title twice.
+        .onChange(of: duoLandscape) { _, unfolded in handOver(unfolded: unfolded) }
         // A title picked on one tab does not carry over to the next.
         .onChange(of: router.tab) { _, _ in pane.content = nil; pane.expanded = false }
         // A bottom bar on iPhone; on iPad (and the Duo's inner display) the tabs live in the system sidebar, which the person can
@@ -211,14 +221,30 @@ struct MainTabView: View {
         }
     }
 
+    /// Moves the open title between the pane (unfolded) and the tab's stack (folded), Discover and Library only.
+    private func handOver(unfolded: Bool) {
+        guard router.tab == .discover || router.tab == .library else { return }
+        let path = router.tab == .discover ? \AppRouter.discoverPath : \AppRouter.libraryPath
+        if unfolded {
+            // Only a title pushed straight from the list: deeper pages stay a stack.
+            guard router[keyPath: path].count == 1, let route = shownMedia else { return }
+            router[keyPath: path].removeLast()
+            pane.open(route, from: nil)
+            // Once the list has its half width, scroll the title's poster into view, as after a pick.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { pane.revealHandedOver() }
+        } else if case .media(let route) = pane.content {
+            pane.content = nil
+            pane.expanded = false
+            router[keyPath: path].append(route)
+        }
+    }
+
     /// Discover and Library on the unfolded Duo in landscape get the two-column shell; elsewhere they stay whole.
     @ViewBuilder private func listPane<V: View>(_ view: V) -> some View {
-        if duoLandscape {
-            HybridSplitView { view }
-                .environment(\.detailPane, pane)
-        } else {
-            view
-        }
+        // Always the same shell, the pane only on the Duo: switching between two view trees on a fold rebuilt the
+        // list (its scroll position lost, its loads cancelled into an error).
+        HybridSplitView { view }
+            .environment(\.detailPane, duoLandscape ? pane : nil)
     }
 
     private var api: TipsarrAPI { TipsarrAPI(serverURL: account.serverURL, token: account.token) }
