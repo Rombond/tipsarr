@@ -66,6 +66,8 @@ struct DiscoverView: View {
                 }
                 .padding(.bottom, Tokens.Spacing.sm)
             }
+            // The grid chips' posters; a rail's are its own (`Rail`).
+            .paneScroll(id: { route in chip.source.flatMap { source in model.list(source).items.first { $0.route == route }?.id } })
             .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
             .refreshable { await refreshCurrent() }
             .onChange(of: live?.suggestionsTick) { if chip == .forYou { Task { await model.home.refresh() } } }
@@ -180,6 +182,7 @@ struct Rail: View {
                 }
                 .padding(.horizontal, Tokens.Spacing.lg)
             }
+            .paneScroll(id: { route in items.first { $0.route == route }?.id })
         }
     }
 }

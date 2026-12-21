@@ -27,6 +27,7 @@ struct LibraryView: View {
                 }
                 .padding(.vertical, Tokens.Spacing.sm)
             }
+            .paneScroll(id: { route in model.items.first { $0.route == route }?.id })
             .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
             .background(Tokens.palette.bg)
             .navigationTitle("library.title")

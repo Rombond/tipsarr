@@ -35,14 +35,14 @@ struct HybridSplitView<Content: View>: View {
         }
         // The swap between the three widths animates: the list shrinks or grows, the pane fades in.
         .animation(.easeInOut(duration: 0.3), value: columnWidth)
+        // Once it has, the list's scroll views reveal the picked poster or go back where they stood (`paneScroll`):
+        // only then are the posters where the new width puts them.
+        .transaction(value: columnWidth) { transaction in
+            transaction.addAnimationCompletion { pane?.listSettled() }
+        }
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
         .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.trailing }) { trailingInset = $0 }
         .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.leading }) { leadingInset = $0 }
-        // Closing the pane puts the list back where it stood before the pick, once it has grown back.
-        .onChange(of: mediaRoute == nil) { _, closed in
-            guard closed, let pane else { return }
-            Task { try? await Task.sleep(for: .milliseconds(350)); pane.restoreScroll() }
-        }
     }
 
     /// Half the screen with a title picked, all of it expanded, nothing before a pick. The split sits at the middle

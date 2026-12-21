@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 /// The detail column of the two-column Settings sheet (wide windows). When it exists, a tap on a Settings row shows
 /// its screen there, beside the list, instead of pushing it.
@@ -14,48 +13,105 @@ final class DetailPane {
     /// The pane expanded to the whole window (the Duo's right column): the list column hides while it is.
     var expanded = false
 
-    /// Where the list's scroll views stood before the pane opened, so closing it puts the list back.
-    @ObservationIgnored private var savedScroll: [(view: WeakScrollView, offset: CGPoint)] = []
+    /// Bumped each time the list beside the Duo pane settles at its half width with a title picked: the scroll view
+    /// the title was picked in then scrolls it into view (`paneScroll`).
+    private(set) var revealTick = 0
+    /// Bumped when the list is back at full width after the pane closed: its scroll views return where they stood.
+    private(set) var restoreTick = 0
+    /// The scroll view the last title was picked in: only that one reveals it (a title can show in two rails).
+    @ObservationIgnored private(set) weak var pickedIn: PaneScrollMemory?
+    /// The list has its full width and no title open: only then do its scroll views remember where they stand, so
+    /// closing the pane goes back to where they stood before the first pick, not to a half-width position.
+    @ObservationIgnored private(set) var listAtFullWidth = true
 
-    /// Scrolls every scroll view around `view` (a rail, then the page) so the picked poster stays in sight once the
-    /// list has shrunk to its half. The first reveal remembers where they stood.
-    func reveal(_ view: UIView) {
-        var scrolls: [UIScrollView] = []
-        var parent = view.superview
-        while let current = parent {
-            if let scroll = current as? UIScrollView { scrolls.append(scroll) }
-            parent = current.superview
-        }
-        if savedScroll.isEmpty { savedScroll = scrolls.map { (WeakScrollView(view: $0), $0.contentOffset) } }
-        for scroll in scrolls {
-            scroll.scrollRectToVisible(view.convert(view.bounds, to: scroll).insetBy(dx: -16, dy: -16), animated: true)
-        }
+    /// Opens a title in the Duo pane, picked in the scroll view `memory` (nil outside one).
+    func open(_ route: MediaRoute, from memory: PaneScrollMemory?) {
+        let wasOpen = content != nil
+        listAtFullWidth = false
+        pickedIn = memory
+        content = .media(route)
+        // The list already has its half width: nothing will settle, so reveal now.
+        if wasOpen && !expanded { revealTick += 1 }
     }
 
-    /// Puts the list's scroll views back where they stood before the pane opened.
-    func restoreScroll() {
-        for saved in savedScroll { saved.view.view?.setContentOffset(saved.offset, animated: true) }
-        savedScroll = []
+    /// The Duo hybrid's width animation has ended: reveal the picked title in the half-width list, or put the list
+    /// back once it has its full width again.
+    func listSettled() {
+        if content != nil {
+            if !expanded { revealTick += 1 }
+        } else if !listAtFullWidth {
+            restoreTick += 1
+            listAtFullWidth = true
+        }
     }
 }
 
-struct WeakScrollView {
-    weak var view: UIScrollView?
+/// Where one scroll view of the list beside the Duo pane stood at full width (`paneScroll`). A class, so tracking the
+/// offset on every scroll frame does not redraw the list.
+final class PaneScrollMemory {
+    var offset: CGPoint = .zero
+    /// Scrolls this scroll view (the page) the least that shows the whole of a scroll view inside it (a rail), found
+    /// by its `ObjectIdentifier`.
+    var showNested: (ObjectIdentifier) -> Void = { _ in }
 }
 
-/// A zero-size UIKit view behind a link: on each new `tick`, asks the pane to bring it into view.
-private struct RevealAnchor: UIViewRepresentable {
-    let pane: DetailPane
-    let tick: Int
-
-    func makeUIView(context: Context) -> UIView { UIView() }
-    func updateUIView(_ view: UIView, context: Context) {
-        guard tick > 0, context.coordinator.tick != tick else { return }
-        context.coordinator.tick = tick
-        pane.reveal(view)
+extension View {
+    /// Keeps a scroll view of the list beside the Duo pane in step with it (`HybridSplitView`): a title picked in it
+    /// scrolls back into view once the list has shrunk to its half (the posters move: a grid has fewer columns, a
+    /// rail is narrower), and closing the pane puts it back exactly where it stood before the first pick. `id` maps a
+    /// picked title to the identity of its cell in the scroll view's `ForEach`, so a cell the shrink pushed out of
+    /// the lazy stack can still be reached. Does nothing outside the hybrid.
+    func paneScroll<ID: Hashable & Sendable>(id: @escaping (MediaRoute) -> ID?) -> some View {
+        modifier(PaneScroll(id: id))
     }
-    func makeCoordinator() -> Coordinator { Coordinator() }
-    final class Coordinator { var tick = 0 }
+}
+
+private struct PaneScroll<ID: Hashable & Sendable>: ViewModifier {
+    let id: (MediaRoute) -> ID?
+    @Environment(\.detailPane) private var pane
+    /// The scroll view around this one (the page around a rail), if any.
+    @Environment(\.paneScrollMemory) private var outer
+    @State private var position = ScrollPosition()
+    @State private var memory = PaneScrollMemory()
+
+    func body(content: Content) -> some View {
+        if let pane {
+            // The reveal goes through a reader: `ScrollPosition.scrollTo(id:)` only finds cells of a
+            // `scrollTargetLayout`, the reader any cell of a `ForEach`, built or not.
+            ScrollViewReader { proxy in tracked(content, pane: pane, proxy: proxy) }
+        } else {
+            content
+        }
+    }
+
+    private func tracked(_ content: Content, pane: DetailPane, proxy: ScrollViewProxy) -> some View {
+        content
+            // The links inside report this scroll view as the one a title was picked in.
+            .environment(\.paneScrollMemory, memory)
+            .scrollPosition($position)
+            // In the content's own coordinates (insets under the bars added back), the ones `scrollTo(point:)` takes.
+            .onScrollGeometryChange(for: CGPoint.self, of: {
+                CGPoint(x: $0.contentOffset.x + $0.contentInsets.leading, y: $0.contentOffset.y + $0.contentInsets.top)
+            }) { _, offset in
+                // Not while a title is open or the list is growing back: the saved offset is the full-width one.
+                if pane.listAtFullWidth { memory.offset = offset }
+            }
+            .onChange(of: pane.revealTick) {
+                guard pane.pickedIn === memory, case .media(let route)? = pane.content, let target = id(route) else { return }
+                // No anchor: the least scrolling that shows the whole poster, so a rail only moves sideways, and the
+                // page around it only as far as the rail is cut at its top or bottom.
+                withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(target) }
+                outer?.showNested(ObjectIdentifier(memory))
+            }
+            .onChange(of: pane.restoreTick) {
+                withAnimation(.easeInOut(duration: 0.3)) { position.scrollTo(point: memory.offset) }
+            }
+            .onAppear {
+                memory.showNested = { nested in withAnimation(.easeInOut(duration: 0.3)) { proxy.scrollTo(nested) } }
+            }
+            // So the scroll view around this one can bring it into view (`showNested`).
+            .id(ObjectIdentifier(memory))
+    }
 }
 
 private struct DetailPaneKey: EnvironmentKey {
@@ -74,6 +130,9 @@ extension EnvironmentValues {
 
     /// The Duo unfolded in landscape: tab titles use the inline large style (`duoTitle()`).
     @Entry var duoUnfolded = false
+
+    /// The scroll view of the Duo list a link sits in (`paneScroll`), told when its title is picked.
+    @Entry var paneScrollMemory: PaneScrollMemory?
 
     /// Width of the bar column the Duo pane runs under on its right; zero outside the pane.
     @Entry var paneTrailingInset: CGFloat = 0
@@ -94,20 +153,14 @@ struct MediaLink<Label: View>: View {
     @Environment(\.appContext) private var context
     @Environment(ToastCenter.self) private var toast
     @Environment(\.detailPane) private var pane
-    /// Bumped once the pane has opened on this link's title, so the link scrolls back into view.
-    @State private var revealTick = 0
+    @Environment(\.paneScrollMemory) private var scrollMemory
 
     var body: some View {
         Group {
             if let pane {
                 // The Duo's right column (or the Settings detail column): the title opens there instead of pushing.
-                Button {
-                    pane.content = .media(route)
-                    // After the list has shrunk (0.3 s), so the poster is revealed where it now sits.
-                    Task { try? await Task.sleep(for: .milliseconds(350)); revealTick += 1 }
-                } label: { label }
+                Button { pane.open(route, from: scrollMemory) } label: { label }
                     .buttonStyle(.plain)
-                    .background(RevealAnchor(pane: pane, tick: revealTick).allowsHitTesting(false))
                     // The row whose title is in the pane stays highlighted (list rows).
                     .listRowBackground(pane.content == .media(route) ? Tokens.palette.muted : nil)
             } else {
