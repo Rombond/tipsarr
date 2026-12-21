@@ -17,6 +17,7 @@ struct MainTabView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     let account: Account
     let profile: Profile
     @State private var router = AppRouter()
@@ -183,6 +184,9 @@ struct MainTabView: View {
         // fold into a top bar. That sidebar is the tab view's, not a split view of ours: tabs may still hold their own two columns.
         .tabViewStyle(.sidebarAdaptable)
         .defaultAdaptableTabBarPlacement(.sidebar)
+        // A phone held sideways in Teasers: the bar shrinks to a small button while the feed scrolls, so it does not sit
+        // over the teaser's text; it comes back with a tap. It stays (never hidden) so the tab can still be left.
+        .tabBarMinimizeBehavior(router.tab == .teasers && verticalSizeClass == .compact ? .onScrollDown : .automatic)
         .tabViewSidebarHeader {
             HStack(spacing: Tokens.Spacing.md) {
                 Image("IconPreviewDefault")

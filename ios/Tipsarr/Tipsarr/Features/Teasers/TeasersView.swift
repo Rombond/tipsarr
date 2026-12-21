@@ -1,5 +1,6 @@
 import AVFoundation
 import SwiftUI
+import UIKit
 
 /// The Teasers tab: one trailer per page, swipe up for the next one.
 struct TeasersView: View {
@@ -25,6 +26,16 @@ struct TeasersView: View {
     @Environment(\.appContext) private var context
     @Environment(\.sidebarWidth) private var sidebarWidth
     @Environment(ToastCenter.self) private var toast
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// The screen's own bottom edge (home indicator), without the tab bar: see `cardBottom`.
+    @State private var windowBottom: CGFloat = 0
+
+    /// Where the cards' text, buttons and scrub bar sit above. On a phone held sideways the tab bar shrinks to a
+    /// button on the side while the feed scrolls, but its full height stays in the safe area: the screen's own edge
+    /// lets them sit as low as before the wide-screen work (the full bar covers them while it is open).
+    private func cardBottom(_ safeArea: CGFloat) -> CGFloat {
+        verticalSizeClass == .compact ? windowBottom : safeArea
+    }
 
     private static let endID = "teasers-end"
     private static let waitID = "teasers-wait"
@@ -59,6 +70,7 @@ struct TeasersView: View {
                     .offset(x: -insets.leading, y: -insets.top)
             }
             .background(Color.black)
+            .background(WindowInsetsProbe { windowBottom = $0 }.frame(width: 0, height: 0))
             .toolbar(.hidden, for: .navigationBar)
             // The tab bar stays in landscape too, or the tab could not be left. It only gives way while a pinch hides the interface
             // (the eye button brings it back).
@@ -169,7 +181,7 @@ struct TeasersView: View {
                 ForEach(model.items) { teaser in
                     TeaserPage(
                         teaser: teaser, video: pool.video(for: teaser), isCurrent: current == teaser.id || (current == nil && teaser.id == model.items.first?.id),
-                        feedActive: feedActive, paused: tapPaused, muted: muted, uiHidden: uiHidden, bottomInset: insets.bottom, topInset: insets.top,
+                        feedActive: feedActive, paused: tapPaused, muted: muted, uiHidden: uiHidden, bottomInset: cardBottom(insets.bottom), topInset: insets.top,
                         leadingInset: insets.leading, trailingInset: insets.trailing, fold: fold, showsHint: model.items.first?.id == teaser.id,
                         onTap: { tapPaused.toggle() },
                         onZoom: { zoomed = $0; if $0 { uiHidden = true } },
@@ -344,6 +356,9 @@ private struct TeaserPage: View {
     /// A finger is on the progress bar.
     @State private var scrubbing = false
     @State private var overviewOpen = false
+    /// Height of the whole description: the open block is exactly that tall, capped at 180 pt (then it scrolls).
+    @State private var overviewHeight: CGFloat = 0
+    private var phoneSideways: Bool { verticalSizeClass == .compact && fold == nil }
     /// Pinch scale while the fingers are down; it springs back to 1 on release.
     @GestureState private var live = Pinch()
 
@@ -521,9 +536,11 @@ private struct TeaserPage: View {
                 info
                 actions
             }
-            // Both sides keep clear of the Dynamic Island and the home indicator: the buttons are tapped, so they stay inside the safe area.
-            .padding(.leading, Tokens.Spacing.lg + leadEdge)
-            .padding(.trailing, Tokens.Spacing.lg + trailingInset)
+            // A phone held sideways: the text sits one margin inside the picture (flush with its edge it looked cut),
+            // and the buttons hug the screen's right edge, outside the picture, as before the wide-screen work.
+            // Elsewhere both sides keep clear of the Dynamic Island and the home indicator.
+            .padding(.leading, Tokens.Spacing.lg + leadEdge + (phoneSideways ? Tokens.Spacing.lg : 0))
+            .padding(.trailing, Tokens.Spacing.lg + (phoneSideways ? 0 : trailingInset))
             .padding(.bottom, max(bottomInset, Tokens.Spacing.lg) + Tokens.Spacing.md + 24)
         }
         .environment(\.colorScheme, .dark)
@@ -578,16 +595,30 @@ private struct TeaserPage: View {
         .shadow(color: .black.opacity(0.5), radius: 4)
     }
 
-    /// Two lines; a tap shows all of it (scrollable when long) and a second tap folds it back.
+    /// Two lines; a tap shows all of it (scrollable past 180 pt) and a second tap folds it back.
     @ViewBuilder private func overviewText(_ overview: String) -> some View {
         let text = Text(verbatim: overview).font(.subheadline).foregroundStyle(.white.opacity(0.85)).multilineTextAlignment(.leading)
         Group {
             if overviewOpen {
-                ScrollView { text.frame(maxWidth: .infinity, alignment: .leading) }
-                    .frame(maxHeight: 180)
-                    .scrollIndicators(.hidden)
+                // Exactly as tall as the text (capped): a scroll view, or a frame with a maximum height, takes all the
+                // room it is offered, so a few more lines pushed the block far up with space above and below.
+                ScrollView {
+                    text.frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(height: min(overviewHeight, 180))
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.hidden)
             } else {
                 text.lineLimit(2)
+                    // The full height, measured while folded: measured only once open, the first tap laid the block out
+                    // with a wrong height for a frame (the title jumped up, then back).
+                    .background(alignment: .top) {
+                        text.frame(maxWidth: .infinity, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .hidden()
+                            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { overviewHeight = $0 }
+                    }
             }
         }
         .contentShape(.rect)
@@ -595,8 +626,9 @@ private struct TeaserPage: View {
     }
 
     private var actions: some View {
-        // A column on a phone held upright; a row in the laptop posture, on a phone turned sideways and on a tablet.
-        let column = fold == nil && horizontalSizeClass == .compact && verticalSizeClass != .compact
+        // A column on a phone, upright or sideways (the bar shrinks out of the way sideways); a row in the laptop
+        // posture and on a tablet. A large phone sideways is regular wide but compact high, so it is still a phone.
+        let column = fold == nil && (horizontalSizeClass == .compact || verticalSizeClass == .compact)
         let layout = column ? AnyLayout(VStackLayout(spacing: Tokens.Spacing.lg)) : AnyLayout(HStackLayout(spacing: Tokens.Spacing.lg))
         return layout {
             if let state = teaser.item.state {
@@ -648,6 +680,41 @@ private struct UpperArea: ViewModifier {
             content.frame(height: fold.top).frame(maxHeight: .infinity, alignment: .top)
         } else {
             content
+        }
+    }
+}
+
+/// Reports the window's bottom safe area (the home indicator), which bars inside the window do not change.
+private struct WindowInsetsProbe: UIViewRepresentable {
+    var onChange: (CGFloat) -> Void
+
+    func makeUIView(context: Context) -> Probe {
+        let probe = Probe()
+        probe.onChange = onChange
+        return probe
+    }
+    func updateUIView(_ probe: Probe, context: Context) { probe.onChange = onChange }
+
+    final class Probe: UIView {
+        var onChange: ((CGFloat) -> Void)?
+        private var last: CGFloat?
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            report()
+        }
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            report()
+        }
+        override func safeAreaInsetsDidChange() {
+            super.safeAreaInsetsDidChange()
+            report()
+        }
+        private func report() {
+            guard let bottom = window?.safeAreaInsets.bottom, bottom != last else { return }
+            last = bottom
+            DispatchQueue.main.async { [onChange] in onChange?(bottom) }
         }
     }
 }
