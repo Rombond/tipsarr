@@ -8,6 +8,10 @@ struct LibraryView: View {
     @State private var showFilters = false
     @AppStorage("libraryLayout") private var listLayout = false
     @Binding var path: NavigationPath
+    /// The Duo's right pane: while a title is open there, its own bar holds the trailing buttons. The unfolded
+    /// Duo draws one column of bar items under the status icons and drops them all when both bars fill it.
+    @Environment(\.detailPane) private var pane
+    private var paneOpen: Bool { pane?.content != nil }
 
     init(api: TipsarrAPI, path: Binding<NavigationPath>) {
         _model = State(initialValue: LibraryModel(api: api))
@@ -26,10 +30,10 @@ struct LibraryView: View {
             .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
             .background(Tokens.palette.bg)
             .navigationTitle("library.title")
-            // Field under the title, full width: the default top-right spot is out of the way on iPad.
-            .searchable(text: $model.filters.query, placement: roomy ? .navigationBarDrawer(displayMode: .always) : .automatic, prompt: Text("library.search"))
+            .duoTitle()
+            // No search field: the Search tab is always one tap away.
             .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
+                if !paneOpen { ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { listLayout.toggle() } label: {
                         Image(systemName: listLayout ? "square.grid.2x2" : "list.bullet")
                     }
@@ -38,7 +42,7 @@ struct LibraryView: View {
                         Image(systemName: model.filters.sheetIsDefault ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
                     }
                     .accessibilityLabel(Text("library.filters"))
-                }
+                } }
             }
             .task(id: model.filters) {
                 // Typing in the search field changes `filters`: wait a moment so only the last text is sent.

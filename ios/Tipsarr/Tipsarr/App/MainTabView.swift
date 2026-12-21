@@ -19,6 +19,10 @@ struct MainTabView: View {
     let account: Account
     let profile: Profile
     @State private var router = AppRouter()
+    /// The right column of the unfolded Duo in landscape (Discover and Library): the picked title.
+    @State private var pane = DetailPane()
+    /// True while the Duo is unfolded in landscape: the two-column shell of Discover and Library.
+    @State private var duoLandscape = false
     @State private var toast = ToastCenter()
     @State private var pendingCount = 0
     @State private var ratings: RatingProvider
@@ -150,6 +154,11 @@ struct MainTabView: View {
             // (magnifying glass in the bar, a text row in the sidebar).
             Tab("m.tab.search", systemImage: "magnifyingglass", value: AppTab.search, role: sizeClass == .regular ? .search : nil) { content(.search) }
         }
+        // The Duo's posture: unfolded in landscape, Discover and Library split into a list and a pane.
+        .onGeometryChange(for: Bool.self, of: { FoldInfo.landscapeUnfolded($0) }) { duoLandscape = $0 }
+        .environment(\.duoUnfolded, duoLandscape)
+        // A title picked on one tab does not carry over to the next.
+        .onChange(of: router.tab) { _, _ in pane.content = nil; pane.expanded = false }
         // A bottom bar on iPhone; on iPad (and the Duo's inner display) the tabs live in the system sidebar, which the person can
         // fold into a top bar. That sidebar is the tab view's, not a split view of ours: tabs may still hold their own two columns.
         .tabViewStyle(.sidebarAdaptable)
@@ -194,11 +203,21 @@ struct MainTabView: View {
                 Task { await session.refreshStatus() }
                 router.tab = .discover
             }
-        case .discover: DiscoverView(api: api, path: $router.discoverPath, openProfile: { router.openProfile() }, openSettings: { router.openSettings() })
+        case .discover: listPane(DiscoverView(api: api, path: $router.discoverPath, openProfile: { router.openProfile() }, openSettings: { router.openSettings() }))
         case .search: SearchView(api: api)
         case .requests: RequestsView(api: api, canManage: profile.can(.manageRequests), canViewAll: profile.can(.requestView), path: $router.requestsPath, selection: $router.requestsSelection) { router.tab = .discover }
-        case .library: LibraryView(api: api, path: $router.libraryPath)
+        case .library: listPane(LibraryView(api: api, path: $router.libraryPath))
         case .profile: EmptyView() // not a tab: Profile is the sheet above
+        }
+    }
+
+    /// Discover and Library on the unfolded Duo in landscape get the two-column shell; elsewhere they stay whole.
+    @ViewBuilder private func listPane<V: View>(_ view: V) -> some View {
+        if duoLandscape {
+            HybridSplitView { view }
+                .environment(\.detailPane, pane)
+        } else {
+            view
         }
     }
 

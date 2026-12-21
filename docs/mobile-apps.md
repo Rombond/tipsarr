@@ -30,6 +30,14 @@ next launch uses the new ones. A region you picked (in the app, on the web or on
 See [push notifications](push-notifications.md). The admin turns push on for the server; each person then allows
 notifications on their phone and chooses the categories in the app's settings.
 
+## Wide screens
+
+On the iPhone Duo unfolded and held sideways, Discover and Library show the title you pick beside the list: the list
+keeps the left half and the detail opens in the right half, replacing it when you pick another. Two buttons on the
+detail's bar drive it: one expands the detail to the full screen (the same button brings it back to the split), and
+one closes it and returns the list to full width. On every other screen — phone, folded Duo, iPad — the list takes
+the whole screen and a title opens as its own page.
+
 ## Compatibility
 
 The apps are built from the same API spec as the server (`api/openapi.yaml`) and tolerate fields added by newer

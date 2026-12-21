@@ -12,7 +12,8 @@ struct RequestsView: View {
     /// Selected request id in the two-column layout.
     @Binding var selection: String?
     @State private var width: CGFloat = 0
-    @State private var columnVisibility: NavigationSplitViewVisibility = .all
+    /// The bar column on the right of the unfolded Duo: counted in, so the split sits at the middle of the screen.
+    @State private var trailingInset: CGFloat = 0
     var openDiscover: () -> Void = {}
 
     init(api: TipsarrAPI, canManage: Bool, canViewAll: Bool, path: Binding<NavigationPath>, selection: Binding<String?>, openDiscover: @escaping () -> Void = {}) {
@@ -30,6 +31,7 @@ struct RequestsView: View {
             if split { splitBody } else { stackBody }
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
+        .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.trailing }) { trailingInset = $0 }
         .task(id: filter) { await model.load(filter) }
         .onChange(of: live?.requestsTick) { Task { await model.load(filter) } }
         .sheet(item: $declining) { record in
@@ -56,6 +58,7 @@ struct RequestsView: View {
             list(selecting: nil)
                 .background(Tokens.palette.bg)
                 .navigationTitle("requests.title")
+                .duoTitle()
                 .navigationDestination(for: RequestRecord.self) { record in
                     RequestDetailScreen(record: record, model: model)
                 }
@@ -66,13 +69,16 @@ struct RequestsView: View {
     private var selectedRecord: RequestRecord? { model.items.first { $0.id == selection } }
 
     private var splitBody: some View {
-        // The system's sidebar button hides and shows the list; the tab bar is the system's too, so nothing else animates.
-        NavigationSplitView(columnVisibility: $columnVisibility) {
+        // Both columns always show: hiding the list would leave a lone request with no way to pick another.
+        NavigationSplitView(columnVisibility: .constant(.all)) {
             list(selecting: $selection)
                 .scrollContentBackground(.hidden)
                 .columnBackground(.secondary)
                 .navigationTitle("requests.title")
-                .navigationSplitViewColumnWidth(min: 340, ideal: 400, max: 460)
+                .duoTitle()
+                .toolbar(removing: .sidebarToggle)
+                // Half the screen, as on the Duo's hinge: list and detail get the same room.
+                .navigationSplitViewColumnWidth((width + trailingInset) / 2)
         } detail: {
             NavigationStack {
                 Group {

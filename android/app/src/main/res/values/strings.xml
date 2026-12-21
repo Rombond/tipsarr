@@ -331,7 +331,10 @@
     <string name="m_connect_subtitle">Enter the address of your Tipsarr server.</string>
     <string name="m_connect_title">Connect to your server</string>
     <string name="m_connect_unreachable">Can’t reach this server. Check the address and your connection.</string>
+    <string name="m_detail_close">Close</string>
+    <string name="m_detail_collapse">Back to split view</string>
     <string name="m_detail_declined">Declined by an admin.</string>
+    <string name="m_detail_expand">Expand to full screen</string>
     <string name="m_detail_no_episodes">The episode list appears once Sonarr tracks this show.</string>
     <string name="m_detail_no_overview">No overview available.</string>
     <string name="m_detail_open_jellyfin">Open in Jellyfin</string>

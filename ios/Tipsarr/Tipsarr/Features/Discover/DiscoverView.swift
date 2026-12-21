@@ -29,6 +29,10 @@ struct DiscoverView: View {
     @State private var chip: DiscoverChip = .forYou
     @State private var width: CGFloat = 0
     @Environment(\.liveUpdates) private var live
+    /// The Duo's right pane: while a title is open there, its own bar holds the trailing buttons. The unfolded
+    /// Duo draws one column of bar items under the status icons and drops them all when both bars fill it.
+    @Environment(\.detailPane) private var pane
+    private var paneOpen: Bool { pane?.content != nil }
     @Binding var path: NavigationPath
 
     private let api: TipsarrAPI
@@ -68,13 +72,14 @@ struct DiscoverView: View {
             .onChange(of: live?.requestsTick) { Task { await refreshCurrent() } }
             .background(Tokens.palette.bg)
             .navigationTitle("m.tab.discover")
+            .duoTitle()
             .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
+                if !paneOpen { ToolbarItemGroup(placement: .topBarTrailing) {
                     Button(action: openSettings) { Image(systemName: "gearshape") }
                         .accessibilityLabel(Text("m.settings.title"))
                     Button(action: openProfile) { Image(systemName: "person.crop.circle") }
                         .accessibilityLabel(Text("m.tab.profile"))
-                }
+                } }
             }
             .navigationDestination(for: BoxOfficeRoute.self) { _ in
                 if let chart = model.boxOffice.chart { BoxOfficeScreen(api: api, first: chart) }

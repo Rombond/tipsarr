@@ -5633,6 +5633,38 @@
         }
       }
     },
+    "m.detail.close" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Close"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermer"
+          }
+        }
+      }
+    },
+    "m.detail.collapse" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Back to split view"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Revenir à la vue séparée"
+          }
+        }
+      }
+    },
     "m.detail.declined" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -5646,6 +5678,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Refusé par un admin."
+          }
+        }
+      }
+    },
+    "m.detail.expand" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Expand to full screen"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Agrandir en plein écran"
           }
         }
       }
