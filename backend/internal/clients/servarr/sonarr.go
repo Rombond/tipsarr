@@ -8,14 +8,16 @@ import (
 )
 
 type Series struct {
-	ID         int    `json:"id"`
-	Title      string `json:"title"`
-	TVDBID     int    `json:"tvdbId"`
-	TMDBID     int    `json:"tmdbId"`
-	TitleSlug  string `json:"titleSlug"`
-	Monitored  bool   `json:"monitored"`
-	Year       int    `json:"year"`
-	Statistics struct {
+	ID               int    `json:"id"`
+	Title            string `json:"title"`
+	TVDBID           int    `json:"tvdbId"`
+	TMDBID           int    `json:"tmdbId"`
+	TitleSlug        string `json:"titleSlug"`
+	Monitored        bool   `json:"monitored"`
+	Year             int    `json:"year"`
+	QualityProfileID int    `json:"qualityProfileId"`
+	RootFolderPath   string `json:"rootFolderPath"`
+	Statistics       struct {
 		EpisodeFileCount int `json:"episodeFileCount"`
 		EpisodeCount     int `json:"episodeCount"`
 	} `json:"statistics"`
