@@ -66,6 +66,7 @@ import com.brebond.tipsarr.core.support.TitleMenu
 import com.brebond.tipsarr.core.support.ToastCenter
 import com.brebond.tipsarr.core.support.ToastKind
 import com.brebond.tipsarr.core.support.ToastHost
+import com.brebond.tipsarr.features.collection.CollectionScreen
 import com.brebond.tipsarr.features.detail.MediaDetailScreen
 import com.brebond.tipsarr.features.admin.IssueDetailScreen
 import com.brebond.tipsarr.features.admin.IssuesScreen
@@ -251,8 +252,10 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
                                 onBack = { model.back(tab) },
                                 onOpen = { model.openTitle(tab, it) },
                                 onOpenPerson = { model.openPerson(tab, it) },
+                                onOpenCollection = { model.openCollection(tab, it) },
                             )
                             is Screen.Person -> PersonScreen(top.model, onBack = { model.back(tab) }, onOpenItem = openTitle)
+                            is Screen.Collection -> CollectionScreen(top.model, onBack = { model.back(tab) }, onOpenItem = openTitle)
                             is Screen.Genre -> GenreScreen(top.route, top.movies, top.shows, onBack = { model.back(tab) }, onOpenItem = openTitle)
                             is Screen.Request -> RequestDetailScreen(
                                 top.record, model.requests, profile.name,
