@@ -1,1 +1,8 @@
-First release of the Tipsarr app: discover, request and follow movies and shows on your own Tipsarr server, with push notifications, Face ID sign-in on iOS and full iPad and tablet layouts.
+• Notifications show the poster, the title and who made the request.
+• "New request" notifications go away once the request is handled.
+• A movie's page shows its collection, and you can request the missing movies at once.
+• Request the missing seasons of a show that was already partly requested.
+• New layouts for iPad, iPhone Duo and iPhone held sideways.
+• Fixes, including quality profiles of imported titles.
+
+Some features need an up-to-date Tipsarr server.

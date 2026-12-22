@@ -1,0 +1,7 @@
+• Notifications show the poster, the title and who made the request, and "New request" ones go away once handled.
+• A movie's page shows its collection: request the missing movies at once.
+• Request the missing seasons of a partly requested show.
+• New layouts for tablets, foldables and phones held sideways.
+• Fixes.
+
+Some features need an up-to-date Tipsarr server.
