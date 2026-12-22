@@ -18,6 +18,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -30,6 +31,25 @@ data class Hinge(val left: Dp, val right: Dp)
 
 /** A horizontal fold, half open (table-top posture): the upper half ends at `top`, the lower half starts at `bottom` (window dp). */
 data class TableTop(val top: Dp, val bottom: Dp)
+
+/** The three columns of a two-column split: the list on the left, the fold's gap, the detail on the right (all dp). */
+data class SplitGeometry(val listWidth: Dp, val gap: Dp, val detailWidth: Dp)
+
+/**
+ * Where a two-column split falls: the boundary is the middle of the [window], or on the [hinge] fold when one
+ * separates the halves. [containerLeft] is the x offset of the content area in the window (the navigation rail's
+ * width) and [containerWidth] its width, so the window middle is computed in the same window coordinates as the
+ * hinge rather than right of the rail. The list fills from the container's left edge to the boundary, the gap is the
+ * fold's width, and the detail takes what is left. The hybrid pane and the Requests split both use it so the two
+ * agree on where the boundary falls.
+ */
+fun splitGeometry(windowWidth: Dp, containerLeft: Dp, containerWidth: Dp, hinge: Hinge?): SplitGeometry {
+    val boundary = if (hinge != null) hinge.left else windowWidth / 2
+    val listWidth = (boundary - containerLeft).coerceIn(0.dp, containerWidth)
+    val gap = if (hinge != null) (hinge.right - hinge.left).coerceAtLeast(0.dp) else 0.dp
+    val detailWidth = (containerWidth - listWidth - gap).coerceAtLeast(0.dp)
+    return SplitGeometry(listWidth, gap, detailWidth)
+}
 
 private tailrec fun Context.findActivity(): Activity? = when (this) {
     is Activity -> this
@@ -59,6 +79,24 @@ fun rememberVerticalHinge(): Hinge? {
     activity.fakeFold("fakeHinge")?.let { return Hinge(it.first, it.second) }
     val feature = rememberFoldingFeature(activity)?.takeIf { it.isSeparating && it.orientation == FoldingFeature.Orientation.VERTICAL } ?: return null
     return with(density) { Hinge(feature.bounds.left.toDp(), feature.bounds.right.toDp()) }
+}
+
+/**
+ * Whether the window is an unfolded foldable held in landscape (the iOS `FoldInfo.landscapeUnfolded`):
+ * a fold exists, the window is wider than it is tall, and the fold is not an active half-opened
+ * horizontal one (table-top). A foldable opened flat (no crease across the window) counts. Recomposes
+ * with the window size and the fold state.
+ */
+@Composable
+fun rememberUnfoldedLandscape(): Boolean {
+    val activity = LocalContext.current.findActivity() ?: return false
+    // Debug aid: a fake hinge exercises the unfolded layout on a flat screen too.
+    activity.fakeFold("fakeHinge")?.let { return true }
+    val configuration = LocalConfiguration.current
+    if (configuration.screenWidthDp <= configuration.screenHeightDp) return false
+    val feature = rememberFoldingFeature(activity) ?: return false
+    return !(feature.state == FoldingFeature.State.HALF_OPENED &&
+        feature.orientation == FoldingFeature.Orientation.HORIZONTAL)
 }
 
 /**

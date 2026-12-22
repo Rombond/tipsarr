@@ -14,6 +14,8 @@ import com.brebond.tipsarr.core.api.popularTv
 import com.brebond.tipsarr.core.api.suggestions
 import com.brebond.tipsarr.core.api.trending
 import com.brebond.tipsarr.core.api.upcoming
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 sealed interface Phase {
     data object Idle : Phase
@@ -34,9 +36,17 @@ class MediaListModel(val source: Source, private val api: TipsarrApi, private va
         private set
     private var page = 0
     private var hasMore = true
+    // Two callers can ask at once (a prefetch in the app scope, then the tab opening): the lock keeps the
+    // second from loading over the first.
+    private val loadLock = Mutex()
 
     suspend fun loadIfNeeded() {
-        if (phase == Phase.Idle) refresh()
+        // Run unless something completed: a load cancelled mid-flight (the root left the composition when the
+        // layout switched) leaves the phase at Loading, and the new root has to load again. A cancelled caller
+        // frees the lock, so a waiting one retries instead of doubling the request.
+        loadLock.withLock {
+            if (phase == Phase.Idle || phase == Phase.Loading) refresh()
+        }
     }
 
     suspend fun refresh() {
@@ -87,9 +97,17 @@ class DiscoverHomeModel(private val api: TipsarrApi) {
         private set
     var phase by mutableStateOf<Phase>(Phase.Idle)
         private set
+    // Two callers can ask at once (a prefetch in the app scope, then the tab opening): the lock keeps the
+    // second from loading over the first.
+    private val loadLock = Mutex()
 
     suspend fun loadIfNeeded() {
-        if (phase == Phase.Idle) refresh()
+        // Run unless something completed: a load cancelled mid-flight (the root left the composition when the
+        // layout switched) leaves the phase at Loading, and the new root has to load again. A cancelled caller
+        // frees the lock, so a waiting one retries instead of doubling the request.
+        loadLock.withLock {
+            if (phase == Phase.Idle || phase == Phase.Loading) refresh()
+        }
     }
 
     suspend fun refresh() {

@@ -19,6 +19,8 @@ import com.brebond.tipsarr.core.api.setWatchlisted
 import com.brebond.tipsarr.core.api.teasers
 import com.brebond.tipsarr.features.discover.Phase
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /**
  * The Teasers feed. Lives in the main view model, so the card the person was on is still there after
@@ -61,6 +63,10 @@ class TeasersModel(private val api: TipsarrApi, private val context: Context) {
     /** Players of the first cards, prepared (buffering, not playing) before the screen is opened. Keyed by [Teaser.id]. */
     private val prepared = HashMap<String, TeaserVideo>()
 
+    // The ON_RESUME prefetch (app scope) and the tab opening can ask at once: the lock keeps the second from
+    // loading over the first.
+    private val loadLock = Mutex()
+
     suspend fun loadFallback() {
         if (fallback.isNotEmpty()) return
         try {
@@ -69,8 +75,13 @@ class TeasersModel(private val api: TipsarrApi, private val context: Context) {
     }
 
     suspend fun loadIfNeeded() {
-        // A failed background load is tried again when the person opens the tab (unless the feature went away).
-        if (phase == Phase.Idle || (phase is Phase.Failed && !disabled)) refresh()
+        // Run unless something completed: a load cancelled mid-flight (the root left the composition when the
+        // layout switched) leaves the phase at Loading. A failed background load is tried again when the person
+        // opens the tab (unless the feature went away). A cancelled caller frees the lock, so a waiting one
+        // retries instead of doubling the request.
+        loadLock.withLock {
+            if (phase == Phase.Idle || phase == Phase.Loading || (phase is Phase.Failed && !disabled)) refresh()
+        }
     }
 
     /**

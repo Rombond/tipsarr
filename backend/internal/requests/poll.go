@@ -97,6 +97,7 @@ func (s *Service) pollOne(ctx context.Context, c *servarr.Client, r *store.Reque
 				sr.NoteUnscheduled(eps)
 			}
 			done = sr.SeasonsDone(want)
+			s.noteToAir(r.ID, sr)
 			var pct int
 			pct, seasons = showProgress(sr, recs)
 			if len(recs) > 0 {
@@ -379,5 +380,6 @@ func (s *Service) clearProgress(id string) {
 	s.mu.Lock()
 	delete(s.progress, id)
 	delete(s.seasons, id)
+	delete(s.toAir, id)
 	s.mu.Unlock()
 }

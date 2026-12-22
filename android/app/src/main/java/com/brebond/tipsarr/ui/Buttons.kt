@@ -18,9 +18,9 @@ import androidx.compose.ui.unit.dp
 import com.brebond.tipsarr.design.Tokens
 import com.brebond.tipsarr.design.palette
 
-enum class ButtonKind { Primary, Secondary, Ghost, Destructive }
+enum class ButtonKind { Primary, Secondary, Ghost, Destructive, Success }
 
-/** The app's button: primary, secondary (outlined), ghost, destructive. `compact` = 36 dp for list rows. */
+/** The app's button: primary, secondary (outlined), ghost, destructive, success (a positive action). `compact` = 36 dp for list rows; `singleLine` keeps the label on one line. */
 @Composable
 fun TipsarrButton(
     text: String,
@@ -29,6 +29,8 @@ fun TipsarrButton(
     kind: ButtonKind = ButtonKind.Primary,
     fullWidth: Boolean = false,
     compact: Boolean = false,
+    // Keep the label on one line: no wrapping, no break inside the word.
+    singleLine: Boolean = false,
     enabled: Boolean = true,
     leading: (@Composable RowScope.() -> Unit)? = null,
 ) {
@@ -38,6 +40,7 @@ fun TipsarrButton(
         ButtonKind.Secondary -> p.card to p.fg
         ButtonKind.Ghost -> Color.Transparent to p.fg
         ButtonKind.Destructive -> p.destructive to p.bg
+        ButtonKind.Success -> Tokens.Status.available to Color.Black
     }
     Button(
         onClick = onClick,
@@ -52,6 +55,9 @@ fun TipsarrButton(
         elevation = null,
     ) {
         leading?.invoke(this)
-        Text(text, fontSize = if (compact) Tokens.FontSize.subhead else Tokens.FontSize.headline, fontWeight = FontWeight.SemiBold)
+        Text(
+            text, fontSize = if (compact) Tokens.FontSize.subhead else Tokens.FontSize.headline, fontWeight = FontWeight.SemiBold,
+            maxLines = if (singleLine) 1 else Int.MAX_VALUE, softWrap = !singleLine,
+        )
     }
 }

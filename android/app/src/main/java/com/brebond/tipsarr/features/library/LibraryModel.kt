@@ -30,6 +30,10 @@ class LibraryModel(private val api: TipsarrApi) {
     /** True when nothing is filtered and the library has no title: it was never synced. */
     val neverSynced: Boolean get() = phase == Phase.Loaded && items.isEmpty() && filters == LibraryFilters()
 
+    /** The filters the loaded [items] answer to; null until the first successful load. */
+    var loadedFilters: LibraryFilters? = null
+        private set
+
     suspend fun loadFacets() {
         if (facets == null) facets = runCatching { api.libraryFacets() }.getOrNull()
     }
@@ -44,6 +48,7 @@ class LibraryModel(private val api: TipsarrApi) {
             total = result.total
             page = result.page
             hasMore = result.hasMore
+            loadedFilters = current
             phase = Phase.Loaded
         } catch (e: ApiError) {
             if (current == filters && items.isEmpty()) phase = Phase.Failed(e)

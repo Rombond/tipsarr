@@ -4,12 +4,14 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -22,6 +24,7 @@ import androidx.compose.foundation.gestures.draggable
 import androidx.compose.foundation.gestures.rememberDraggableState
 import kotlin.math.roundToInt
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
@@ -75,6 +78,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.brebond.tipsarr.R
@@ -137,8 +141,8 @@ fun SearchScreen(
                 if (filtersOpen) SearchFiltersSheet(model) { filtersOpen = false }
             }
         }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            if (model.trimmed.isEmpty()) Landing(model, onOpenGenre) else Results(model, onOpenItem, onOpenPerson)
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+            if (model.trimmed.isEmpty()) Landing(model, maxWidth, onOpenGenre) else Results(model, maxWidth, onOpenItem, onOpenPerson)
         }
     }
 }
@@ -190,44 +194,76 @@ private fun SearchField(model: SearchModel) {
     )
 }
 
-// Landing (no query): recent searches, then the genres.
+// Landing (no query): recent searches and the genres, side by side once the window is wide enough.
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun Landing(model: SearchModel, onOpenGenre: (MergedGenre) -> Unit) {
+private fun Landing(model: SearchModel, width: Dp, onOpenGenre: (MergedGenre) -> Unit) {
     LaunchedEffect(Unit) { model.loadGenres() }
-    LazyColumn(Modifier.fillMaxSize()) {
-        if (model.recents.isNotEmpty()) {
-            item(key = "recents-header") {
-                Row(Modifier.fillMaxWidth().padding(horizontal = GUTTER).defaultMinSize(minHeight = Tokens.Size.touchTarget), verticalAlignment = Alignment.CenterVertically) {
-                    SectionTitle(stringResource(R.string.m_search_recents), Modifier.weight(1f))
-                    TextButton(model::clearRecents) { Text(stringResource(R.string.m_search_clear)) }
-                }
+    // The iOS duo landing: two equal columns, recents on the left and genres on the right, each scrolling on its
+    // own. Narrower (or no recents): the two stack as before.
+    if (width >= 700.dp && model.recents.isNotEmpty()) {
+        Row(Modifier.fillMaxSize()) {
+            LazyColumn(Modifier.weight(1f).fillMaxHeight()) { recentSearches(model) }
+            LazyColumn(Modifier.weight(1f).fillMaxHeight().padding(horizontal = GUTTER)) {
+                // As stacked: no empty title while the genres load or failed.
+                if (model.genres.isNotEmpty()) item(key = "genres") { GenreSection(model.genres, onOpenGenre, top = 0.dp, matchRecentsHeader = true) }
             }
-            // Swipe a recent search to the left to show the bin; the bin button deletes it.
-            items(model.recents, key = { "recent-$it" }) { recent ->
-                SwipeToReveal(
-                    actionIcon = { Icon(Icons.Outlined.Delete, stringResource(R.string.m_search_clear), tint = Color.White) },
-                    onAction = { model.removeRecent(recent) },
-                ) { closeIfOpen ->
-                    Row(
-                        Modifier.fillMaxWidth().background(Tokens.palette.bg).defaultMinSize(minHeight = Tokens.Size.touchTarget)
-                            .clickable { if (!closeIfOpen()) model.query = recent }.padding(horizontal = GUTTER),
-                        horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.md), verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Icon(Icons.Outlined.History, null, tint = Tokens.palette.fg)
-                        Text(recent, fontSize = Tokens.FontSize.body, color = Tokens.palette.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
+        }
+    } else {
+        LazyColumn(Modifier.fillMaxSize()) {
+            if (model.recents.isNotEmpty()) recentSearches(model)
+            if (model.genres.isNotEmpty()) item(key = "genres") {
+                // The chips sit at the left edge whether or not the recents are shown.
+                Column(Modifier.fillMaxWidth().padding(horizontal = GUTTER)) {
+                    GenreSection(model.genres, onOpenGenre, top = Tokens.Spacing.x2xl)
                 }
             }
         }
-        if (model.genres.isNotEmpty()) item(key = "genres") {
-            // The chips sit at the left edge whether or not the recents are shown.
-            Column(Modifier.fillMaxWidth().padding(horizontal = GUTTER).padding(top = Tokens.Spacing.x2xl, bottom = GUTTER), verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.lg)) {
+    }
+}
+
+/** The recents header and its rows as LazyColumn items (the landing shows them in one or two columns). */
+private fun LazyListScope.recentSearches(model: SearchModel) {
+    item(key = "recents-header") {
+        Row(Modifier.fillMaxWidth().padding(horizontal = GUTTER).defaultMinSize(minHeight = Tokens.Size.touchTarget), verticalAlignment = Alignment.CenterVertically) {
+            SectionTitle(stringResource(R.string.m_search_recents), Modifier.weight(1f))
+            TextButton(model::clearRecents) { Text(stringResource(R.string.m_search_clear)) }
+        }
+    }
+    // Swipe a recent search to the left to show the bin; the bin button deletes it.
+    items(model.recents, key = { "recent-$it" }) { recent ->
+        SwipeToReveal(
+            actionIcon = { Icon(Icons.Outlined.Delete, stringResource(R.string.m_search_clear), tint = Color.White) },
+            onAction = { model.removeRecent(recent) },
+        ) { closeIfOpen ->
+            Row(
+                Modifier.fillMaxWidth().background(Tokens.palette.bg).defaultMinSize(minHeight = Tokens.Size.touchTarget)
+                    .clickable { if (!closeIfOpen()) model.query = recent }.padding(horizontal = GUTTER),
+                horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.md), verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(Icons.Outlined.History, null, tint = Tokens.palette.fg)
+                Text(recent, fontSize = Tokens.FontSize.body, color = Tokens.palette.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/** The genres title and the chips below it. */
+@Composable
+private fun GenreSection(genres: List<MergedGenre>, onOpenGenre: (MergedGenre) -> Unit, top: Dp, matchRecentsHeader: Boolean = false) {
+    Column(Modifier.fillMaxWidth().padding(top = top, bottom = GUTTER), verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.lg)) {
+        // Two columns: the recents header row is 48 dp tall (its Clear button's touch target) and centres its
+        // title in it; the genres title takes the same height, centred, so both titles share a baseline.
+        // Stacked, the title keeps its natural height as before.
+        if (matchRecentsHeader) {
+            Box(Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp), contentAlignment = Alignment.CenterStart) {
                 SectionTitle(stringResource(R.string.m_search_genres))
-                GenreChips(model.genres, onOpenGenre)
             }
+        } else {
+            SectionTitle(stringResource(R.string.m_search_genres))
         }
+        GenreChips(genres, onOpenGenre)
     }
 }
 
@@ -256,12 +292,14 @@ private fun Modifier.wrapContentHeightCentered(): Modifier = this.then(Modifier.
 // Results
 
 @Composable
-private fun Results(model: SearchModel, onOpenItem: (MediaItem) -> Unit, onOpenPerson: (PersonRoute) -> Unit) {
+private fun Results(model: SearchModel, width: Dp, onOpenItem: (MediaItem) -> Unit, onOpenPerson: (PersonRoute) -> Unit) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    // Wide windows get wider posters, as Discover does; phones keep the compact grid.
+    val poster = if (width >= 600.dp) 120.dp else 96.dp
     when (val phase = model.phase) {
         Phase.Idle, Phase.Loading -> LazyVerticalGrid(
-            GridCells.Adaptive(96.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(GUTTER),
+            GridCells.Adaptive(poster), Modifier.fillMaxSize(), contentPadding = PaddingValues(GUTTER),
             verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.lg), horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.md),
         ) { gridItems(List(9) { it }) { PosterSkeleton() } }
         is Phase.Failed -> Box(Modifier.fillMaxSize()) {
@@ -277,7 +315,7 @@ private fun Results(model: SearchModel, onOpenItem: (MediaItem) -> Unit, onOpenP
         } else {
             val titles = model.visibleTitles
             LazyVerticalGrid(
-                GridCells.Adaptive(96.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(GUTTER),
+                GridCells.Adaptive(poster), Modifier.fillMaxSize(), contentPadding = PaddingValues(GUTTER),
                 verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.lg), horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.md),
             ) {
                 if (model.scope == SearchScope.All || model.scope == SearchScope.People) {
