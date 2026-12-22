@@ -86,8 +86,6 @@ class MainViewModel(
     suspend fun refreshFeatures() {
         runCatching { api.status() }.getOrNull()?.let { teasersOn = it.features.teasers }
     }
-    /** Right-pane default of the Search tab on wide windows. */
-    val trending = MediaListModel(MediaListModel.Source.Trending, api)
     val profile = ProfileModel(api) { me }
     val ratings = RatingProvider(api, ratingSource, viewModelScope)
     val live = LiveUpdates(viewModelScope)

@@ -18,9 +18,9 @@ import androidx.compose.ui.unit.dp
 import com.brebond.tipsarr.design.Tokens
 import com.brebond.tipsarr.design.palette
 
-enum class ButtonKind { Primary, Secondary, Ghost, Destructive }
+enum class ButtonKind { Primary, Secondary, Ghost, Destructive, Success }
 
-/** The app's button: primary, secondary (outlined), ghost, destructive. `compact` = 36 dp for list rows. */
+/** The app's button: primary, secondary (outlined), ghost, destructive, success (a positive action). `compact` = 36 dp for list rows. */
 @Composable
 fun TipsarrButton(
     text: String,
@@ -38,6 +38,7 @@ fun TipsarrButton(
         ButtonKind.Secondary -> p.card to p.fg
         ButtonKind.Ghost -> Color.Transparent to p.fg
         ButtonKind.Destructive -> p.destructive to p.bg
+        ButtonKind.Success -> Tokens.Status.available to Color.Black
     }
     Button(
         onClick = onClick,

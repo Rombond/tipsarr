@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.brebond.tipsarr.R
+import com.brebond.tipsarr.Screen
 import com.brebond.tipsarr.core.api.ApiError
 import com.brebond.tipsarr.core.api.Profile
 import com.brebond.tipsarr.core.api.RatingSource
@@ -109,6 +110,9 @@ fun SettingsScreen(
     onOpenAppIcon: () -> Unit,
     onChangePicture: () -> Unit,
     onSignOut: () -> Unit,
+    transparent: Boolean = false,
+    /** The page open beside the list in the split: its row is highlighted. */
+    selected: Screen? = null,
 ) {
     val context = LocalContext.current
     val toast = LocalToast.current
@@ -119,11 +123,11 @@ fun SettingsScreen(
 
     val regionName = remember(settings.language) { regionChoices().firstOrNull { it.first == profile.region.uppercase() }?.second ?: "" }
 
-    TopBarScaffold(stringResource(R.string.m_settings_title), onBack) {
+    TopBarScaffold(stringResource(R.string.m_settings_title), onBack, transparent = transparent) {
         Box(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding(), contentAlignment = Alignment.TopCenter) {
             Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(Tokens.Spacing.lg), verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.xl)) {
                 Group(stringResource(R.string.m_settings_account)) {
-                    NavRow(Icons.Outlined.People, stringResource(if (accountCount == 1) R.string.m_accounts_title_one else R.string.m_accounts_title), value = accountCount.toString(), onClick = onOpenAccounts)
+                    NavRow(Icons.Outlined.People, stringResource(if (accountCount == 1) R.string.m_accounts_title_one else R.string.m_accounts_title), value = accountCount.toString(), highlighted = selected == Screen.Accounts, onClick = onOpenAccounts)
                     NavRow(Icons.Outlined.Person, stringResource(R.string.profile_change_picture), onClick = onChangePicture)
                     MenuRow(
                         Icons.Outlined.Language, stringResource(R.string.lang_title),
@@ -136,16 +140,16 @@ fun SettingsScreen(
                             onLanguageChanged()
                         }
                     }
-                    NavRow(Icons.Outlined.Public, stringResource(R.string.m_settings_region), value = regionName, onClick = onOpenRegion)
+                    NavRow(Icons.Outlined.Public, stringResource(R.string.m_settings_region), value = regionName, highlighted = selected == Screen.Region, onClick = onOpenRegion)
                     NavRow(
-                        Icons.Outlined.Star, stringResource(R.string.profile_rating_source), onClick = onOpenRatingSource,
+                        Icons.Outlined.Star, stringResource(R.string.profile_rating_source), highlighted = selected == Screen.RatingSourcePicker, onClick = onOpenRatingSource,
                         trailing = {
                             val source = RatingSource.from(profile.ratingSource)
                             ProviderMark(source, value = 80.0, height = 14.dp)
                             Text(ratingSourceTitle(source), fontSize = Tokens.FontSize.body, color = Tokens.palette.mutedFg, maxLines = 1)
                         },
                     )
-                    NavRow(Icons.Outlined.VisibilityOff, stringResource(R.string.m_settings_hidden), onClick = onOpenHidden)
+                    NavRow(Icons.Outlined.VisibilityOff, stringResource(R.string.m_settings_hidden), highlighted = selected == Screen.Hidden, onClick = onOpenHidden)
                 }
                 Group(stringResource(R.string.m_settings_appearance)) {
                     val themes = listOf(AppTheme.System to R.string.theme_system, AppTheme.Light to R.string.theme_light, AppTheme.Dark to R.string.theme_dark)
@@ -154,11 +158,11 @@ fun SettingsScreen(
                         value = stringResource(themes.first { it.first == settings.theme }.second),
                         choices = themes.map { stringResource(it.second) to it.first.name },
                     ) { name -> AppTheme.entries.firstOrNull { it.name == name }?.let(settings::updateTheme) }
-                    NavRow(Icons.Outlined.Apps, stringResource(R.string.m_settings_app_icon), onClick = onOpenAppIcon)
+                    NavRow(Icons.Outlined.Apps, stringResource(R.string.m_settings_app_icon), highlighted = selected == Screen.AppIcon, onClick = onOpenAppIcon)
                 }
                 if (pushAvailable) NotificationsSection(profile)
                 Group(stringResource(R.string.m_settings_security)) {
-                    NavRow(Icons.Outlined.Devices, stringResource(R.string.profile_devices_title), value = deviceCount?.toString(), onClick = onOpenDevices)
+                    NavRow(Icons.Outlined.Devices, stringResource(R.string.profile_devices_title), value = deviceCount?.toString(), highlighted = selected == Screen.Devices, onClick = onOpenDevices)
                 }
                 Group(stringResource(R.string.m_settings_server)) {
                     Row(Modifier.fillMaxWidth().padding(Tokens.Spacing.md), horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.md), verticalAlignment = Alignment.CenterVertically) {
@@ -204,9 +208,9 @@ internal fun Group(title: String, content: @Composable () -> Unit) {
 }
 
 @Composable
-internal fun NavRow(icon: ImageVector, title: String, value: String? = null, onClick: () -> Unit, trailing: (@Composable RowScope.() -> Unit)? = null) {
+internal fun NavRow(icon: ImageVector, title: String, value: String? = null, highlighted: Boolean = false, onClick: () -> Unit, trailing: (@Composable RowScope.() -> Unit)? = null) {
     Row(
-        Modifier.fillMaxWidth().defaultMinSize(minHeight = Tokens.Size.touchTarget + Tokens.Spacing.md).clickable(onClick = onClick).padding(horizontal = Tokens.Spacing.md),
+        Modifier.fillMaxWidth().defaultMinSize(minHeight = Tokens.Size.touchTarget + Tokens.Spacing.md).then(if (highlighted) Modifier.background(Tokens.palette.muted) else Modifier).clickable(onClick = onClick).padding(horizontal = Tokens.Spacing.md),
         horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.md), verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(icon, null, tint = Tokens.palette.fg)

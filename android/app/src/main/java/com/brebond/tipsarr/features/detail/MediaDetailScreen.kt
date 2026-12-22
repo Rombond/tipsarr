@@ -35,8 +35,11 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Cancel
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.CloseFullscreen
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Refresh
@@ -110,6 +113,7 @@ import com.brebond.tipsarr.design.Tokens
 import com.brebond.tipsarr.design.palette
 import com.brebond.tipsarr.ui.Banner
 import com.brebond.tipsarr.ui.BannerKind
+import com.brebond.tipsarr.core.navigation.LocalDetailPane
 import com.brebond.tipsarr.ui.ButtonKind
 import com.brebond.tipsarr.ui.MediaPoster
 import com.brebond.tipsarr.ui.OfflineState
@@ -127,10 +131,11 @@ private val GUTTER = Tokens.Spacing.lg
 
 private enum class DetailSheet { Request, Report }
 
-/** Detail of a movie or show: header, ratings, request button, overview, seasons, facts, cast, recommendations. */
+/** Detail of a movie or show: header, ratings, request button, overview, seasons, facts, cast, recommendations.
+ * [canGoBack] shows the back button in the pane when a screen is under the title (on the phone it always shows). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MediaDetailScreen(model: MediaDetailModel, serverUrl: String, onBack: () -> Unit, onOpen: (MediaRoute) -> Unit, onOpenPerson: (com.brebond.tipsarr.features.person.PersonRoute) -> Unit, modifier: Modifier = Modifier) {
+fun MediaDetailScreen(model: MediaDetailModel, serverUrl: String, onBack: () -> Unit, canGoBack: Boolean, onOpen: (MediaRoute) -> Unit, onOpenPerson: (com.brebond.tipsarr.features.person.PersonRoute) -> Unit, onPaneClose: () -> Unit = {}, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val toast = LocalToast.current
     val scope = rememberCoroutineScope()
@@ -139,6 +144,7 @@ fun MediaDetailScreen(model: MediaDetailModel, serverUrl: String, onBack: () -> 
     var refreshing by remember { mutableStateOf(false) }
     LaunchedEffect(model) { model.load() }
     val live = LocalLive.current
+    val pane = LocalDetailPane.current
     OnTick(live?.requestsTick ?: 0) { model.load() }
 
     fun fail(error: Throwable) = toast?.show(ApiError.from(error).message(context), ToastKind.Error)
@@ -227,10 +233,20 @@ fun MediaDetailScreen(model: MediaDetailModel, serverUrl: String, onBack: () -> 
                 }
             }
         }
-        // Back and share float over the backdrop.
+        // Back floats over the backdrop on the left (in the pane, only when a screen is under the title); share, and
+        // in the pane expand/collapse and close, float on the right.
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Tokens.Spacing.sm, vertical = Tokens.Spacing.xs), horizontalArrangement = Arrangement.SpaceBetween) {
-            RoundIcon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.common_back), onBack)
-            if (model.phase is MediaDetailModel.Phase.Loaded) RoundIcon(Icons.Outlined.Share, stringResource(R.string.m_detail_share), ::share)
+            if (pane == null || canGoBack) RoundIcon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.common_back), onBack) else Spacer(Modifier.size(Tokens.Size.touchTarget))
+            Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.xs)) {
+                if (model.phase is MediaDetailModel.Phase.Loaded) RoundIcon(Icons.Outlined.Share, stringResource(R.string.m_detail_share), ::share)
+                if (pane != null) {
+                    RoundIcon(
+                        if (pane.expanded) Icons.Outlined.CloseFullscreen else Icons.Outlined.OpenInFull,
+                        stringResource(if (pane.expanded) R.string.m_detail_collapse else R.string.m_detail_expand),
+                    ) { pane.expanded = !pane.expanded }
+                    RoundIcon(Icons.Outlined.Close, stringResource(R.string.m_detail_close)) { onPaneClose() }
+                }
+            }
         }
     }
 
@@ -447,7 +463,7 @@ private fun MainButton(action: DetailAction, model: MediaDetailModel, onRequest:
         is DetailAction.Available -> if (action.watchUrl != null) {
             TipsarrButton(stringResource(R.string.m_detail_open_jellyfin), {
                 context.startActivity(Intent(Intent.ACTION_VIEW, action.watchUrl.toUri()))
-            }, fullWidth = true) { Icon(Icons.Outlined.PlayArrow, null, Modifier.size(20.dp)); Spacer(Modifier.width(Tokens.Spacing.sm)) }
+            }, kind = ButtonKind.Success, fullWidth = true) { Icon(Icons.Outlined.PlayArrow, null, Modifier.size(20.dp)); Spacer(Modifier.width(Tokens.Spacing.sm)) }
         } else StatusLine(RequestState.Available)
         DetailAction.RequestAgain -> TipsarrButton(
             stringResource(R.string.m_detail_request_again), onRequest, kind = ButtonKind.Secondary, fullWidth = true, enabled = !model.busy,

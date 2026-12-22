@@ -6,16 +6,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.width
-import androidx.compose.material.icons.outlined.ViewSidebar
-import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.NavigationRailItemDefaults
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.ui.unit.dp
 import com.brebond.tipsarr.core.api.Permission
+import com.brebond.tipsarr.core.navigation.DetailPane
+import com.brebond.tipsarr.core.navigation.showsHybridPane
+import com.brebond.tipsarr.core.support.ColumnTier
+import com.brebond.tipsarr.core.support.columnBackground
+import com.brebond.tipsarr.core.support.rememberUnfoldedLandscape
 import com.brebond.tipsarr.core.support.rememberVerticalHinge
-import com.brebond.tipsarr.features.discover.TrendingPane
+import com.brebond.tipsarr.core.support.splitGeometry
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -85,11 +84,14 @@ import com.brebond.tipsarr.features.teasers.TeasersHistoryScreen
 import com.brebond.tipsarr.features.teasers.TeasersScreen
 import com.brebond.tipsarr.features.detail.MediaRoute
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -144,7 +146,14 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
     var tab by rememberSaveable { mutableStateOf(AppTab.Discover) }
     val tabNow = rememberUpdatedState(tab)
     val toasts = remember { ToastCenter(scope) }
-    val openTitle: (MediaItem) -> Unit = { model.openTitle(tab, MediaRoute(it.type, it.tmdbId, it.title)) }
+    // Picking a title in a list replaces what the tab has open: in the hybrid the list stays visible beside the pane,
+    // so picks would stack up and Back would walk through them instead of replacing the detail. Links inside a pushed
+    // screen keep pushing ([pushTitle]), as on iOS.
+    val openTitle: (MediaItem) -> Unit = { item ->
+        model.reset(tab)
+        model.openTitle(tab, MediaRoute(item.type, item.tmdbId, item.title))
+    }
+    val pushTitle: (MediaItem) -> Unit = { item -> model.openTitle(tab, MediaRoute(item.type, item.tmdbId, item.title)) }
     LaunchedEffect(profile) {
         model.me = profile
         model.search.canSearchAdult = profile.can(Permission.SEARCH_ADULT)
@@ -237,131 +246,166 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
             } catch (e: ApiError) { toasts.show(e.message(appContext), ToastKind.Error) }
         }
     }
-    BackHandler(enabled = model.top(tab) != null) { model.back(tab) }
+    val unfolded = rememberUnfoldedLandscape()
+    val currentTop = model.top(tab)
+    val stack = model.stack(tab)
+    // The hybrid pane: Discover and Library on an unfolded screen in landscape, one DetailPane per tab, reset on tab change.
+    val paneTab = unfolded && (tab == AppTab.Discover || tab == AppTab.Library)
+    val pane = remember(tab) { DetailPane() }
+    // The pane follows the tab stack: it shows the first pushed title — the picked one — whatever is pushed above it
+    // (a person or genre opened from the detail renders in the pane column without re-opening the pane), and closes
+    // when the stack is empty or a full-width page covers it.
+    val paneRoute = if (paneTab && showsHybridPane(stack)) (stack.first() as Screen.Title).model.route else null
+    LaunchedEffect(pane, paneRoute) { if (paneRoute != null) pane.open(paneRoute) else pane.close() }
+    val saveableStateHolder = rememberSaveableStateHolder()
+    // Leaving a hybrid tab with a title in the pane: the pane goes away with the tab, so the tab's stack resets too
+    // and its list comes back on its own (as on iOS). Other tabs keep their stack.
+    var lastTab by remember { mutableStateOf(tab) }
+    LaunchedEffect(tab) {
+        val left = lastTab
+        lastTab = tab
+        if (left != tab && unfolded && (left == AppTab.Discover || left == AppTab.Library) && showsHybridPane(model.stack(left))) model.reset(left)
+    }
+    BackHandler(enabled = currentTop != null || (paneTab && pane.expanded)) {
+        // An expanded pane with only the picked title under it collapses; anything else pops.
+        if (paneTab && pane.expanded && stack.size == 1) pane.expanded = false else model.back(tab)
+    }
 
-    val hinge = rememberVerticalHinge()
+    // The settings list, shared by the phone's full screen and the split's left column; [selected] is the page open
+    // beside it, whose row is highlighted. In the split with no page open, Accounts shows on the right, so its row
+    // is highlighted too.
+    val settingsList: @Composable (Boolean, Screen?) -> Unit = { transparent, selected ->
+        SettingsScreen(
+            account, profile, model.api, settings, session.accounts.accounts.size, serverVersion, session.serverStatus?.features?.push == true,
+            onBack = { model.close(tab, Screen.Settings) },
+            onProfileChanged = { session.update(it) },
+            onLanguageChanged = onLanguageChanged,
+            onOpenAccounts = { model.open(tab, Screen.Accounts) },
+            onOpenDevices = { model.open(tab, Screen.Devices) },
+            onOpenHidden = { model.open(tab, Screen.Hidden) },
+            onOpenRegion = { model.open(tab, Screen.Region) },
+            onOpenRatingSource = { model.open(tab, Screen.RatingSourcePicker) },
+            onOpenAppIcon = { model.open(tab, Screen.AppIcon) },
+            onChangePicture = { showPicture = true },
+            onSignOut = signOut,
+            transparent = transparent,
+            selected = selected,
+        )
+    }
 
-    // How the tabs are shown: a bottom bar on a phone, a rail on a wide window, and on a folded-open screen two panes
-    // either side of the hinge (a list on the left, what was opened on the right).
+    // How the tabs are shown: a bottom bar on a phone, a wide rail on a wide window, and a hybrid list + detail pane on an unfolded screen.
     val renderScreen: @Composable (Screen) -> Unit = { top ->
         key(top) {
             when (top) {
-                            is Screen.Title -> MediaDetailScreen(
-                                top.model, account.serverUrl,
-                                onBack = { model.back(tab) },
-                                onOpen = { model.openTitle(tab, it) },
-                                onOpenPerson = { model.openPerson(tab, it) },
-                            )
-                            is Screen.Person -> PersonScreen(top.model, onBack = { model.back(tab) }, onOpenItem = openTitle)
-                            is Screen.Genre -> GenreScreen(top.route, top.movies, top.shows, onBack = { model.back(tab) }, onOpenItem = openTitle)
-                            is Screen.Request -> RequestDetailScreen(
-                                top.record, model.requests, profile.name,
-                                onBack = { model.back(tab) },
-                                onOpenTitle = { model.openTitle(tab, it) },
-                            )
-                            Screen.Profile -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
-                                ProfileScreen(
-                                    model.profile, profile, model.avatarVersion,
-                                    onOpenRequests = { tab = AppTab.Requests },
-                                    onOpenWatchlist = { model.open(tab, Screen.Watchlist) },
-                                    onOpenTitle = { model.openTitle(tab, it) },
-                                    onOpenRequest = { model.openRequest(tab, it) },
-                                    onOpenStats = { model.open(tab, Screen.Stats) },
-                                    onOpenIssues = { model.open(tab, Screen.Issues) },
-                                    onOpenUsers = { model.open(tab, Screen.Users) },
-                                    onOpenSync = { model.open(tab, Screen.Sync) },
-                                    teasersOn = model.teasersOn,
-                                    onOpenTeasersHistory = { model.open(tab, Screen.TeasersHistory) },
-                                    onBack = { model.back(tab) },
-                                    server = account.host,
-                                    serverVersion = serverVersion,
-                                    onOpenSettings = { model.open(tab, Screen.Settings) },
-                                )
-                            }
-                            Screen.Settings -> SettingsScreen(
-                                account, profile, model.api, settings, session.accounts.accounts.size, serverVersion, session.serverStatus?.features?.push == true,
-                                onBack = { model.close(tab, Screen.Settings) },
-                                onProfileChanged = { session.update(it) },
-                                onLanguageChanged = onLanguageChanged,
-                                onOpenAccounts = { model.open(tab, Screen.Accounts) },
-                                onOpenDevices = { model.open(tab, Screen.Devices) },
-                                onOpenHidden = { model.open(tab, Screen.Hidden) },
-                                onOpenRegion = { model.open(tab, Screen.Region) },
-                                onOpenRatingSource = { model.open(tab, Screen.RatingSourcePicker) },
-                                onOpenAppIcon = { model.open(tab, Screen.AppIcon) },
-                                onChangePicture = { showPicture = true },
-                                onSignOut = signOut,
-                            )
-                            Screen.Accounts -> AccountsScreen(
-                                session.accounts.accounts, session.accounts.activeId, model.avatarVersion,
-                                onBack = { model.back(tab) },
-                                onSwitch = { scope.launch { session.switchTo(it) } },
-                                onAdd = { session.beginAddAccount() },
-                                onSignOut = { scope.launch { session.signOut(it) } },
-                            )
-                            Screen.Region -> RegionScreen(profile.region.uppercase(), onBack = { model.back(tab) }, onPick = { code ->
-                                savePreferences(R.string.profile_saved) { model.api.updatePreferences(region = code) }
-                            })
-                            Screen.RatingSourcePicker -> RatingSourceScreen(RatingSource.from(profile.ratingSource), onBack = { model.back(tab) }, onPick = { source ->
-                                savePreferences(R.string.profile_saved) { model.api.updatePreferences(ratingSource = source) }
-                            })
-                            Screen.AppIcon -> AppIconScreen(onBack = { model.back(tab) })
-                            Screen.Devices -> DevicesScreen(model.api, onBack = { model.back(tab) })
-                            Screen.Watchlist -> WatchlistScreen(model.api, onBack = { model.back(tab) }, onOpen = openTitle)
-                            Screen.Hidden -> HiddenScreen(model.api, onBack = { model.back(tab) }, onOpen = openTitle)
-                            Screen.TeasersHistory -> TeasersHistoryScreen(model.api, onBack = { model.back(tab) }, onOpen = openTitle)
-                            Screen.Issues -> IssuesScreen(model.api, onBack = { model.back(tab) }, onOpen = { model.open(tab, Screen.Issue(it)) })
-                            is Screen.Issue -> IssueDetailScreen(model.api, top.id, profile.can(Permission.MANAGE_ISSUES), profile.id, onBack = { model.back(tab) }, onOpenTitle = { model.openTitle(tab, it) })
-                            Screen.Users -> UsersScreen(model.api, profile, onBack = { model.back(tab) }, onOpen = { model.open(tab, Screen.User(it)) })
-                            is Screen.User -> UserDetailScreen(model.api, top.id, profile, onBack = { model.back(tab) }, onOpenTeasersHistory = { name -> model.open(tab, Screen.UserTeasersHistory(top.id, name)) })
-                            is Screen.UserTeasersHistory -> TeasersHistoryScreen(model.api, onBack = { model.back(tab) }, onOpen = openTitle, owner = TeasersHistoryOwner(top.id, top.name))
-                            Screen.Sync -> SyncScreen(model.api, onBack = { model.back(tab) })
-                            Screen.Stats -> StatsScreen(model.api, profile.can(Permission.MANAGE_USERS), profile.can(Permission.MANAGE_SETTINGS), profile, onBack = { model.back(tab) }, onOpenTitle = { model.openTitle(tab, it) }, onSeeAll = { model.open(tab, Screen.PosterList(it)) })
-                            is Screen.BoxOffice -> com.brebond.tipsarr.features.discover.BoxOfficeScreen(model.api, top.chart, onBack = { model.back(tab) }, onOpenItem = openTitle)
-                            is Screen.PosterList -> PosterListScreen(top.route, onBack = { model.back(tab) }, onOpen = { model.openTitle(tab, it) })
+                is Screen.Title -> MediaDetailScreen(
+                    top.model, account.serverUrl,
+                    onBack = { model.back(tab) },
+                    // On the phone the back button always shows; in the pane it shows when a screen is under the title.
+                    canGoBack = stack.size > 1,
+                    onOpen = { model.openTitle(tab, it) },
+                    onOpenPerson = { model.openPerson(tab, it) },
+                    onPaneClose = { model.reset(tab) },
+                )
+                is Screen.Person -> PersonScreen(top.model, onBack = { model.back(tab) }, onOpenItem = pushTitle)
+                is Screen.Genre -> GenreScreen(top.route, top.movies, top.shows, onBack = { model.back(tab) }, onOpenItem = pushTitle)
+                is Screen.Request -> RequestDetailScreen(
+                    top.record, model.requests, profile.name,
+                    onBack = { model.back(tab) },
+                    onDeleted = { model.back(tab) },
+                    onOpenTitle = { model.openTitle(tab, it) },
+                )
+                Screen.Profile -> Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                    ProfileScreen(
+                        model.profile, profile, model.avatarVersion,
+                        onOpenRequests = { tab = AppTab.Requests },
+                        onOpenWatchlist = { model.open(tab, Screen.Watchlist) },
+                        onOpenTitle = { model.openTitle(tab, it) },
+                        onOpenRequest = { model.openRequest(tab, it) },
+                        onOpenStats = { model.open(tab, Screen.Stats) },
+                        onOpenIssues = { model.open(tab, Screen.Issues) },
+                        onOpenUsers = { model.open(tab, Screen.Users) },
+                        onOpenSync = { model.open(tab, Screen.Sync) },
+                        teasersOn = model.teasersOn,
+                        onOpenTeasersHistory = { model.open(tab, Screen.TeasersHistory) },
+                        onBack = { model.back(tab) },
+                        server = account.host,
+                        serverVersion = serverVersion,
+                        onOpenSettings = { model.open(tab, Screen.Settings) },
+                    )
+                }
+                Screen.Settings -> settingsList(false, currentTop)
+                Screen.Accounts -> AccountsScreen(
+                    session.accounts.accounts, session.accounts.activeId, model.avatarVersion,
+                    onBack = { model.back(tab) },
+                    onSwitch = { scope.launch { session.switchTo(it) } },
+                    onAdd = { session.beginAddAccount() },
+                    onSignOut = { scope.launch { session.signOut(it) } },
+                )
+                Screen.Region -> RegionScreen(profile.region.uppercase(), onBack = { model.back(tab) }, onPick = { code ->
+                    savePreferences(R.string.profile_saved) { model.api.updatePreferences(region = code) }
+                })
+                Screen.RatingSourcePicker -> RatingSourceScreen(RatingSource.from(profile.ratingSource), onBack = { model.back(tab) }, onPick = { source ->
+                    savePreferences(R.string.profile_saved) { model.api.updatePreferences(ratingSource = source) }
+                })
+                Screen.AppIcon -> AppIconScreen(onBack = { model.back(tab) })
+                Screen.Devices -> DevicesScreen(model.api, onBack = { model.back(tab) })
+                Screen.Watchlist -> WatchlistScreen(model.api, onBack = { model.back(tab) }, onOpen = pushTitle)
+                Screen.Hidden -> HiddenScreen(model.api, onBack = { model.back(tab) }, onOpen = pushTitle)
+                Screen.TeasersHistory -> TeasersHistoryScreen(model.api, onBack = { model.back(tab) }, onOpen = pushTitle)
+                Screen.Issues -> IssuesScreen(model.api, onBack = { model.back(tab) }, onOpen = { model.open(tab, Screen.Issue(it)) })
+                is Screen.Issue -> IssueDetailScreen(model.api, top.id, profile.can(Permission.MANAGE_ISSUES), profile.id, onBack = { model.back(tab) }, onOpenTitle = { model.openTitle(tab, it) })
+                Screen.Users -> UsersScreen(model.api, profile, onBack = { model.back(tab) }, onOpen = { model.open(tab, Screen.User(it)) })
+                is Screen.User -> UserDetailScreen(model.api, top.id, profile, onBack = { model.back(tab) }, onOpenTeasersHistory = { name -> model.open(tab, Screen.UserTeasersHistory(top.id, name)) })
+                is Screen.UserTeasersHistory -> TeasersHistoryScreen(model.api, onBack = { model.back(tab) }, onOpen = pushTitle, owner = TeasersHistoryOwner(top.id, top.name))
+                Screen.Sync -> SyncScreen(model.api, onBack = { model.back(tab) })
+                Screen.Stats -> StatsScreen(model.api, profile.can(Permission.MANAGE_USERS), profile.can(Permission.MANAGE_SETTINGS), profile, onBack = { model.back(tab) }, onOpenTitle = { model.openTitle(tab, it) }, onSeeAll = { model.open(tab, Screen.PosterList(it)) })
+                is Screen.BoxOffice -> com.brebond.tipsarr.features.discover.BoxOfficeScreen(model.api, top.chart, onBack = { model.back(tab) }, onOpenItem = pushTitle)
+                is Screen.PosterList -> PosterListScreen(top.route, onBack = { model.back(tab) }, onOpen = { model.openTitle(tab, it) })
             }
         }
     }
     val renderRoot: @Composable (AppTab) -> Unit = { current ->
         when (current) {
-
-                    AppTab.Discover -> DiscoverScreen(
-                        model.discover, model.boxOffice, onOpenChart = { model.open(tab, Screen.BoxOffice(it)) }, onOpenItem = openTitle,
-                        onOpenProfile = { model.open(tab, Screen.Profile) }, onOpenSettings = { model.open(tab, Screen.Settings) },
-                    )
-                    AppTab.Teasers -> if (model.teasersOn) {
-                        val context = LocalContext.current
-                        TeasersScreen(
-                            model.teasers, model.api, { model.me }, settings, onOpenItem = openTitle,
-                            onDisabled = {
-                                model.teasersGone()
-                                tab = AppTab.Discover
-                                toasts.show(context.getString(R.string.m_teasers_error), ToastKind.Error)
-                            },
-                        )
-                    }
-                    AppTab.Library -> LibraryScreen(model.library, onOpen = { model.openTitle(tab, it) })
-                    AppTab.Requests -> RequestsScreen(model.requests, onOpen = { model.openRequest(tab, it) }, onOpenDiscover = { tab = AppTab.Discover })
-                    AppTab.Search -> SearchScreen(
-                        model.search,
-                        onOpenItem = openTitle,
-                        onOpenPerson = { model.openPerson(tab, it) },
-                        onOpenGenre = { model.openGenre(tab, it) },
-                    )
+            AppTab.Discover -> DiscoverScreen(
+                model.discover, model.boxOffice, onOpenChart = { model.open(tab, Screen.BoxOffice(it)) }, onOpenItem = openTitle,
+                onOpenProfile = { model.open(tab, Screen.Profile) }, onOpenSettings = { model.open(tab, Screen.Settings) },
+            )
+            AppTab.Teasers -> if (model.teasersOn) {
+                val context = LocalContext.current
+                TeasersScreen(
+                    model.teasers, model.api, { model.me }, settings, onOpenItem = openTitle,
+                    onDisabled = {
+                        model.teasersGone()
+                        tab = AppTab.Discover
+                        toasts.show(context.getString(R.string.m_teasers_error), ToastKind.Error)
+                    },
+                )
+            }
+            AppTab.Library -> LibraryScreen(model.library, onOpen = { model.reset(tab); model.openTitle(tab, it) })
+            AppTab.Requests -> RequestsScreen(
+                model.requests,
+                // Picking another request replaces the open one in the split, which keeps the list visible; on the
+                // phone the detail covers the list, so a pick there always pushes, as before.
+                onOpen = { record -> if (stack.any { it is Screen.Request }) model.reset(tab); model.openRequest(tab, record) },
+                onOpenDiscover = { tab = AppTab.Discover },
+                openRequestId = (stack.firstOrNull { it is Screen.Request } as? Screen.Request)?.record?.id,
+            )
+            AppTab.Search -> SearchScreen(
+                model.search,
+                onOpenItem = openTitle,
+                onOpenPerson = { model.openPerson(tab, it) },
+                onOpenGenre = { model.openGenre(tab, it) },
+            )
             else -> StateView(current.icon, stringResource(current.title))
         }
     }
-    /** What the right pane shows while nothing is opened. */
-    val renderEmpty: @Composable (AppTab) -> Unit = { current ->
-        when (current) {
-            AppTab.Search -> TrendingPane(model.trending, openTitle)
-            else -> StateView(Icons.Outlined.ViewSidebar, stringResource(R.string.m_pane_select))
-        }
+    /** The tab root, wrapped so its scroll position survives tab switches and layout changes. */
+    val renderRootSaved: @Composable (AppTab) -> Unit = { current ->
+        saveableStateHolder.SaveableStateProvider(current) { renderRoot(current) }
     }
-    // Teasers: the bottom bar gives way in landscape and while a pinch left the interface hidden (as on iOS).
+    // Teasers: the bottom bar gives way while a pinch left the interface hidden (as on iOS); landscape no longer hides it.
     val onTeasers = tab == AppTab.Teasers && model.teasersOn && model.top(tab) == null
-    val teasersLandscape = onTeasers && LocalConfiguration.current.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
-    val hideBar = onTeasers && (teasersLandscape || (model.teasers.uiHidden && !model.teasers.pinching))
+    val hideBar = onTeasers && (model.teasers.uiHidden && !model.teasers.pinching)
     val navigationBar: @Composable () -> Unit = {
         if (!hideBar) NavigationBar(containerColor = Tokens.palette.card) {
             tabs.forEach { item ->
@@ -382,79 +426,106 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
     CompositionLocalProvider(LocalImageSource provides source, LocalAppImageLoader provides loader, LocalToast provides toasts, LocalRatings provides model.ratings, LocalLive provides model.live, LocalTitleMenu provides remember(model.api) { TitleMenu(model.api) { model.me } }) {
         Box(Modifier.fillMaxSize().background(Tokens.palette.bg)) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                val rail = hinge == null && maxWidth >= 840.dp && !teasersLandscape
-                val top = model.top(tab)
-                // Requests and Search split into list and detail on a wide window; every tab does next to a hinge.
-                val split = hinge != null || (maxWidth >= 700.dp && (tab == AppTab.Requests || tab == AppTab.Search))
-                // Settings on an expanded window or next to a hinge: its sections in the left pane, the page opened from it on the right.
-                val settingsSplit = Screen.Settings in model.stack(tab) && (hinge != null || maxWidth >= 840.dp)
+                val wide = maxWidth >= 600.dp
+                val railExpanded = maxWidth >= 1200.dp
+                val shortHeight = maxHeight < 480.dp
+                // Settings split: the window is wide enough (or an unfolded screen) and Settings is open; its sections on the left, the page on the right.
+                val settingsSplit = Screen.Settings in stack && (maxWidth >= 840.dp || unfolded)
                 val settingsDetail: @Composable () -> Unit = {
-                    if (top != null && top != Screen.Settings) renderScreen(top)
-                    else Box(Modifier.fillMaxSize().statusBarsPadding()) { StateView(Icons.Outlined.Settings, stringResource(R.string.m_settings_title)) }
-                }
-                val single: @Composable () -> Unit = {
-                    if (top != null) renderScreen(top) else Box(Modifier.fillMaxSize().rootInsets(tab)) { renderRoot(tab) }
+                    if (currentTop != null && currentTop != Screen.Settings) renderScreen(currentTop)
+                    else Box(Modifier.fillMaxSize().statusBarsPadding()) {
+                        AccountsScreen(
+                            session.accounts.accounts, session.accounts.activeId, model.avatarVersion,
+                            onBack = null,
+                            onSwitch = { scope.launch { session.switchTo(it) } },
+                            onAdd = { session.beginAddAccount() },
+                            onSignOut = { scope.launch { session.signOut(it) } },
+                        )
+                    }
                 }
                 val body: @Composable () -> Unit = {
-                    if (settingsSplit) {
-                        Row(Modifier.fillMaxSize()) {
-                            Box(Modifier.width(400.dp).fillMaxHeight()) { renderScreen(Screen.Settings) }
-                            VerticalDivider(color = Tokens.palette.border)
-                            Box(Modifier.weight(1f).fillMaxHeight()) { settingsDetail() }
-                        }
-                    } else if (!split) {
-                        single()
-                    } else {
-                        Row(Modifier.fillMaxSize()) {
-                            Box(Modifier.width(400.dp).fillMaxHeight().rootInsets(tab)) { renderRoot(tab) }
-                            VerticalDivider(color = Tokens.palette.border)
-                            Box(Modifier.weight(1f).fillMaxHeight()) {
-                                if (top != null) renderScreen(top) else Box(Modifier.fillMaxSize().statusBarsPadding()) { renderEmpty(tab) }
+                    BoxWithConstraints(Modifier.fillMaxSize()) {
+                        val contentWidth = maxWidth
+                        // Requests splits into list and detail on a wide content area, unless a Profile or Settings page covers it.
+                        val requestsSplit = tab == AppTab.Requests && contentWidth >= 700.dp && stack.none { it is Screen.Profile || it is Screen.Settings }
+                        // The hybrid pane: Discover and Library on an unfolded screen. The stack decides: an empty
+                        // stack keeps the list at the full width inside the same split, so opening the first title does
+                        // not rebuild the list, and showsHybridPane keeps it while a title, person or genre is pushed.
+                        val hybrid = paneTab && (stack.isEmpty() || showsHybridPane(stack))
+                        when {
+                            settingsSplit -> {
+                                // The list is 400 dp, or up to the fold when one separates the halves: the hinge is in
+                                // window coordinates, so the content area's offset in the window (the rail's width) is
+                                // measured and subtracted.
+                                val density = LocalDensity.current
+                                var containerLeft by remember { mutableStateOf(0.dp) }
+                                Box(Modifier.fillMaxSize().onGloballyPositioned { containerLeft = with(density) { it.positionInWindow().x.toDp() } }) {
+                                    val hinge = rememberVerticalHinge()
+                                    val listWidth = if (hinge != null) minOf(400.dp, (hinge.left - containerLeft).coerceAtLeast(0.dp)) else 400.dp
+                                    Row(Modifier.fillMaxSize()) {
+                                        Box(Modifier.width(listWidth).fillMaxHeight().columnBackground(ColumnTier.Secondary)) { settingsList(true, if (currentTop == Screen.Settings) Screen.Accounts else currentTop) }
+                                        Box(Modifier.weight(1f).fillMaxHeight().columnBackground(ColumnTier.Primary)) { settingsDetail() }
+                                    }
+                                }
                             }
+                            hybrid -> HybridSplit(
+                                pane = pane,
+                                modifier = Modifier.fillMaxSize(),
+                                list = { Box(Modifier.fillMaxSize().rootInsets(tab)) { renderRootSaved(tab) } },
+                                detail = { currentTop?.let { renderScreen(it) } },
+                            )
+                            requestsSplit -> {
+                                // The two halves use the hybrid's geometry: the boundary is the middle of the window,
+                                // or on the fold, measured from the window (the content area's offset in it is the
+                                // rail's width).
+                                val density = LocalDensity.current
+                                var containerLeft by remember { mutableStateOf(0.dp) }
+                                BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { containerLeft = with(density) { it.positionInWindow().x.toDp() } }) {
+                                    val split = splitGeometry(maxWidth + containerLeft, containerLeft, maxWidth, rememberVerticalHinge())
+                                    Row(Modifier.fillMaxSize()) {
+                                        Box(Modifier.fillMaxHeight().width(split.listWidth).columnBackground(ColumnTier.Secondary)) {
+                                            Box(Modifier.fillMaxSize().rootInsets(tab)) { renderRootSaved(tab) }
+                                        }
+                                        // The fold's gap, when one separates the halves.
+                                        Spacer(Modifier.fillMaxHeight().width(split.gap))
+                                        Box(Modifier.fillMaxHeight().width(split.detailWidth).columnBackground(ColumnTier.Primary)) {
+                                            // In the split the request list stays visible, so the detail has no back button of its own —
+                                            // unless a screen is under the request, which the back button then pops to.
+                                            val popRequest: () -> Unit = { model.back(tab) }
+                                            val requestBack: (() -> Unit)? = if (stack.size > 1) popRequest else null
+                                            when (val top = currentTop) {
+                                                is Screen.Request -> key(top) {
+                                                    RequestDetailScreen(top.record, model.requests, profile.name, onBack = requestBack, onDeleted = { model.back(tab) }, onOpenTitle = { model.openTitle(tab, it) })
+                                                }
+                                                // Nothing is open: the split's right half asks for a request.
+                                                null -> Box(Modifier.fillMaxSize().statusBarsPadding()) { StateView(Icons.Outlined.Checklist, stringResource(R.string.m_requests_select)) }
+                                                else -> renderScreen(top)
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                            currentTop != null -> renderScreen(currentTop)
+                            else -> Box(Modifier.fillMaxSize().rootInsets(tab)) { renderRootSaved(tab) }
                         }
                     }
                 }
-                when {
-                    hinge != null -> Row(Modifier.fillMaxSize()) {
-                        Scaffold(
-                            modifier = Modifier.width(hinge.left),
-                            containerColor = Tokens.palette.bg,
-                            contentWindowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Start),
-                            bottomBar = navigationBar,
-                        ) { padding ->
-                            if (settingsSplit) Box(Modifier.fillMaxSize().padding(padding)) { renderScreen(Screen.Settings) }
-                            else Box(Modifier.fillMaxSize().padding(padding).rootInsets(tab)) { renderRoot(tab) }
-                        }
-                        Spacer(Modifier.width(hinge.right - hinge.left).fillMaxHeight())
-                        Box(Modifier.weight(1f).fillMaxHeight()) {
-                            if (settingsSplit) settingsDetail()
-                            else if (top != null) renderScreen(top) else Box(Modifier.fillMaxSize().statusBarsPadding()) { renderEmpty(tab) }
-                        }
-                    }
-                    rail -> Row(Modifier.fillMaxSize()) {
-                        NavigationRail(containerColor = Tokens.palette.card, modifier = Modifier.statusBarsPadding()) {
-                            Spacer(Modifier.weight(1f))
-                            tabs.forEach { item ->
-                                NavigationRailItem(
-                                    selected = tab == item,
-                                    onClick = { tab = item },
-                                    icon = { TabIcon(item, model.pendingCount) },
-                                    label = { Text(stringResource(item.title)) },
-                                    colors = NavigationRailItemDefaults.colors(
-                                        selectedIconColor = Tokens.palette.primaryFg, selectedTextColor = Tokens.palette.fg, indicatorColor = Tokens.palette.primary,
-                                        unselectedIconColor = Tokens.palette.mutedFg, unselectedTextColor = Tokens.palette.mutedFg,
-                                    ),
-                                )
-                            }
-                            Spacer(Modifier.weight(1f))
-                        }
+                if (wide) {
+                    Row(Modifier.fillMaxSize()) {
+                        // hideBar gives way while a pinch left the interface hidden (as on iOS): the rail goes with the bottom bar.
+                        if (!hideBar) WideNavRail(
+                            tabs = tabs, current = tab, onTab = { tab = it }, pendingCount = model.pendingCount,
+                            profileId = profile.id, profileName = profile.name, avatarVersion = model.avatarVersion,
+                            serverHost = account.host,
+                            onAccount = { if (stack.none { it is Screen.Profile }) model.open(tab, Screen.Profile) },
+                            expandedByDefault = railExpanded, shortHeight = shortHeight,
+                        )
                         Box(Modifier.weight(1f).fillMaxHeight()) { body() }
                     }
-                    else -> Scaffold(
+                } else {
+                    Scaffold(
                         containerColor = Tokens.palette.bg,
-                        // Top insets belong to each screen: tab roots pad for the status bar, pushed screens draw under it.
-                        // Teasers in landscape fills the whole screen and handles the cutout itself.
-                        contentWindowInsets = if (teasersLandscape) WindowInsets(0.dp, 0.dp, 0.dp, 0.dp) else WindowInsets.systemBars.only(WindowInsetsSides.Horizontal),
+                        contentWindowInsets = WindowInsets.systemBars.only(WindowInsetsSides.Horizontal),
                         bottomBar = navigationBar,
                     ) { padding -> Box(Modifier.fillMaxSize().padding(padding)) { body() } }
                 }
@@ -469,7 +540,7 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
 private fun Modifier.rootInsets(tab: AppTab): Modifier = if (tab == AppTab.Teasers) this else statusBarsPadding()
 
 @Composable
-private fun TabIcon(item: AppTab, pending: Int) {
+internal fun TabIcon(item: AppTab, pending: Int) {
     BadgedBox(badge = { if (item == AppTab.Requests && pending > 0) Badge { Text(pending.toString()) } }) {
         Icon(item.icon, contentDescription = null)
     }

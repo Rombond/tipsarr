@@ -102,14 +102,16 @@ private fun RequestFilter.title(): Int = when (this) {
 /** Requests tab: status chips with counts, then every request with its progress; admins approve or decline in the row. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RequestsScreen(model: RequestsModel, onOpen: (RequestRecord) -> Unit, onOpenDiscover: () -> Unit, modifier: Modifier = Modifier) {
+fun RequestsScreen(model: RequestsModel, onOpen: (RequestRecord) -> Unit, onOpenDiscover: () -> Unit, openRequestId: String? = null, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val toast = LocalToast.current
     val scope = rememberCoroutineScope()
     var refreshing by remember { mutableStateOf(false) }
     var declining by remember { mutableStateOf<RequestRecord?>(null) }
     var deleting by remember { mutableStateOf<RequestRecord?>(null) }
-    LaunchedEffect(model.filter) { model.load(model.filter) }
+    // Load when the filter really changed or nothing is loaded yet: a tab root coming back (a detail page closed, a
+    // tab change) must not reload and lose the list's restored scroll.
+    LaunchedEffect(model.filter) { if (model.loadedFilter == null || model.loadedFilter != model.filter) model.load(model.filter) }
     val live = LocalLive.current
     val followed by LiveFollow.followed.collectAsState()
     OnTick(live?.requestsTick ?: 0) { model.load() }
@@ -174,6 +176,7 @@ fun RequestsScreen(model: RequestsModel, onOpen: (RequestRecord) -> Unit, onOpen
                                 onApprove = { run { val updated = model.approve(record); toast?.show(approvedText(context, updated, record.title)) } },
                                 onDecline = { declining = record },
                                 following = following,
+                                highlighted = record.id == openRequestId,
                             )
                         }
                         HorizontalDivider(Modifier.padding(start = GUTTER), color = Tokens.palette.border)
@@ -277,6 +280,8 @@ fun RequestRow(
     onDecline: () -> Unit,
     /** Followed outside the app: a small indicator next to the badge. */
     following: Boolean = false,
+    /** The request open in the detail column: its row is highlighted. */
+    highlighted: Boolean = false,
 ) {
     val context = LocalContext.current
     val whenText = relativeTime(context, record.createdAt).let { ago ->
@@ -284,7 +289,7 @@ fun RequestRow(
         if (showRequester && !name.isNullOrEmpty()) stringResource(R.string.m_requests_by_ago, name, ago) else stringResource(R.string.m_requests_requested_ago, ago)
     }
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).alpha(if (busy) 0.6f else 1f).padding(horizontal = GUTTER, vertical = Tokens.Spacing.md),
+        Modifier.fillMaxWidth().then(if (highlighted) Modifier.background(Tokens.palette.muted) else Modifier).clickable(onClick = onClick).alpha(if (busy) 0.6f else 1f).padding(horizontal = GUTTER, vertical = Tokens.Spacing.md),
         horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.md), verticalAlignment = Alignment.Top,
     ) {
         Box(Modifier.width(64.dp).height(96.dp).clip(RoundedCornerShape(Tokens.Radius.sm)).background(Tokens.palette.muted), contentAlignment = Alignment.Center) {
