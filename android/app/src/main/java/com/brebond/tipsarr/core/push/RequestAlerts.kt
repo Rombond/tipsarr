@@ -29,9 +29,12 @@ object RequestAlerts {
         val isNewRequest: Boolean get() = tag != null && id == 0 && channel == CHANNEL
     }
 
-    /** The request id of a silent push: the event of the alert to remove, without a notification to show. */
+    /**
+     * The request id of a silent push: the event of the alert to remove, without anything to show. An alert the app builds
+     * itself (#115) has no notification block either, but carries its fallback text in the data.
+     */
     fun withdrawnId(data: Map<String, String>, hasNotification: Boolean): String? =
-        if (!hasNotification && data["event"] == EVENT) data["id"]?.takeIf { it.isNotEmpty() } else null
+        if (!hasNotification && data["title"] == null && data["event"] == EVENT) data["id"]?.takeIf { it.isNotEmpty() } else null
 
     fun matches(shown: Shown, requestId: String, server: String?): Boolean =
         shown.isNewRequest && shown.tag == requestId && (shown.server.isNullOrEmpty() || server.isNullOrEmpty() || shown.server.equals(server, ignoreCase = true))

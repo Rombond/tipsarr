@@ -17,6 +17,7 @@ class RequestAlertsTest {
         assertNull(RequestAlerts.withdrawnId(silent, hasNotification = true))
         assertNull(RequestAlerts.withdrawnId(silent + ("event" to "request.approved"), hasNotification = false))
         assertNull(RequestAlerts.withdrawnId(silent - "id", hasNotification = false))
+        assertNull(RequestAlerts.withdrawnId(silent + ("title" to "New request"), hasNotification = false)) // data-only alert
     }
 
     @Test fun removesOnlyTheNewRequestAlertOfThatRequest() {
