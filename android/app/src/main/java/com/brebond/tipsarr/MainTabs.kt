@@ -148,8 +148,9 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
     val loader = remember(account.id) { createImageLoader(context, source) }
     var tab by rememberSaveable { mutableStateOf(AppTab.Discover) }
     // The rail's expanded/collapsed choice, kept here rather than in the rail, which leaves the composition while
-    // Teasers hides the interface or the window is narrow; null means no choice yet (expanded by default from 1200 dp).
-    var railChoice by rememberSaveable { mutableStateOf<Boolean?>(null) }
+    // Teasers hides the interface or the window is narrow; it starts collapsed on every
+    // window, so the content gets the width.
+    var railExpanded by rememberSaveable { mutableStateOf(false) }
     val tabNow = rememberUpdatedState(tab)
     val toasts = remember { ToastCenter(scope) }
     // Picking a title in a list replaces what the tab has open: in the hybrid the list stays visible beside the pane,
@@ -446,19 +447,19 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
         Box(Modifier.fillMaxSize().background(Tokens.palette.bg)) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val wide = maxWidth >= 600.dp
-                val railExpanded = maxWidth >= 1200.dp
                 val shortHeight = maxHeight < 480.dp
-                // Settings split: the window is wide enough (or an unfolded screen) and Settings is open; its sections on the left, the page on the right.
-                val settingsSplit = Screen.Settings in stack && (maxWidth >= 840.dp || unfolded)
                 val windowWidth = maxWidth
+                val roomForSplit = fitsSplit(windowWidth, unfolded)
+                // Settings split: there is room and Settings is open; its sections on the left, the page on the right.
+                val settingsSplit = Screen.Settings in stack && roomForSplit
+                // Requests splits into list and detail, unless a Profile or Settings page covers it.
+                val requestsSplit = tab == AppTab.Requests && roomForSplit && stack.none { it is Screen.Profile || it is Screen.Settings }
                 // A split on screen below 1200 dp draws the rail collapsed without its menu button; the choice is
-                // left alone and the rail returns to it when the split goes away. The Requests split's term needs no
-                // measurement here: below 1200 dp its width is the window minus the collapsed rail, and from 1200 dp
-                // up [railSqueezed] ignores it anyway (hence the window passed as the content width).
+                // left alone and the rail returns to it when the split goes away.
                 val squeezed = railSqueezed(
                     windowWidth,
                     settingsSplit = settingsSplit,
-                    requestsSplit = tab == AppTab.Requests && stack.none { it is Screen.Profile || it is Screen.Settings } && splitWidthFor(windowWidth, windowWidth) >= 700.dp,
+                    requestsSplit = requestsSplit,
                     hybridOpen = paneTab && showsHybridPane(stack),
                 )
                 val settingsDetail: @Composable () -> Unit = {
@@ -474,12 +475,7 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
                     }
                 }
                 val body: @Composable () -> Unit = {
-                    BoxWithConstraints(Modifier.fillMaxSize()) {
-                        val contentWidth = maxWidth
-                        // Requests splits into list and detail on a wide area, unless a Profile or Settings page covers
-                        // it; below 1200 dp of window that area is the window minus the collapsed rail, so the rail and
-                        // the split cannot flip each other.
-                        val requestsSplit = tab == AppTab.Requests && splitWidthFor(windowWidth, contentWidth) >= 700.dp && stack.none { it is Screen.Profile || it is Screen.Settings }
+                    Box(Modifier.fillMaxSize()) {
                         // The hybrid pane: Discover and Library on an unfolded screen. The stack decides: an empty
                         // stack keeps the list at the full width inside the same split, so opening the first title does
                         // not rebuild the list, and showsHybridPane keeps it while a title, person or genre is pushed.
@@ -553,7 +549,7 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
                             profileId = profile.id, profileName = profile.name, avatarVersion = model.avatarVersion,
                             serverHost = account.host,
                             onAccount = { if (stack.none { it is Screen.Profile }) model.open(tab, Screen.Profile) },
-                            expandedByDefault = railExpanded, userChoice = railChoice, onUserChoice = { railChoice = it },
+                            userChoice = railExpanded, onUserChoice = { railExpanded = it },
                             shortHeight = shortHeight,
                             squeezed = squeezed,
                         )

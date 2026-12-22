@@ -56,9 +56,6 @@ private val RailExpandedWidth = 240.dp
 // icon in a 16 dp indicator. The header and footer line up with it.
 private val RailIconStart = 36.dp
 
-// The collapsed rail's width: Material 3's collapsed wide navigation rail is 96 dp.
-internal val CollapsedRailWidth = 96.dp
-
 // The window width above which an expanded rail can sit beside a split without squeezing the page.
 internal val RailSqueezeWidth = 1200.dp
 
@@ -70,15 +67,15 @@ internal val RailSqueezeWidth = 1200.dp
 internal fun railSqueezed(windowWidth: Dp, settingsSplit: Boolean, requestsSplit: Boolean, hybridOpen: Boolean): Boolean =
     windowWidth < RailSqueezeWidth && (settingsSplit || requestsSplit || hybridOpen)
 
-/** The width the Requests split is decided on: below 1200 dp the window minus the collapsed rail, so the rail
- * and the split cannot flip each other (while a split is on screen the rail is collapsed there); from 1200 dp
- * up the measured content width, as before. */
-internal fun splitWidthFor(windowWidth: Dp, contentWidth: Dp): Dp = if (windowWidth < RailSqueezeWidth) windowWidth - CollapsedRailWidth else contentWidth
+/** Whether Requests and Settings put their list beside the page: from 840 dp of window width (Material's expanded
+ * class), or on an unfolded screen held sideways. A tablet held upright keeps one column. Decided on the window,
+ * not on what the rail leaves, so the rail and the split cannot flip each other. */
+internal fun fitsSplit(windowWidth: Dp, unfolded: Boolean): Boolean = windowWidth >= 840.dp || unfolded
 
 /**
  * The leading navigation bar for wide windows (>= 600 dp), the Material 3 wide navigation rail.
  *
- * Collapsed it shows only icons; expanded (the default at >= 1200 dp, toggled from the header menu
+ * Collapsed it shows only icons; expanded (never by default, toggled from the header menu
  * button — the choice is saved in [MainTabs], so it survives the rail leaving the composition) it also shows
  * labels, the app name and the account row. Below 480 dp tall it is forced collapsed and drops the header and
  * footer so the items still fit (scrolling if they do not). [squeezed] — a split on screen below
@@ -100,8 +97,7 @@ internal fun WideNavRail(
     avatarVersion: Int,
     serverHost: String,
     onAccount: () -> Unit,
-    expandedByDefault: Boolean,
-    userChoice: Boolean?,
+    userChoice: Boolean,
     onUserChoice: (Boolean) -> Unit,
     shortHeight: Boolean,
     squeezed: Boolean = false,
@@ -110,23 +106,22 @@ internal fun WideNavRail(
     val state =
         rememberWideNavigationRailState(
             initialValue =
-                if (!shortHeight && !squeezed && (userChoice ?: expandedByDefault)) {
+                if (!shortHeight && !squeezed && userChoice) {
                     WideNavigationRailValue.Expanded
                 } else {
                     WideNavigationRailValue.Collapsed
                 },
         )
     // The user's expanded/collapsed choice lives in MainTabs (saved), so it survives the rail leaving the
-    // composition (Teasers hides the interface, a narrow window drops the rail); null means no choice yet and
-    // the default rules. A window too short for the expanded rail forces it collapsed without forgetting the
-    // choice: when there is room again, the choice comes back. A split squeezing the rail below
+    // composition (Teasers hides the interface, a narrow window drops the rail). A window too short for the expanded rail
+    // forces it collapsed without forgetting the choice: when there is room again, the choice comes back. A split squeezing the rail below
     // [RailSqueezeWidth] ([squeezed]) does the same. The toggle records the new choice; the effect
     // animates the rail to it, snapping only when the height or the squeeze forces it.
-    LaunchedEffect(shortHeight, squeezed, userChoice, expandedByDefault) {
+    LaunchedEffect(shortHeight, squeezed, userChoice) {
         if (shortHeight || squeezed) {
             state.snapTo(WideNavigationRailValue.Collapsed)
         } else {
-            val wanted = if (userChoice ?: expandedByDefault) WideNavigationRailValue.Expanded else WideNavigationRailValue.Collapsed
+            val wanted = if (userChoice) WideNavigationRailValue.Expanded else WideNavigationRailValue.Collapsed
             if (state.targetValue != wanted) {
                 if (wanted == WideNavigationRailValue.Expanded) state.expand() else state.collapse()
             }

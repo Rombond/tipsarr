@@ -1,14 +1,13 @@
 package com.brebond.tipsarr
 
 import androidx.compose.ui.unit.dp
-import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /** The rail/split squeeze rules: below 1200 dp of window width, a split on screen draws the rail collapsed
- * without its menu button (the choice itself is untouched — the rule takes no choice), and the Requests split
- * reads the window minus the collapsed rail instead of the content an expanded rail would leave. */
+ * without its menu button (the choice itself is untouched — the rule takes no choice), and Requests
+ * and Settings split on the window's width alone. */
 class RailSqueezeTest {
     @Test
     fun `each split squeezes the rail below 1200 dp`() {
@@ -45,18 +44,11 @@ class RailSqueezeTest {
     }
 
     @Test
-    fun `below 1200 dp the Requests split reads the window minus the collapsed rail`() {
-        // The expanded rail would leave 601 dp of content at 841 dp; the split reads 841 - 96 = 745 instead.
-        assertEquals(745.dp, splitWidthFor(841.dp, 601.dp))
-        assertEquals(1103.dp, splitWidthFor(1199.dp, 863.dp))
-        // 796 dp is the narrowest window that still splits: 796 - 96 = 700.
-        assertEquals(700.dp, splitWidthFor(796.dp, 556.dp))
-        assertEquals(699.dp, splitWidthFor(795.dp, 555.dp))
-    }
-
-    @Test
-    fun `from 1200 dp the Requests split reads the measured content width`() {
-        assertEquals(900.dp, splitWidthFor(1200.dp, 900.dp))
-        assertEquals(1040.dp, splitWidthFor(1280.dp, 1040.dp))
+    fun `Requests and Settings split from 840 dp or on an unfolded screen`() {
+        assertFalse(fitsSplit(800.dp, unfolded = false)) // a tablet held upright
+        assertFalse(fitsSplit(839.dp, unfolded = false))
+        assertTrue(fitsSplit(840.dp, unfolded = false))
+        assertTrue(fitsSplit(1280.dp, unfolded = false))
+        assertTrue(fitsSplit(790.dp, unfolded = true))
     }
 }
