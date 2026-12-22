@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -279,6 +281,7 @@ private fun RowSkeleton() {
 }
 
 /** One request: poster, title, state, who and when; a bar while downloading; approve / decline for people who manage requests. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RequestRow(
     record: RequestRecord,
@@ -326,9 +329,15 @@ fun RequestRow(
                 Text(downloadText(context, percent, record.etaSeconds), fontSize = Tokens.FontSize.caption, color = Tokens.palette.mutedFg)
             }
             if (canDecide && record.state == RequestState.Requested) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm), modifier = Modifier.padding(top = Tokens.Spacing.xs)) {
-                    TipsarrButton(stringResource(R.string.req_approve), onApprove, compact = true, enabled = !busy) { Icon(Icons.Outlined.Check, null, Modifier.size(16.dp)); Spacer(Modifier.width(Tokens.Spacing.xs)) }
-                    TipsarrButton(stringResource(R.string.req_decline), onDecline, compact = true, kind = ButtonKind.Secondary, enabled = !busy) { Icon(Icons.Outlined.Close, null, Modifier.size(16.dp)); Spacer(Modifier.width(Tokens.Spacing.xs)) }
+                // A FlowRow: a label that does not fit beside the first one (French, large fonts) drops to its own
+                // row instead of breaking inside the word; the labels themselves stay on one line.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm),
+                    modifier = Modifier.padding(top = Tokens.Spacing.xs),
+                ) {
+                    TipsarrButton(stringResource(R.string.req_approve), onApprove, compact = true, singleLine = true, enabled = !busy) { Icon(Icons.Outlined.Check, null, Modifier.size(16.dp)); Spacer(Modifier.width(Tokens.Spacing.xs)) }
+                    TipsarrButton(stringResource(R.string.req_decline), onDecline, compact = true, kind = ButtonKind.Secondary, singleLine = true, enabled = !busy) { Icon(Icons.Outlined.Close, null, Modifier.size(16.dp)); Spacer(Modifier.width(Tokens.Spacing.xs)) }
                 }
             }
         }

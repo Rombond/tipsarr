@@ -50,7 +50,6 @@ enum class LibraryKind(val wire: String) { All("all"), Movie("movie"), Tv("tv") 
 /** Everything the filters sheet and the chips can change. */
 data class LibraryFilters(
     val kind: LibraryKind = LibraryKind.All,
-    val query: String = "",
     val genres: Set<String> = emptySet(),
     /** True: a title needs at least one of the genres (default: all of them). */
     val anyGenre: Boolean = false,
@@ -62,7 +61,7 @@ data class LibraryFilters(
     val sort: LibrarySort = LibrarySort.Added,
     val descending: Boolean = true,
 ) {
-    /** Filters from the sheet only (not the chips or the search text). */
+    /** Filters from the sheet only (not the chips). */
     val sheetIsDefault: Boolean
         get() = genres.isEmpty() && !anyGenre && yearFrom == null && yearTo == null && minRating == null && maxRuntime == null && sort == LibrarySort.Added && descending
 }

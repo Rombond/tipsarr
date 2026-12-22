@@ -85,7 +85,7 @@ import kotlinx.coroutines.launch
 
 private val GUTTER = Tokens.Spacing.lg
 
-/** Library tab: what is in Jellyfin, with kind chips, search, filters and a grid or list layout. */
+/** Library tab: what is in Jellyfin, with kind chips, filters and a grid or list layout. (No search field: the Search tab covers it, as on iOS.) */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(model: LibraryModel, onOpen: (MediaRoute) -> Unit, modifier: Modifier = Modifier) {
