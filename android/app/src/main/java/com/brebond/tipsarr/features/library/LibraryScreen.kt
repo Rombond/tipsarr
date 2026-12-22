@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -21,19 +20,15 @@ import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FilterAlt
 import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.FilterAlt
 import androidx.compose.material.icons.outlined.GridView
 import androidx.compose.material.icons.outlined.Movie
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.VideoLibrary
 import androidx.compose.material.icons.outlined.ViewList
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -42,8 +37,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
@@ -59,12 +52,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.brebond.tipsarr.R
@@ -75,6 +66,9 @@ import com.brebond.tipsarr.core.api.MediaType
 import com.brebond.tipsarr.core.api.WatchedFilter
 import com.brebond.tipsarr.core.images.RemoteImage
 import com.brebond.tipsarr.core.images.TmdbSize
+import com.brebond.tipsarr.core.navigation.LocalDetailPane
+import com.brebond.tipsarr.core.navigation.PaneScrollEffect
+import com.brebond.tipsarr.core.navigation.PaneScrollMemory
 import com.brebond.tipsarr.core.support.plural
 import com.brebond.tipsarr.design.Tokens
 import com.brebond.tipsarr.design.palette
@@ -87,12 +81,11 @@ import com.brebond.tipsarr.ui.PosterCard
 import com.brebond.tipsarr.ui.PosterSkeleton
 import com.brebond.tipsarr.ui.ScoreLabel
 import com.brebond.tipsarr.ui.StateView
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private val GUTTER = Tokens.Spacing.lg
 
-/** Library tab: what is in Jellyfin, with kind chips, search, filters and a grid or list layout. */
+/** Library tab: what is in Jellyfin, with kind chips, filters and a grid or list layout. (No search field: the Search tab covers it, as on iOS.) */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(model: LibraryModel, onOpen: (MediaRoute) -> Unit, modifier: Modifier = Modifier) {
@@ -103,11 +96,9 @@ fun LibraryScreen(model: LibraryModel, onOpen: (MediaRoute) -> Unit, modifier: M
     var refreshing by remember { mutableStateOf(false) }
     val filters = model.filters
 
-    // Typing in the search field changes `filters`: wait a moment so only the last text is sent.
-    LaunchedEffect(filters) {
-        if (filters.query.isNotEmpty()) delay(350)
-        model.reload()
-    }
+    // Filter changes (kind, watched) reload the grid — but only when the filters really changed or nothing is loaded
+    // yet: a tab root coming back (a detail page closed, a tab change) must not reload and lose the restored scroll.
+    LaunchedEffect(filters) { if (model.loadedFilters == null || model.loadedFilters != filters) model.reload() }
     LaunchedEffect(Unit) { model.loadFacets() }
 
     PullToRefreshBox(
@@ -115,7 +106,14 @@ fun LibraryScreen(model: LibraryModel, onOpen: (MediaRoute) -> Unit, modifier: M
         onRefresh = { scope.launch { refreshing = true; model.reload(); refreshing = false } },
         modifier = modifier.fillMaxSize(),
     ) {
+        val gridState = rememberLazyGridState()
+        val memory = remember { PaneScrollMemory() }
+        val pane = LocalDetailPane.current
+        // The grid reveals the poster picked in it once the pane has narrowed the list beside it. The header item
+        // comes before the posters, so an item's index in the list is its index in the grid plus one.
+        PaneScrollEffect(gridState, { route -> model.items.indexOfFirst { MediaRoute(it.type, it.tmdbId, it.title) == route }.takeIf { it >= 0 }?.plus(1) }, memory)
         LazyVerticalGrid(
+            state = gridState,
             columns = if (listLayout) GridCells.Fixed(1) else GridCells.Adaptive(96.dp),
             modifier = Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = GUTTER, end = GUTTER, bottom = Tokens.Spacing.lg),
@@ -141,7 +139,7 @@ fun LibraryScreen(model: LibraryModel, onOpen: (MediaRoute) -> Unit, modifier: M
                     else -> {
                         itemsIndexed(model.items, key = { _, item -> item.id }) { index, item ->
                             LaunchedEffect(index, model.items.size) { model.loadMore(index) }
-                            val open = { onOpen(MediaRoute(item.type, item.tmdbId, item.title)) }
+                            val open = { pane?.tapIn(memory); onOpen(MediaRoute(item.type, item.tmdbId, item.title)) }
                             if (listLayout) {
                                 Column { LibraryRow(item, open); HorizontalDivider(color = Tokens.palette.border) }
                             } else {
@@ -167,45 +165,29 @@ fun LibraryScreen(model: LibraryModel, onOpen: (MediaRoute) -> Unit, modifier: M
 @Composable
 private fun Header(model: LibraryModel, listLayout: Boolean, onToggleLayout: () -> Unit, onFilters: () -> Unit) {
     val filters = model.filters
-    val focus = LocalFocusManager.current
+    // While a title is open in the hybrid pane the list column is narrower: the layout and filter buttons step aside.
+    val titleOpen = LocalDetailPane.current?.content != null
     Column(verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.md), modifier = Modifier.padding(top = Tokens.Spacing.sm)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 stringResource(R.string.m_tab_library), fontSize = Tokens.FontSize.largeTitle, fontWeight = FontWeight.Bold,
                 color = Tokens.palette.fg, modifier = Modifier.weight(1f).semantics { heading() },
             )
-            IconButton(onToggleLayout) {
-                Icon(
-                    if (listLayout) Icons.Outlined.GridView else Icons.Outlined.ViewList,
-                    stringResource(if (listLayout) R.string.m_library_grid else R.string.m_library_list), tint = Tokens.palette.fg,
-                )
-            }
-            IconButton(onFilters) {
-                Icon(
-                    if (filters.sheetIsDefault) Icons.Outlined.FilterAlt else Icons.Filled.FilterAlt,
-                    stringResource(R.string.library_filters), tint = Tokens.palette.fg,
-                )
+            if (!titleOpen) {
+                IconButton(onToggleLayout) {
+                    Icon(
+                        if (listLayout) Icons.Outlined.GridView else Icons.Outlined.ViewList,
+                        stringResource(if (listLayout) R.string.m_library_grid else R.string.m_library_list), tint = Tokens.palette.fg,
+                    )
+                }
+                IconButton(onFilters) {
+                    Icon(
+                        if (filters.sheetIsDefault) Icons.Outlined.FilterAlt else Icons.Filled.FilterAlt,
+                        stringResource(R.string.library_filters), tint = Tokens.palette.fg,
+                    )
+                }
             }
         }
-        OutlinedTextField(
-            value = filters.query,
-            onValueChange = { model.filters = filters.copy(query = it) },
-            modifier = Modifier.fillMaxWidth().defaultMinSize(minHeight = Tokens.Size.touchTarget),
-            placeholder = { Text(stringResource(R.string.library_search), color = Tokens.palette.mutedFg) },
-            leadingIcon = { Icon(Icons.Outlined.Search, null, tint = Tokens.palette.mutedFg) },
-            trailingIcon = {
-                if (filters.query.isNotEmpty()) IconButton({ model.filters = filters.copy(query = "") }) { Icon(Icons.Outlined.Close, stringResource(R.string.common_dismiss), tint = Tokens.palette.mutedFg) }
-            },
-            singleLine = true,
-            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-            keyboardActions = KeyboardActions(onSearch = { focus.clearFocus() }),
-            shape = CircleShape,
-            colors = OutlinedTextFieldDefaults.colors(
-                focusedContainerColor = Tokens.palette.muted, unfocusedContainerColor = Tokens.palette.muted,
-                focusedBorderColor = Tokens.palette.ring, unfocusedBorderColor = Tokens.palette.muted,
-                focusedTextColor = Tokens.palette.fg, unfocusedTextColor = Tokens.palette.fg, cursorColor = Tokens.palette.fg,
-            ),
-        )
         LazyRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm)) {
             item {
                 Chip(stringResource(R.string.library_all), selected = filters.kind == LibraryKind.All && filters.watched != WatchedFilter.No, onClick = {

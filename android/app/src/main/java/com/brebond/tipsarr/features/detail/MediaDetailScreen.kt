@@ -35,8 +35,11 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Cancel
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.CloseFullscreen
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.OpenInFull
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.PlayCircle
 import androidx.compose.material.icons.outlined.Refresh
@@ -111,6 +114,7 @@ import com.brebond.tipsarr.design.Tokens
 import com.brebond.tipsarr.design.palette
 import com.brebond.tipsarr.ui.Banner
 import com.brebond.tipsarr.ui.BannerKind
+import com.brebond.tipsarr.core.navigation.LocalDetailPane
 import com.brebond.tipsarr.ui.ButtonKind
 import com.brebond.tipsarr.ui.MediaPoster
 import com.brebond.tipsarr.ui.OfflineState
@@ -128,10 +132,11 @@ private val GUTTER = Tokens.Spacing.lg
 
 private enum class DetailSheet { Request, Report }
 
-/** Detail of a movie or show: header, ratings, request button, overview, seasons, facts, cast, recommendations. */
+/** Detail of a movie or show: header, ratings, request button, overview, seasons, facts, cast, recommendations.
+ * [canGoBack] shows the back button in the pane when a screen is under the title (on the phone it always shows). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MediaDetailScreen(model: MediaDetailModel, serverUrl: String, onBack: () -> Unit, onOpen: (MediaRoute) -> Unit, onOpenPerson: (com.brebond.tipsarr.features.person.PersonRoute) -> Unit, onOpenCollection: (com.brebond.tipsarr.features.collection.CollectionRoute) -> Unit, modifier: Modifier = Modifier) {
+fun MediaDetailScreen(model: MediaDetailModel, serverUrl: String, onBack: () -> Unit, canGoBack: Boolean, onOpen: (MediaRoute) -> Unit, onOpenPerson: (com.brebond.tipsarr.features.person.PersonRoute) -> Unit, onOpenCollection: (com.brebond.tipsarr.features.collection.CollectionRoute) -> Unit, onPaneClose: () -> Unit = {}, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val toast = LocalToast.current
     val scope = rememberCoroutineScope()
@@ -140,6 +145,7 @@ fun MediaDetailScreen(model: MediaDetailModel, serverUrl: String, onBack: () -> 
     var refreshing by remember { mutableStateOf(false) }
     LaunchedEffect(model) { model.load() }
     val live = LocalLive.current
+    val pane = LocalDetailPane.current
     OnTick(live?.requestsTick ?: 0) { model.load() }
 
     fun fail(error: Throwable) = toast?.show(ApiError.from(error).message(context), ToastKind.Error)
@@ -229,10 +235,20 @@ fun MediaDetailScreen(model: MediaDetailModel, serverUrl: String, onBack: () -> 
                 }
             }
         }
-        // Back and share float over the backdrop.
+        // Back floats over the backdrop on the left (in the pane, only when a screen is under the title); share, and
+        // in the pane expand/collapse and close, float on the right.
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = Tokens.Spacing.sm, vertical = Tokens.Spacing.xs), horizontalArrangement = Arrangement.SpaceBetween) {
-            RoundIcon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.common_back), onBack)
-            if (model.phase is MediaDetailModel.Phase.Loaded) RoundIcon(Icons.Outlined.Share, stringResource(R.string.m_detail_share), ::share)
+            if (pane == null || canGoBack) RoundIcon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.common_back), onBack) else Spacer(Modifier.size(Tokens.Size.touchTarget))
+            Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.xs)) {
+                if (model.phase is MediaDetailModel.Phase.Loaded) RoundIcon(Icons.Outlined.Share, stringResource(R.string.m_detail_share), ::share)
+                if (pane != null) {
+                    RoundIcon(
+                        if (pane.expanded) Icons.Outlined.CloseFullscreen else Icons.Outlined.OpenInFull,
+                        stringResource(if (pane.expanded) R.string.m_detail_collapse else R.string.m_detail_expand),
+                    ) { pane.expanded = !pane.expanded }
+                    RoundIcon(Icons.Outlined.Close, stringResource(R.string.m_detail_close)) { onPaneClose() }
+                }
+            }
         }
     }
 
@@ -282,7 +298,9 @@ private fun DetailHeader(detail: MediaDetail, badge: RequestState?) {
             Spacer(Modifier.height(116.dp))
         }
         Row(
-            Modifier.align(Alignment.BottomStart).padding(horizontal = GUTTER),
+            // The body column below: max 720 dp centred with the same gutter, so poster, title and text share a
+            // left edge; the backdrop above stays full width. Below 720 dp the row is the window, as before.
+            Modifier.widthIn(max = 720.dp).fillMaxWidth().align(Alignment.BottomCenter).padding(horizontal = GUTTER),
             horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.lg),
             verticalAlignment = Alignment.Bottom,
         ) {
@@ -302,18 +320,22 @@ private fun DetailHeader(detail: MediaDetail, badge: RequestState?) {
 
 @Composable
 private fun DetailSkeleton(title: String) {
-    Skeleton(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = GUTTER)) {
-        Column(Modifier.padding(top = 200.dp), verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.xl)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.lg), verticalAlignment = Alignment.Bottom) {
-                Box(Modifier.width(120.dp).height(120.dp * Tokens.Size.posterRatio).clip(RoundedCornerShape(Tokens.Radius.md)).background(Tokens.palette.border))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm)) {
-                    Text(title, fontSize = Tokens.FontSize.title2, fontWeight = FontWeight.Bold, color = Tokens.palette.fg)
-                    SkeletonBlock(Modifier.width(90.dp), height = 12.dp)
+    Skeleton(Modifier.fillMaxSize().statusBarsPadding()) {
+        // The centred column of the loaded page, so the skeleton's poster, title and blocks share its left
+        // edge; below 720 dp the column is the window, as before.
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = GUTTER).padding(top = 200.dp), verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.xl)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.lg), verticalAlignment = Alignment.Bottom) {
+                    Box(Modifier.width(120.dp).height(120.dp * Tokens.Size.posterRatio).clip(RoundedCornerShape(Tokens.Radius.md)).background(Tokens.palette.border))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm)) {
+                        Text(title, fontSize = Tokens.FontSize.title2, fontWeight = FontWeight.Bold, color = Tokens.palette.fg)
+                        SkeletonBlock(Modifier.width(90.dp), height = 12.dp)
+                    }
                 }
+                SkeletonBlock(height = 48.dp, cornerRadius = Tokens.Radius.md)
+                SkeletonBlock(height = 50.dp, cornerRadius = Tokens.Radius.md)
+                repeat(4) { SkeletonBlock(height = 14.dp) }
             }
-            SkeletonBlock(height = 48.dp, cornerRadius = Tokens.Radius.md)
-            SkeletonBlock(height = 50.dp, cornerRadius = Tokens.Radius.md)
-            repeat(4) { SkeletonBlock(height = 14.dp) }
         }
     }
 }
@@ -449,7 +471,7 @@ private fun MainButton(action: DetailAction, model: MediaDetailModel, onRequest:
         is DetailAction.Available -> if (action.watchUrl != null) {
             TipsarrButton(stringResource(R.string.m_detail_open_jellyfin), {
                 context.startActivity(Intent(Intent.ACTION_VIEW, action.watchUrl.toUri()))
-            }, fullWidth = true) { Icon(Icons.Outlined.PlayArrow, null, Modifier.size(20.dp)); Spacer(Modifier.width(Tokens.Spacing.sm)) }
+            }, kind = ButtonKind.Success, fullWidth = true) { Icon(Icons.Outlined.PlayArrow, null, Modifier.size(20.dp)); Spacer(Modifier.width(Tokens.Spacing.sm)) }
         } else StatusLine(RequestState.Available)
         DetailAction.RequestAgain -> TipsarrButton(
             stringResource(R.string.m_detail_request_again), onRequest, kind = ButtonKind.Secondary, fullWidth = true, enabled = !model.busy,

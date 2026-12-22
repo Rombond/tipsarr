@@ -8,7 +8,6 @@ private fun enc(text: String) = URLEncoder.encode(text, "UTF-8")
 suspend fun TipsarrApi.library(filters: LibraryFilters, page: Int, pageSize: Int = 48): LibraryPage {
     val params = buildList {
         add("type=${filters.kind.wire}")
-        if (filters.query.isNotEmpty()) add("q=${enc(filters.query)}")
         filters.genres.sorted().forEach { add("genre=${enc(it)}") }
         if (filters.anyGenre && filters.genres.size > 1) add("genreMode=any")
         filters.yearFrom?.let { add("yearFrom=$it") }

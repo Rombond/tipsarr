@@ -5,6 +5,8 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -52,6 +54,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -68,6 +71,7 @@ import com.brebond.tipsarr.core.images.RemoteImage
 import com.brebond.tipsarr.core.images.TmdbSize
 import com.brebond.tipsarr.core.live.LocalLive
 import com.brebond.tipsarr.core.live.OnTick
+import com.brebond.tipsarr.core.support.ColumnTier
 import com.brebond.tipsarr.core.support.LocalToast
 import com.brebond.tipsarr.core.support.ToastKind
 import com.brebond.tipsarr.core.support.relativeTime
@@ -102,14 +106,21 @@ private fun RequestFilter.title(): Int = when (this) {
 /** Requests tab: status chips with counts, then every request with its progress; admins approve or decline in the row. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RequestsScreen(model: RequestsModel, onOpen: (RequestRecord) -> Unit, onOpenDiscover: () -> Unit, modifier: Modifier = Modifier) {
+fun RequestsScreen(model: RequestsModel, onOpen: (RequestRecord) -> Unit, onOpenDiscover: () -> Unit, openRequestId: String? = null, inSplit: Boolean = false, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val toast = LocalToast.current
     val scope = rememberCoroutineScope()
+    // In the split the list column paints its tier colour: the rows take it (the swipe row needs an opaque
+    // background to hide the swipe actions) and the open row stands out with the tier above. Outside the split
+    // the rows stay on the app background with the muted highlight, as before.
+    val rowColor = if (inSplit) ColumnTier.Secondary.color() else Tokens.palette.bg
+    val openRowColor = if (inSplit) ColumnTier.Tertiary.color() else Tokens.palette.muted
     var refreshing by remember { mutableStateOf(false) }
     var declining by remember { mutableStateOf<RequestRecord?>(null) }
     var deleting by remember { mutableStateOf<RequestRecord?>(null) }
-    LaunchedEffect(model.filter) { model.load(model.filter) }
+    // Load when the filter really changed or nothing is loaded yet: a tab root coming back (a detail page closed, a
+    // tab change) must not reload and lose the list's restored scroll.
+    LaunchedEffect(model.filter) { if (model.loadedFilter == null || model.loadedFilter != model.filter) model.load(model.filter) }
     val live = LocalLive.current
     val followed by LiveFollow.followed.collectAsState()
     OnTick(live?.requestsTick ?: 0) { model.load() }
@@ -167,6 +178,7 @@ fun RequestsScreen(model: RequestsModel, onOpen: (RequestRecord) -> Unit, onOpen
                             record, model.canDelete(record), onDelete = { deleting = record },
                             canFollow = LiveFollow.offered && record.canFollow, following = following,
                             onFollow = { scope.launch { toggleFollow(context, toast, record, following) } },
+                            background = rowColor,
                         ) {
                             RequestRow(
                                 record.withLive(live), showRequester = model.canViewAll, canDecide = model.canManage, busy = record.id in model.busy,
@@ -174,6 +186,8 @@ fun RequestsScreen(model: RequestsModel, onOpen: (RequestRecord) -> Unit, onOpen
                                 onApprove = { run { val updated = model.approve(record); toast?.show(approvedText(context, updated, record.title)) } },
                                 onDecline = { declining = record },
                                 following = following,
+                                highlighted = record.id == openRequestId,
+                                highlightColor = openRowColor,
                             )
                         }
                         HorizontalDivider(Modifier.padding(start = GUTTER), color = Tokens.palette.border)
@@ -218,6 +232,8 @@ private fun SwipeRow(
     canFollow: Boolean = false,
     following: Boolean = false,
     onFollow: () -> Unit = {},
+    /** Opaque behind the row: the swipe actions must not show through at rest. */
+    background: Color = Tokens.palette.bg,
     content: @Composable () -> Unit,
 ) {
     if (!canDelete && !canFollow) { content(); return }
@@ -247,7 +263,7 @@ private fun SwipeRow(
                 }
             }
         },
-    ) { Box(Modifier.background(Tokens.palette.bg)) { content() } }
+    ) { Box(Modifier.background(background)) { content() } }
 }
 
 @Composable
@@ -265,6 +281,7 @@ private fun RowSkeleton() {
 }
 
 /** One request: poster, title, state, who and when; a bar while downloading; approve / decline for people who manage requests. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun RequestRow(
     record: RequestRecord,
@@ -277,6 +294,10 @@ fun RequestRow(
     onDecline: () -> Unit,
     /** Followed outside the app: a small indicator next to the badge. */
     following: Boolean = false,
+    /** The request open in the detail column: its row is highlighted. */
+    highlighted: Boolean = false,
+    /** What the highlighted row stands out with; the column tier in the split. */
+    highlightColor: Color = Tokens.palette.muted,
 ) {
     val context = LocalContext.current
     val whenText = relativeTime(context, record.createdAt).let { ago ->
@@ -284,7 +305,7 @@ fun RequestRow(
         if (showRequester && !name.isNullOrEmpty()) stringResource(R.string.m_requests_by_ago, name, ago) else stringResource(R.string.m_requests_requested_ago, ago)
     }
     Row(
-        Modifier.fillMaxWidth().clickable(onClick = onClick).alpha(if (busy) 0.6f else 1f).padding(horizontal = GUTTER, vertical = Tokens.Spacing.md),
+        Modifier.fillMaxWidth().then(if (highlighted) Modifier.background(highlightColor) else Modifier).clickable(onClick = onClick).alpha(if (busy) 0.6f else 1f).padding(horizontal = GUTTER, vertical = Tokens.Spacing.md),
         horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.md), verticalAlignment = Alignment.Top,
     ) {
         Box(Modifier.width(64.dp).height(96.dp).clip(RoundedCornerShape(Tokens.Radius.sm)).background(Tokens.palette.muted), contentAlignment = Alignment.Center) {
@@ -308,9 +329,15 @@ fun RequestRow(
                 Text(downloadText(context, percent, record.etaSeconds), fontSize = Tokens.FontSize.caption, color = Tokens.palette.mutedFg)
             }
             if (canDecide && record.state == RequestState.Requested) {
-                Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm), modifier = Modifier.padding(top = Tokens.Spacing.xs)) {
-                    TipsarrButton(stringResource(R.string.req_approve), onApprove, compact = true, enabled = !busy) { Icon(Icons.Outlined.Check, null, Modifier.size(16.dp)); Spacer(Modifier.width(Tokens.Spacing.xs)) }
-                    TipsarrButton(stringResource(R.string.req_decline), onDecline, compact = true, kind = ButtonKind.Secondary, enabled = !busy) { Icon(Icons.Outlined.Close, null, Modifier.size(16.dp)); Spacer(Modifier.width(Tokens.Spacing.xs)) }
+                // A FlowRow: a label that does not fit beside the first one (French, large fonts) drops to its own
+                // row instead of breaking inside the word; the labels themselves stay on one line.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm),
+                    verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm),
+                    modifier = Modifier.padding(top = Tokens.Spacing.xs),
+                ) {
+                    TipsarrButton(stringResource(R.string.req_approve), onApprove, compact = true, singleLine = true, enabled = !busy) { Icon(Icons.Outlined.Check, null, Modifier.size(16.dp)); Spacer(Modifier.width(Tokens.Spacing.xs)) }
+                    TipsarrButton(stringResource(R.string.req_decline), onDecline, compact = true, kind = ButtonKind.Secondary, singleLine = true, enabled = !busy) { Icon(Icons.Outlined.Close, null, Modifier.size(16.dp)); Spacer(Modifier.width(Tokens.Spacing.xs)) }
                 }
             }
         }

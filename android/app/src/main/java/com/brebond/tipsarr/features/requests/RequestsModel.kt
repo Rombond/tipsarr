@@ -44,6 +44,10 @@ class RequestsModel(private val api: TipsarrApi, private val me: () -> Profile) 
         private set
     var loadingMore by mutableStateOf(false)
         private set
+
+    /** The filter the loaded [items] answer to; null until the first successful load. */
+    var loadedFilter: RequestFilter? = null
+        private set
     private var total = 0
 
     suspend fun load(forFilter: RequestFilter = filter) {
@@ -55,6 +59,7 @@ class RequestsModel(private val api: TipsarrApi, private val me: () -> Profile) 
                 if (filter != forFilter) return@coroutineScope
                 items = page.items
                 total = page.total
+                loadedFilter = forFilter
                 phase = Phase.Loaded
             } catch (e: ApiError) {
                 if (filter == forFilter && items.isEmpty()) phase = Phase.Failed(e)

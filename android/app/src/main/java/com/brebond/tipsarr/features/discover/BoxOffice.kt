@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ArrowDropDown
@@ -49,8 +50,12 @@ import com.brebond.tipsarr.core.images.RemoteImage
 import com.brebond.tipsarr.core.images.TmdbSize
 import com.brebond.tipsarr.core.api.BoxOfficeChart
 import com.brebond.tipsarr.core.api.BoxOfficeEntry
+import com.brebond.tipsarr.core.navigation.LocalDetailPane
+import com.brebond.tipsarr.core.navigation.PaneScrollEffect
+import com.brebond.tipsarr.core.navigation.PaneScrollMemory
 import com.brebond.tipsarr.design.Tokens
 import com.brebond.tipsarr.design.palette
+import com.brebond.tipsarr.features.detail.MediaRoute
 import com.brebond.tipsarr.ui.MediaPoster
 import com.brebond.tipsarr.ui.StatusBadge
 import com.brebond.tipsarr.ui.TopBarScaffold
@@ -76,10 +81,16 @@ class BoxOfficeModel(private val api: TipsarrApi) {
     }
 }
 
-/** Ranked row on Discover: the chart's matched titles with the weekend gross, and a link to the full chart. */
+/** Ranked row on Discover: the chart's matched titles with the weekend gross, and a link to the full chart. When it
+ * sits inside a page (the "For you" list), [pageItem] is the page item it is at and [outer] the page's scroll memory:
+ * the row reveals the picked poster and asks the page to show the whole row. */
 @Composable
-fun BoxOfficeRail(model: BoxOfficeModel, onOpenItem: (MediaItem) -> Unit, onOpenChart: (BoxOfficeChart) -> Unit) {
+fun BoxOfficeRail(model: BoxOfficeModel, onOpenItem: (MediaItem) -> Unit, onOpenChart: (BoxOfficeChart) -> Unit, pageItem: Int = -1, outer: PaneScrollMemory? = null) {
     LaunchedEffect(model) { model.loadIfNeeded() }
+    val railState = rememberLazyListState()
+    val memory = remember { PaneScrollMemory() }
+    memory.itemIndex = pageItem
+    val pane = LocalDetailPane.current
     val chart = model.chart ?: return
     val entries = chart.entries.filter { it.item != null }
     if (entries.isEmpty()) return
@@ -94,10 +105,13 @@ fun BoxOfficeRail(model: BoxOfficeModel, onOpenItem: (MediaItem) -> Unit, onOpen
                 modifier = Modifier.clickable { onOpenChart(chart) }.padding(Tokens.Spacing.sm),
             )
         }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.md), contentPadding = PaddingValues(horizontal = Tokens.Spacing.lg)) {
+        // The rail reveals the poster picked in it once the pane has narrowed the list beside it, and asks the page
+        // around it to show the whole rail.
+        PaneScrollEffect(railState, { route -> entries.indexOfFirst { entry -> val i = entry.item; i != null && MediaRoute(i.type, i.tmdbId, i.title) == route }.takeIf { it >= 0 } }, memory, outer)
+        LazyRow(state = railState, horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.md), contentPadding = PaddingValues(horizontal = Tokens.Spacing.lg)) {
             items(entries, key = { it.position }) { entry ->
                 val item = entry.item ?: return@items
-                MediaPoster(item, { onOpenItem(item) }, Modifier.width(120.dp), subtitle = chart.money(entry.weekendGross), rank = entry.position)
+                MediaPoster(item, { pane?.tapIn(memory); onOpenItem(item) }, Modifier.width(120.dp), subtitle = chart.money(entry.weekendGross), rank = entry.position)
             }
         }
     }

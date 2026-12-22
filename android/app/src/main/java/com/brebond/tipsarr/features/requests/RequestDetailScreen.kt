@@ -90,7 +90,10 @@ fun RequestDetailScreen(
     initial: RequestRecord,
     model: RequestsModel,
     currentUserName: String,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
+    /** Always closes the request: after a delete the detail has nothing left to show, even where [onBack] is null
+     * (the split, where the list stays visible). */
+    onDeleted: () -> Unit,
     onOpenTitle: (MediaRoute) -> Unit,
 ) {
     val context = LocalContext.current
@@ -186,7 +189,7 @@ fun RequestDetailScreen(
             onDismissRequest = { confirmDelete = false },
             title = { Text(stringResource(R.string.m_request_cancel_confirm, record.title)) },
             confirmButton = {
-                TextButton({ confirmDelete = false; run { model.delete(record); onBack() } }) { Text(stringResource(R.string.m_request_cancel), color = Tokens.palette.destructive) }
+                TextButton({ confirmDelete = false; run { model.delete(record); onDeleted() } }) { Text(stringResource(R.string.m_request_cancel), color = Tokens.palette.destructive) }
             },
             dismissButton = { TextButton({ confirmDelete = false }) { Text(stringResource(R.string.m_request_keep)) } },
             containerColor = Tokens.palette.card,

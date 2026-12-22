@@ -48,7 +48,7 @@ fun LibraryFiltersSheet(initial: LibraryFilters, facets: LibraryFacets?, onDismi
     FilterSheet(
         stringResource(R.string.library_filters),
         canReset = !(filters.sheetIsDefault && filters.watched == WatchedFilter.Any),
-        onReset = { update(LibraryFilters(kind = filters.kind, query = filters.query)) },
+        onReset = { update(LibraryFilters(kind = filters.kind)) },
         onDismiss = onDismiss,
     ) {
         if (facets != null && facets.genres.isNotEmpty()) FilterSection(stringResource(R.string.library_genres)) {
