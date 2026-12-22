@@ -4,11 +4,14 @@ import SwiftUI
 struct MediaDetailScreen: View {
     let route: MediaRoute
     @Environment(\.appContext) private var context
+    @Environment(\.mediaShown) private var mediaShown
 
     var body: some View {
         if let context {
             MediaDetailView(route: route, context: context)
                 .id(route)
+                .onAppear { mediaShown?(route) }
+                .onDisappear { mediaShown?(nil) }
         }
     }
 }
@@ -22,12 +25,17 @@ struct MediaDetailView: View {
     @State private var sheet: Sheet?
     /// Width of the page: the detail can fill a phone, an iPad screen, a split view column or a Duo pane.
     @State private var width: CGFloat = 0
+    /// The bar column on the right of the unfolded Duo (status icons, toolbar), measured by the pane's shell:
+    /// the banner runs under it, the text and buttons stay clear of it. Zero everywhere else.
+    @Environment(\.paneTrailingInset) private var trailingInset
     /// Where the column's text starts; horizontal rows start there too but scroll to the edges of the page.
     private var columnInset: CGFloat { max(0, (width - Self.columnWidth) / 2) + Tokens.Spacing.lg }
     @State private var confirmCancel = false
     @Environment(ToastCenter.self) private var toast
     @Environment(\.liveUpdates) private var live
     @Environment(\.appContext) private var context
+    /// Set when the page is the Duo's right pane: close and expand join the share button.
+    @Environment(\.paneHost) private var paneHost
 
     enum Sheet: Identifiable {
         case request, report
@@ -61,6 +69,18 @@ struct MediaDetailView: View {
                         Image(systemName: "square.and.arrow.up")
                     }
                     .accessibilityLabel(Text("m.detail.share"))
+                }
+            }
+            if let paneHost {
+                ToolbarItemGroup(placement: .topBarTrailing) {
+                    Button { paneHost.expanded.toggle() } label: {
+                        Image(systemName: paneHost.expanded ? "arrow.down.right.and.arrow.up.left" : "arrow.up.left.and.arrow.down.right")
+                    }
+                    .accessibilityLabel(Text(paneHost.expanded ? "m.detail.collapse" : "m.detail.expand"))
+                    Button { paneHost.content = nil; paneHost.expanded = false } label: {
+                        Image(systemName: "xmark")
+                    }
+                    .accessibilityLabel(Text("m.detail.close"))
                 }
             }
         }
@@ -121,19 +141,24 @@ struct MediaDetailView: View {
                     actionRow(detail)
                     banners
                     overview(detail)
+                    if let id = detail.collectionId, id != 0 { collectionBanner(detail, id: id) }
                     if detail.type == .tv, !model.regularSeasons.isEmpty { seasons }
                     facts(detail)
                 }
                 .modifier(DetailColumn())
+                .safeAreaPadding(.trailing, trailingInset)
                 // The horizontal rows run the whole width of the page; their first card lines up with the column.
-                if !detail.cast.isEmpty { cast(detail) }
-                if !detail.recommendations.isEmpty { recommendations(detail) }
-                if model.canReport { reportRow.modifier(DetailColumn()) }
+                Group {
+                    if !detail.cast.isEmpty { cast(detail) }
+                    if !detail.recommendations.isEmpty { recommendations(detail) }
+                    if model.canReport { reportRow.modifier(DetailColumn()) }
+                }
+                .safeAreaPadding(.trailing, trailingInset)
             }
             .padding(.bottom, Tokens.Spacing._3xl)
         }
         .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { width = $0 }
-        .ignoresSafeArea(edges: .top)
+        .ignoresSafeArea(edges: trailingInset > 0 ? [.top, .trailing] : .top)
         // No blur over the banner under the status bar.
         .scrollEdgeEffectHidden(true, for: .top)
         .refreshable { await model.load() }
@@ -190,7 +215,7 @@ struct MediaDetailView: View {
                 Button { openInJellyfin(web: url) } label: {
                     Label { Text("m.detail.open_jellyfin") } icon: { Image(systemName: "play.fill") }
                 }
-                .buttonStyle(.tipsarr(.primary, fullWidth: true, capsule: true))
+                .buttonStyle(.tipsarr(.success, fullWidth: true, capsule: true))
             } else {
                 Label { Text(RequestState.available.title) } icon: { Image(systemName: RequestState.available.symbol) }
                     .font(.headline)
@@ -306,6 +331,38 @@ struct MediaDetailView: View {
                 }
             }
         }
+    }
+
+    /// The collection (saga) the movie belongs to: the collection backdrop with the name over it, like the web banner.
+    /// The gradient keeps the text readable when the server has no backdrop.
+    private func collectionBanner(_ detail: MediaDetail, id: Int) -> some View {
+        let name = detail.collectionName ?? L10n.string("collection.fallback")
+        return NavigationLink(value: CollectionRoute(id: id, name: name)) {
+            ZStack(alignment: .bottomLeading) {
+                RemoteImage(path: detail.collectionBackdropPath, size: .w780) {
+                    Tokens.palette.muted
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 96)
+                .clipped()
+                LinearGradient(colors: [.black.opacity(0.85), .black.opacity(0.3)], startPoint: .bottom, endPoint: .top)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("detail.collection_part")
+                        .font(.system(size: 10, weight: .semibold))
+                        .textCase(.uppercase)
+                        .foregroundStyle(.white.opacity(0.85))
+                    Text(verbatim: name)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                }
+                .padding(Tokens.Spacing.md)
+            }
+            .clipShape(.rect(cornerRadius: Tokens.Radius.md))
+            .contentShape(.rect(cornerRadius: Tokens.Radius.md))
+            .accessibilityElement(children: .combine)
+        }
+        .buttonStyle(.plain)
     }
 
     private var seasons: some View {
@@ -428,7 +485,7 @@ struct MediaDetailView: View {
             return
         }
         do {
-            let seasons = model.route.type == .tv ? model.regularSeasons.map(\.number) : nil
+            let seasons = model.route.type == .tv ? model.requestableSeasons.map(\.number) : nil
             announce(try await model.submitRequest(seasons: seasons, profileID: nil, folder: nil))
         } catch {
             toast.show(APIError.from(error).localizedMessage, kind: .error)

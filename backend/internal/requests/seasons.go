@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/Rombond/tipsarr/backend/internal/clients/servarr"
+	"github.com/Rombond/tipsarr/backend/internal/imdb"
 	"github.com/Rombond/tipsarr/backend/internal/media"
 	"github.com/Rombond/tipsarr/backend/internal/store"
 )
@@ -32,6 +33,29 @@ var ErrNumberingChanged = errors.New("the seasons of this show changed: reload a
 
 // SeasonSource is the TVDB season list read from the default Sonarr instance; wire it with media.Service.SetSeasonSource.
 func (s *Service) SeasonSource() media.SeasonSource { return sonarrSeasons{s} }
+
+// SetIMDB wires the IMDb ratings importer: SeasonDetail then fills each episode's IMDb rating
+// when the season numbers TMDB and IMDb agree. nil keeps the feature off.
+func (s *Service) SetIMDB(im *imdb.Service) { s.imdb = im }
+
+// annotateIMDB fills the IMDb rating of each episode of a season listed from TMDB (the numbering
+// IMDb's data follows). Nothing is shown when the season's episode count differs from IMDb's:
+// better blank than a rating on the wrong episode (issue #71).
+func (s *Service) annotateIMDB(ctx context.Context, tmdbID, season int, sd *media.SeasonDetail) {
+	if s.imdb == nil || len(sd.Episodes) == 0 {
+		return
+	}
+	scores, ok := s.imdb.SeasonScores(ctx, int64(tmdbID), season, len(sd.Episodes))
+	if !ok {
+		return
+	}
+	for i := range sd.Episodes {
+		if sc, ok := scores[sd.Episodes[i].Number]; ok {
+			sd.Episodes[i].IMDbRating = sc.Value
+			sd.Episodes[i].IMDbVotes = sc.Votes
+		}
+	}
+}
 
 type sonarrSeasons struct{ s *Service }
 
@@ -172,6 +196,7 @@ func (s *Service) SeasonDetail(ctx context.Context, o media.Opts, tmdbID, n int)
 		if !d.SeasonNumberingDiffers {
 			s.markEpisodes(ctx, d.TVDBID, sd)
 		}
+		s.annotateIMDB(ctx, tmdbID, n, sd) // TMDB numbering throughout: season n is TMDB's season n
 		return sd, nil
 	}
 	var sn *media.Season
@@ -188,6 +213,7 @@ func (s *Service) SeasonDetail(ctx context.Context, o media.Opts, tmdbID, n int)
 		if sd, err := s.media.Season(ctx, o, tmdbID, tn); err == nil {
 			sd.Number = n
 			s.markEpisodes(ctx, d.TVDBID, sd)
+			s.annotateIMDB(ctx, tmdbID, tn, sd) // the episodes are TMDB's: IMDb numbers them by tn
 			return sd, nil
 		} else if !errors.Is(err, media.ErrNotFound) {
 			return nil, err

@@ -125,7 +125,7 @@
     <string name="error_chart_not_found">No chart is stored for that weekend.</string>
     <string name="error_demo_disabled">Disabled in the demo: this would contact another service.</string>
     <string name="error_demo_expired">Your demo session has ended. Reload the page to start a new one.</string>
-    <string name="error_duplicate_request">This title already has an active request.</string>
+    <string name="error_duplicate_request">This title, or one of the chosen seasons, already has an active request.</string>
     <string name="error_follow_final">This request is finished: there is nothing left to follow.</string>
     <string name="error_follow_limit">Too many requests are followed on this device.</string>
     <string name="error_forbidden">You are not allowed to do this.</string>
@@ -331,7 +331,10 @@
     <string name="m_connect_subtitle">Enter the address of your Tipsarr server.</string>
     <string name="m_connect_title">Connect to your server</string>
     <string name="m_connect_unreachable">Can’t reach this server. Check the address and your connection.</string>
+    <string name="m_detail_close">Close</string>
+    <string name="m_detail_collapse">Back to split view</string>
     <string name="m_detail_declined">Declined by an admin.</string>
+    <string name="m_detail_expand">Expand to full screen</string>
     <string name="m_detail_no_episodes">The episode list appears once Sonarr tracks this show.</string>
     <string name="m_detail_no_overview">No overview available.</string>
     <string name="m_detail_open_jellyfin">Open in Jellyfin</string>
@@ -363,6 +366,8 @@
     <string name="m_job_boxoffice_refresh_desc">Fetches the latest weekend charts and matches them to TMDB.</string>
     <string name="m_job_history_sync">Watch history sync</string>
     <string name="m_job_history_sync_desc">Reads what each user watched, for “because you watched” suggestions.</string>
+    <string name="m_job_imdb_ratings">IMDb ratings</string>
+    <string name="m_job_imdb_ratings_desc">Imports IMDb ratings for your shows and episodes from the IMDb datasets. Each server downloads the daily files itself and keeps only the shows it knows.</string>
     <string name="m_job_library_sync">Library sync</string>
     <string name="m_job_library_sync_desc">Reads your Jellyfin movies and TV shows, so titles show as available.</string>
     <string name="m_job_playback_sync">Playback sync</string>
@@ -413,6 +418,12 @@
     <string name="m_profile_picture_title">Profile picture</string>
     <string name="m_profile_take_photo">Photo library</string>
     <string name="m_profile_version">Version</string>
+    <string name="m_push_declined_reason">%1$s. Reason: %2$s</string>
+    <string name="m_push_issue_commented">%1$s commented on the issue with %2$s</string>
+    <string name="m_push_issue_reported">%1$s reported an issue with %2$s</string>
+    <string name="m_push_issue_resolved">%1$s resolved the issue with %2$s</string>
+    <string name="m_push_requested">%1$s requested %2$s</string>
+    <string name="m_push_with_detail">%1$s (%2$s)</string>
     <string name="m_request_admin_note">Your requests are approved automatically.</string>
     <string name="m_request_approved_by">by %1$s</string>
     <string name="m_request_cancel">Cancel request</string>
@@ -482,7 +493,7 @@
     <string name="m_settings_notifications">Notifications</string>
     <string name="m_settings_notifications_admin">New requests to approve</string>
     <string name="m_settings_notifications_denied">Notifications are turned off for Tipsarr in Android settings.</string>
-    <string name="m_settings_notifications_footer">Alerts only say that something happened. Tipsarr fetches the details when you open it.</string>
+    <string name="m_settings_notifications_footer">The title, names and poster in alerts come straight from your server. When your phone can’t reach it, alerts only say that something happened.</string>
     <string name="m_settings_notifications_issues">Issues</string>
     <string name="m_settings_notifications_open_settings">Open Android settings</string>
     <string name="m_settings_notifications_requests">My requests</string>
@@ -641,6 +652,8 @@
     <string name="perm_requesttv_desc">May request TV shows.</string>
     <string name="perm_requestview">View all requests</string>
     <string name="perm_requestview_desc">Sees everyone\'s requests, not only their own.</string>
+    <string name="perm_searchadult">Search adult content</string>
+    <string name="perm_searchadult_desc">May include titles flagged adult on TMDB in search. Off by default on every search.</string>
     <string name="perm_viewissues">View all issues</string>
     <string name="perm_viewissues_desc">Sees everyone\'s issues, not only their own.</string>
     <string name="person_biography">Biography</string>
@@ -782,6 +795,10 @@
     <string name="requests_tabs_aria">Request status</string>
     <string name="requests_title">Requests</string>
     <string name="requests_total">%1$s request | %1$s requests</string>
+    <string name="search_adult">Adult content</string>
+    <string name="search_adult_badge">18+</string>
+    <string name="search_adult_exclude">Excluded</string>
+    <string name="search_adult_include">Included</string>
     <string name="search_aria">Search movies, TV shows and people</string>
     <string name="search_avail">Availability</string>
     <string name="search_avail_in">In library</string>
@@ -817,6 +834,10 @@
     <string name="srv_job_boxoffice_stored_matched_failed">%1$s charts stored, %2$s titles matched in older charts, %3$s failed</string>
     <string name="srv_job_history_synced">%1$s users synced (%2$s changed), %3$s watched titles</string>
     <string name="srv_job_housekeeping_purged">purged</string>
+    <string name="srv_job_imdb_imported">%1$s shows, %2$s episodes, %3$s titles rated</string>
+    <string name="srv_job_imdb_no_ids">no show has an IMDb id yet</string>
+    <string name="srv_job_imdb_no_shows">no shows to match yet</string>
+    <string name="srv_job_imdb_uptodate">up to date (%1$s shows)</string>
     <string name="srv_job_import_done">%1$s imported</string>
     <string name="srv_job_interrupted">interrupted by restart</string>
     <string name="srv_job_library_synced">%1$s movies, %2$s TV shows, %3$s episodes (%4$s without a TMDB id)</string>
@@ -826,6 +847,7 @@
     <string name="srv_job_poll_inflight">%1$s requests in flight</string>
     <string name="srv_job_skip_import_off">auto-import is off</string>
     <string name="srv_job_skip_no_jellyfin_key">no Jellyfin API key saved</string>
+    <string name="srv_job_skip_no_tmdb_key">TMDB API key is not configured</string>
     <string name="srv_job_skip_playback_missing">Playback Reporting is not installed in Jellyfin</string>
     <string name="srv_job_skip_teasers_off">trailer files are off</string>
     <string name="srv_job_teaserpool_done">%1$s trailers kept ready for %2$s languages</string>

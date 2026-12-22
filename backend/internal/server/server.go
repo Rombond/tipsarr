@@ -24,7 +24,7 @@ func New(d api.Deps) (http.Handler, huma.API) {
 	// the client address only trusts X-Forwarded-For / X-Real-IP from a trusted proxy (TIPSARR_TRUSTED_PROXIES)
 	r.Use(middleware.RequestID, ips.Middleware, middleware.Recoverer, securityHeaders)
 	a := api.NewHuma(r, d)
-	r.NotFound(web.Handler().ServeHTTP)
+	r.NotFound(notFound(web.Handler()))
 	if d.Demo {
 		return demo.Guard(r), a
 	}
@@ -50,4 +50,16 @@ func securityHeaders(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// notFound serves the SPA for page loads only. An unknown /api path or a non-GET request answers 404:
+// a webhook posted to a wrong address must not get 200 with the app's HTML and look delivered.
+func notFound(spa http.Handler) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if (r.Method != http.MethodGet && r.Method != http.MethodHead) || r.URL.Path == "/api" || strings.HasPrefix(r.URL.Path, "/api/") {
+			http.Error(w, "not found", http.StatusNotFound)
+			return
+		}
+		spa.ServeHTTP(w, r)
+	}
 }

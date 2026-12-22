@@ -28,6 +28,7 @@ const (
 	settingTMDBKey = "tmdb.api_key"
 	ttlList        = time.Hour
 	ttlDetail      = 24 * time.Hour
+	ttlBasic       = 7 * 24 * time.Hour // basic title/overview/poster (box office, library fallback): rarely change; a short TTL forced frequent expiries that blocked requests on TMDB (#104)
 	defaultLang    = "en-US"
 )
 
@@ -46,6 +47,8 @@ type Opts struct {
 	// Seasons: a TV Detail asks the SeasonSource (Sonarr) for TVDB-numbered seasons. Only callers that
 	// show or use seasons set it; others get TMDB seasons without paying for a Sonarr call.
 	Seasons bool
+	// Adult includes titles flagged adult on TMDB in Search. The caller checks the permission.
+	Adult bool
 }
 
 func (o Opts) lang() string {
@@ -153,6 +156,7 @@ type rawItem struct {
 	BackdropPath string  `json:"backdrop_path"`
 	VoteAverage  float64 `json:"vote_average"`
 	GenreIDs     []int   `json:"genre_ids"`
+	Adult        bool    `json:"adult"`
 	// person results
 	ProfilePath string `json:"profile_path"`
 	Department  string `json:"known_for_department"`
@@ -171,7 +175,7 @@ func (r rawItem) toItem(fallbackType string) Item {
 	return Item{
 		Type: t, TMDBID: r.ID, Title: title, ReleaseDate: date, Overview: r.Overview,
 		PosterPath: r.PosterPath, BackdropPath: r.BackdropPath, VoteAverage: r.VoteAverage,
-		GenreIDs: r.GenreIDs, Availability: AvailabilityNone,
+		GenreIDs: r.GenreIDs, Adult: r.Adult, Availability: AvailabilityNone,
 	}
 }
 
@@ -287,7 +291,7 @@ func (s *Service) GenreNamer(ctx context.Context, o Opts) func(string) string {
 func (s *Service) Search(ctx context.Context, o Opts, query string, page int, tags bool) (*SearchResult, error) {
 	q := pageQ(o, page)
 	q.Set("query", query)
-	q.Set("include_adult", "false")
+	q.Set("include_adult", strconv.FormatBool(o.Adult))
 	var raw rawList
 	if err := s.get(ctx, "/search/multi", q, ttlList, &raw); err != nil {
 		return nil, err
@@ -447,6 +451,18 @@ type rawDetail struct {
 	} `json:"credits"`
 	Recommendations rawList `json:"recommendations"`
 	Similar         rawList `json:"similar"`
+}
+
+// ShowIMDBID returns the IMDb id of a show (its "external ids" on TMDB, "" when TMDB has none).
+// Used by the IMDb ratings importer, which only needs this one field and not the whole detail.
+func (s *Service) ShowIMDBID(ctx context.Context, tmdbID int) (string, error) {
+	var raw struct {
+		IMDbID string `json:"imdb_id"`
+	}
+	if err := s.get(ctx, "/tv/"+strconv.Itoa(tmdbID)+"/external_ids", nil, 24*time.Hour, &raw); err != nil {
+		return "", err
+	}
+	return raw.IMDbID, nil
 }
 
 func (s *Service) Detail(ctx context.Context, o Opts, mediaType string, id int) (*Detail, error) {
@@ -867,7 +883,7 @@ type basicInfo struct {
 
 func (s *Service) basic(ctx context.Context, mediaType string, id int, lang string) (basicInfo, error) {
 	var b basicInfo
-	err := s.get(ctx, "/"+mediaType+"/"+strconv.Itoa(id), url.Values{"language": {lang}}, ttlDetail, &b)
+	err := s.get(ctx, "/"+mediaType+"/"+strconv.Itoa(id), url.Values{"language": {lang}}, ttlBasic, &b)
 	return b, err
 }
 

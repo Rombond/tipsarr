@@ -8,6 +8,8 @@ struct SettingsView: View {
     @AppStorage("avatarVersion") private var avatarVersion = 0
     let account: Account
     let profile: Profile
+    /// Background level: the list column of the two-column sheet is secondary, the pushed list primary.
+    var tier: ColumnTier = .primary
     @State private var confirmSignOut = false
     @State private var showPicture = false
     @State private var deviceCount: Int?
@@ -147,7 +149,7 @@ struct SettingsView: View {
         }
         .scrollContentBackground(.hidden)
         .readableColumn()
-        .background(Tokens.palette.bg)
+        .columnBackground(tier)
         .navigationTitle("m.settings.title")
         .navigationBarTitleDisplayMode(.inline)
         .task {
@@ -163,6 +165,9 @@ struct SettingsView: View {
         }
         .sheet(isPresented: $showPicture) {
             PictureSheet(profile: profile) { avatarVersion += 1 }
+                // A sheet inside a sheet loses the environment on a Mac (iPad app): hand it over.
+                .environment(toast)
+                .environment(\.appContext, context)
                 .tipsarrSheet(detents: [.medium])
         }
     }
@@ -342,13 +347,13 @@ struct SettingsScreen: View {
         NavigationStack(path: $path) {
             SettingsView(account: account, profile: profile)
                 .toolbar { closeButton }
-                .navigationDestination(for: ProfileRoute.self) { ProfileDestination(route: $0, account: account, profile: profile).paneInset() }
+                .navigationDestination(for: ProfileRoute.self) { ProfileDestination(route: $0, account: account, profile: profile) }
         }
     }
 
     private var splitBody: some View {
         NavigationSplitView(columnVisibility: .constant(.all)) {
-            SettingsView(account: account, profile: profile)
+            SettingsView(account: account, profile: profile, tier: .secondary)
                 .toolbar { closeButton }
                 .toolbar(removing: .sidebarToggle)
                 .environment(\.detailPane, pane)
@@ -362,6 +367,7 @@ struct SettingsScreen: View {
                 }
                 .navigationDestination(for: ProfileRoute.self) { ProfileDestination(route: $0, account: account, profile: profile) }
                 .mediaDestinations()
+                .columnBackground(.primary)
             }
             // A new row starts a fresh stack on the right.
             .id(pane.content)

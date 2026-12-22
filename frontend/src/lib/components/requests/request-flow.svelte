@@ -10,6 +10,7 @@
 	import { toast } from '$lib/toast.svelte';
 	import { fmtDate } from '$lib/i18n/format';
 	import RequestDialog, { type RequestChoice } from './request-dialog.svelte';
+	import { seasonWanted } from '$lib/status';
 
 	let {
 		type,
@@ -92,7 +93,7 @@
 		quota = await unwrap(api.GET('/me/quota')).catch(() => null);
 		busy = false;
 		const regular = known.filter((s) => s.number > 0);
-		const wanted = regular.filter((s) => !(s.episodeCount > 0 && (s.libraryEpisodes ?? 0) >= s.episodeCount) && !s.monitored);
+		const wanted = regular.filter(seasonWanted);
 		if (options || (type === 'tv' && regular.length > 1)) open = true;
 		else submit(type === 'tv' ? { seasons: wanted.map((s) => s.number) } : {});
 	}

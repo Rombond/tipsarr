@@ -15,6 +15,12 @@ TMDB for posters, synopsis and cast; a season with a TMDB match keeps its TMDB n
 appears only on TVDB shows its episodes once Sonarr tracks the show. When Sonarr is unreachable or the show has no
 TVDB id, Tipsarr falls back to the TMDB seasons. An episode count of 0 in the API means unknown.
 
+**A show was requested for some seasons: how do I get the others?**
+Request the show again. A request covers only its own seasons, so the Request button stays available while some
+season is neither in the library, monitored by Sonarr nor already requested. "Every season" then asks only for the
+missing ones, and the new request goes through approval and request limits like any other. Choosing a season that
+another active request already covers is refused.
+
 **No posters, no search results.**
 The TMDB key is missing or wrong (Settings → API keys). Tipsarr must reach `api.themoviedb.org` and
 `image.tmdb.org`.
@@ -46,6 +52,11 @@ Install Jellyfin's Playback Reporting plugin for exact watch time.
 **Push notifications stopped.**
 Webhooks → Push notifications shows if the daily quota is reached (push resumes at UTC midnight). Check that the phone
 allows notifications for the app and that the category is on in the app. Nothing is sent while dry-run is on.
+
+**Notifications do not show the title or the poster.**
+The phone gets them from your server, so it must be able to reach it when the notification arrives (a server reachable
+only at home gives generic notifications elsewhere). The app and the relay must also be recent enough, see
+[push notifications](push-notifications.md#what-a-notification-shows).
 
 **Permission errors on `/config` at start.**
 Set `PUID`/`PGID` to the owner you want; the container fixes the ownership of `/config` itself when it starts as root.

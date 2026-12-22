@@ -2,6 +2,7 @@
 // Run: node design/build-strings.mjs   (make generate does it)
 // Outputs:
 //   design/generated/strings.json, Localizable.xcstrings, InfoPlist.xcstrings    iOS (copied into the app by `make ios-strings`)
+//   design/generated/NotificationService.xcstrings                                 the few texts of the iOS notification extension (same command)
 //   design/generated/android/values[-xx]/strings.xml, GeneratedLanguages.kt       Android (copied by `make generate`)
 //   backend/internal/i18n/locales/<code>.json                                     server texts (embedded in the server)
 // A language may leave keys out: Android, iOS, the web app and the server then show the English text.
@@ -42,6 +43,10 @@ for (const k of Object.keys(strings.en).sort()) {
   catalog.strings[k] = { ...(e.names.length ? { comment: `placeholders: ${e.names.join(', ')}` } : {}), localizations };
 }
 fs.writeFileSync(path.join(out, 'Localizable.xcstrings'), JSON.stringify(catalog, null, 2) + '\n');
+// The notification extension completes alerts outside the app: it gets only the texts it shows.
+const inExtension = (k) => k.startsWith('push.') || k.startsWith('m.push.') || k === 'req.seasons' || k === 'issue.s_e';
+const extension = { ...catalog, strings: Object.fromEntries(Object.entries(catalog.strings).filter(([k]) => inExtension(k))) };
+fs.writeFileSync(path.join(out, 'NotificationService.xcstrings'), JSON.stringify(extension, null, 2) + '\n');
 console.log(`wrote ${Object.keys(strings.en).length} strings for ${codes.join(', ')}`);
 
 // iOS Info.plist texts (permission prompts) live in locales/<code>/ios.json and become InfoPlist.xcstrings

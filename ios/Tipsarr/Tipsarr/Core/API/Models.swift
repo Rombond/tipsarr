@@ -85,6 +85,8 @@ struct MediaItem: Sendable, Hashable, Identifiable {
     var backdropPath: String?
     /// TMDB genre ids (movie or show list, by `type`); used by the search filters.
     var genreIds: [Int] = []
+    /// Flagged adult on TMDB (only set by a search with adult content included).
+    var adult = false
 
     var id: String { "\(type.rawValue)-\(tmdbId)" }
     var route: MediaRoute { MediaRoute(type: type, tmdbId: tmdbId, title: title) }
@@ -130,6 +132,12 @@ struct PersonSummary: Sendable, Hashable, Identifiable {
 }
 
 struct PersonRoute: Hashable, Sendable {
+    var id: Int
+    var name: String
+}
+
+/// Navigation value for a movie collection (saga) screen.
+struct CollectionRoute: Hashable, Sendable {
     var id: Int
     var name: String
 }

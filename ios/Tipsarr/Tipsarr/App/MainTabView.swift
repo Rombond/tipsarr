@@ -1,33 +1,53 @@
 import SwiftUI
+import UIKit
 import UserNotifications
 
 enum AppTab: Hashable {
     case teasers, discover, search, requests, library, profile
+
+    /// The tabs to show, in the system bar's order (Search last, as the iPhone has it). Profile is not a tab: it opens
+    /// from the top right of Discover. Teasers only while the server can serve it.
+    static func tabs(teasers: Bool) -> [AppTab] { (teasers ? [.teasers] : []) + [.discover, .requests, .library, .search] }
 }
 
-/// iOS 26 floating tab bar.
+/// The app's navigation: one system `TabView` in every context (iPhone, iPad, iPhone Duo). The system places the
+/// bar (bottom, top, or on the side on the Duo); a tab never adds a second split view next to it.
 struct MainTabView: View {
     @Environment(SessionManager.self) private var session
     @Environment(AppSettings.self) private var settings
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.horizontalSizeClass) private var sizeClass
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
     let account: Account
     let profile: Profile
     @State private var router = AppRouter()
+    /// The right column of the unfolded Duo in landscape (Discover and Library): the picked title.
+    @State private var pane = DetailPane()
+    /// True while the Duo is unfolded in landscape: the two-column shell of Discover and Library.
+    @State private var duoLandscape = false
+    /// The title on screen in the current tab's stack (Discover, Library), for the fold and unfold hand-over.
+    @State private var shownMedia: MediaRoute?
+    /// The bar column on the right of a sideways screen (the Duo, folded or not): detail banners run under it.
+    @State private var trailingInset: CGFloat = 0
     @State private var toast = ToastCenter()
+    /// Bumped when the window's appearance changes: the sidebar footer is not rebuilt by the system otherwise,
+    /// and its row kept the colours of the appearance the app was launched in.
+    @State private var appearanceTick = 0
+    /// Width of the side bar when the bar sits on the side (iPad, the Duo): the feed keeps its buttons and text
+    /// clear of it. Measured on the footer itself, the only place the system puts content inside the bar.
+    @State private var sidebarWidth: CGFloat = 0
+    /// Whether the side bar shows, from UIKit before it moves: the measured width only settles once the bar has
+    /// finished folding into a top bar (about 2 s), so the feed follows this instead, in step with the bar.
+    @State private var sidebarShown = true
     @State private var pendingCount = 0
     @State private var ratings: RatingProvider
     /// The Teasers feed and its first trailers are prepared here, so opening the tab shows a picture at once.
     @State private var teasersModel: TeasersModel
     @State private var teaserVideos: TeaserVideoPool
     @State private var live = LiveUpdates()
-    @State private var pane = DetailPane()
-    @State private var foldedHinge = false
     /// The Teasers tab only exists while the server reports `features.teasers`.
     private var teasersOn: Bool { session.serverStatus?.teasersAvailable ?? false }
     private var tabList: [AppTab] { AppTab.tabs(teasers: teasersOn) }
-    /// Tabs opened at least once; wide windows keep them alive so each tab keeps its navigation and scroll position.
-    @State private var visited: Set<AppTab> = [.discover]
 
     init(account: Account, profile: Profile) {
         self.account = account
@@ -41,10 +61,7 @@ struct MainTabView: View {
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            shell(ShellStyle.style(size: proxy.size, compact: sizeClass == .compact, hinge: FoldInfo.verticalHinge(proxy)), trailingInset: proxy.safeAreaInsets.trailing)
-        }
-        .onGeometryChange(for: Bool.self, of: { FoldInfo.verticalHinge($0) != nil }) { foldedHinge = $0 }
+        tabs
         // Attached before the environment values below: a sheet only inherits what is injected inside it.
         .sheet(isPresented: $router.profileOpen) {
             ProfileView(account: account, profile: profile, api: api, path: $router.profilePath) {
@@ -137,90 +154,131 @@ struct MainTabView: View {
         .id("\(account.id)|\(settings.language ?? "")|\(profile.language)|\(profile.region)")
     }
 
-    /// The four tabs inside the system bar (iPhone, narrow windows), or with our own bar: a sidebar on a
-    /// landscape iPad window, a floating bar at the bottom of a portrait one.
-    @ViewBuilder private func shell(_ style: ShellStyle, trailingInset: CGFloat = 0) -> some View {
-        let badges: [AppTab: Int] = profile.can(.manageRequests) ? [.requests: pendingCount] : [:]
-        if case .dualPane(let hinge) = style {
-            // Left of the hinge: the tab content with its own bar. Right of it: the opened title or request.
-            HStack(spacing: 0) {
-                tabs(style)
-                    // Navigation stacks take the window's trailing safe area (clock strip) although this pane ends at the hinge.
-                    .environment(\.paneTrailingInset, trailingInset)
-                    .environment(\.detailPane, pane)
-                    .safeAreaInset(edge: .bottom, spacing: 0) { Color.clear.frame(height: 88) }
-                    .overlay(alignment: .bottom) {
-                        FloatingTabBar(selection: Binding(get: { router.tab }, set: { router.tab = $0; pane.content = nil }), tabs: tabList, badges: badges, showsTitles: false).padding(.bottom, Tokens.Spacing.sm)
-                    }
-                    .frame(width: max(hinge.leftWidth, 0))
-                Color.clear.frame(width: max(hinge.rightStart - hinge.leftWidth, 0))
-                DetailPaneView(pane: pane, tab: router.tab, account: account, profile: profile, trailingInset: trailingInset)
-                    .frame(maxWidth: .infinity)
+    /// The system tab bar, in every window size. The system decides where it goes (bottom on iPhone, top on iPad,
+    /// on the side on the Duo); the app never draws its own.
+    private var tabs: some View {
+        TabView(selection: $router.tab) {
+            if teasersOn {
+                Tab("m.tab.teasers", systemImage: "play.rectangle", value: AppTab.teasers) { content(.teasers) }
             }
-        } else {
-            HStack(spacing: 0) {
-                if style == .sidebar {
-                    AppSidebar(selection: $router.tab, tabs: tabList, account: account, profile: profile, badges: badges) { router.openProfile() }
-                }
-                tabs(style)
-                    .safeAreaInset(edge: .bottom, spacing: 0) {
-                        if style == .bottomBar { Color.clear.frame(height: 96) }
-                    }
-                    .overlay(alignment: .bottom) {
-                        if style == .bottomBar { FloatingTabBar(selection: $router.tab, tabs: tabList, badges: badges).padding(.bottom, Tokens.Spacing.sm) }
-                    }
+            Tab("m.tab.discover", systemImage: "safari", value: AppTab.discover) { content(.discover) }
+            Tab("m.tab.requests", systemImage: "checklist", value: AppTab.requests) { content(.requests) }
+                .badge(profile.can(.manageRequests) ? pendingCount : 0)
+            Tab("m.tab.library", systemImage: "books.vertical", value: AppTab.library) { content(.library) }
+            // iPhone: a normal last tab, so the search field stays visible under the title. Wide windows: the system's search tab
+            // (magnifying glass in the bar, a text row in the sidebar).
+            Tab("m.tab.search", systemImage: "magnifyingglass", value: AppTab.search, role: sizeClass == .regular ? .search : nil) { content(.search) }
+        }
+        // The Duo's posture: unfolded in landscape, Discover and Library split into a list and a pane.
+        .onGeometryChange(for: Bool.self, of: { FoldInfo.landscapeUnfolded($0) }) { duoLandscape = $0 }
+        .environment(\.duoUnfolded, duoLandscape)
+        .environment(\.mediaShown) { shownMedia = $0 }
+        .onGeometryChange(for: CGFloat.self, of: { $0.safeAreaInsets.trailing }) { trailingInset = $0 }
+        .environment(\.paneTrailingInset, trailingInset)
+        // The open title follows the fold: folding pushes the pane's title as a page, unfolding moves a pushed title
+        // into the pane. Otherwise the folded screen shows the list, and unfolding shows the same title twice.
+        .onChange(of: duoLandscape) { _, unfolded in handOver(unfolded: unfolded) }
+        // A title picked on one tab does not carry over to the next.
+        .onChange(of: router.tab) { _, _ in pane.content = nil; pane.expanded = false }
+        // A bottom bar on iPhone; on iPad (and the Duo's inner display) the tabs live in the system sidebar, which the person can
+        // fold into a top bar. That sidebar is the tab view's, not a split view of ours: tabs may still hold their own two columns.
+        .tabViewStyle(.sidebarAdaptable)
+        .defaultAdaptableTabBarPlacement(.sidebar)
+        // A phone held sideways in Teasers: the bar shrinks to a small button while the feed scrolls, so it does not sit
+        // over the teaser's text; it comes back with a tap. It stays (never hidden) so the tab can still be left.
+        .tabBarMinimizeBehavior(router.tab == .teasers && verticalSizeClass == .compact ? .onScrollDown : .automatic)
+        .tabViewSidebarHeader {
+            HStack(spacing: Tokens.Spacing.md) {
+                Image("IconPreviewDefault")
+                    .resizable()
+                    .frame(width: 36, height: 36)
+                    .clipShape(.rect(cornerRadius: 8, style: .continuous))
+                    .accessibilityHidden(true)
+                Text(verbatim: "Tipsarr").font(.title2.weight(.bold))
             }
         }
-    }
-
-    @ViewBuilder private func tabs(_ style: ShellStyle) -> some View {
-        if style == .system {
-            // iPhone and narrow windows: the system tab bar.
-            TabView(selection: $router.tab) {
-                if teasersOn {
-                    Tab("m.tab.teasers", systemImage: "play.rectangle", value: AppTab.teasers) { content(.teasers) }
-                }
-                Tab("m.tab.discover", systemImage: "safari", value: AppTab.discover) { content(.discover) }
-                Tab("m.tab.requests", systemImage: "checklist", value: AppTab.requests) { content(.requests) }
-                    .badge(profile.can(.manageRequests) ? pendingCount : 0)
-                Tab("m.tab.library", systemImage: "books.vertical", value: AppTab.library) { content(.library) }
-                // A normal last tab, not the separate search tab: its field stays visible under the title.
-                Tab("m.tab.search", systemImage: "magnifyingglass", value: AppTab.search) { content(.search) }
-            }
-        } else {
-            // Wide windows draw their own bar (sidebar or floating bar), so no TabView: the system bar cannot be hidden on iPad.
-            ZStack {
-                ForEach(tabList, id: \.self) { tab in
-                    if visited.contains(tab) {
-                        content(tab, bottomInset: style == .bottomBar ? 96 : (style == .sidebar ? 0 : 88))
-                            .opacity(router.tab == tab ? 1 : 0)
-                            .allowsHitTesting(router.tab == tab)
-                            .accessibilityHidden(router.tab != tab)
+        .tabViewSidebarBottomBar {
+            Button { router.openProfile() } label: {
+                HStack(spacing: Tokens.Spacing.md) {
+                    AvatarView(userID: profile.id, name: profile.name, size: 36)
+                    VStack(alignment: .leading, spacing: 2) {
+                        // Token colours, not the bar's defaults: the footer kept the appearance it was built in
+                        // when the system appearance changed under it, and these resolve per trait.
+                        Text(verbatim: profile.name).font(.subheadline.weight(.semibold)).foregroundStyle(Tokens.palette.fg)
+                        Text(verbatim: account.serverURL.host() ?? account.serverURL.absoluteString)
+                            .font(.caption).foregroundStyle(Tokens.palette.mutedFg).lineLimit(1)
                     }
+                    Spacer(minLength: 0)
+                }
+                .contentShape(.rect)
+            }
+            .buttonStyle(.plain)
+            .accessibilityElement(children: .combine)
+            // Clear of the rounded corners of the screen: the row sat on the bezel.
+            .padding(.horizontal, Tokens.Spacing.lg)
+            .padding(.bottom, Tokens.Spacing.lg)
+            .id(appearanceTick)
+            .background {
+                // Where the bar ends on screen, not the footer's own width: folded into a top bar, the footer slides off
+                // the leading edge (or goes), and the feed must take the whole width back.
+                GeometryReader { probe in
+                    let frame = probe.frame(in: .global)
+                    // Only a bar on the leading edge pushes the feed (a bar on the other side, or off screen, does not).
+                    let edge = frame.minX < 40 ? max(0, frame.maxX) : 0
+                    Color.clear
+                        // The last width the bar had: kept while it is folded, for when it comes back.
+                        .onAppear { if edge > 0 { sidebarWidth = edge } }
+                        .onChange(of: edge) { _, now in if now > 0 { sidebarWidth = now } }
                 }
             }
-            .onChange(of: router.tab, initial: true) { _, tab in visited.insert(tab) }
         }
+        .environment(\.sidebarWidth, sidebarShown ? sidebarWidth : 0)
+        .background { AppearanceWatch { _ in appearanceTick += 1 } }
     }
 
-    @ViewBuilder private func content(_ tab: AppTab, bottomInset: CGFloat = 0) -> some View {
+    @ViewBuilder private func content(_ tab: AppTab) -> some View {
         switch tab {
+        // Discover, Library, Search and Teasers are plain navigation stacks: a title opens by pushing its screen.
         case .teasers:
-            TeasersView(model: teasersModel, pool: teaserVideos, isSelected: router.tab == .teasers, path: $router.teasersPath, bottomInset: bottomInset) {
+            TeasersView(model: teasersModel, pool: teaserVideos, isSelected: router.tab == .teasers, path: $router.teasersPath) {
                 // The server stopped serving Teasers while the tab was open.
                 Task { await session.refreshStatus() }
                 router.tab = .discover
             }
-        case .discover: DiscoverView(api: api, path: $router.discoverPath, openProfile: { router.openProfile() }, openSettings: { router.openSettings() })
+            .background(SidebarVisibilityProbe { shown in sidebarShown = shown }.frame(width: 0, height: 0))
+        case .discover: listPane(DiscoverView(api: api, path: $router.discoverPath, openProfile: { router.openProfile() }, openSettings: { router.openSettings() }))
         case .search: SearchView(api: api)
         case .requests: RequestsView(api: api, canManage: profile.can(.manageRequests), canViewAll: profile.can(.requestView), path: $router.requestsPath, selection: $router.requestsSelection) { router.tab = .discover }
-        case .library: LibraryView(api: api, path: $router.libraryPath)
+        case .library: listPane(LibraryView(api: api, path: $router.libraryPath))
         case .profile: EmptyView() // not a tab: Profile is the sheet above
         }
     }
 
-    /// True while the Duo is unfolded (the shell injected `pane`).
-    private var dualPaneActive: Bool { foldedHinge }
+    /// Moves the open title between the pane (unfolded) and the tab's stack (folded), Discover and Library only.
+    private func handOver(unfolded: Bool) {
+        guard router.tab == .discover || router.tab == .library else { return }
+        let path = router.tab == .discover ? \AppRouter.discoverPath : \AppRouter.libraryPath
+        if unfolded {
+            // Only a title pushed straight from the list: deeper pages stay a stack.
+            guard router[keyPath: path].count == 1, let route = shownMedia else { return }
+            router[keyPath: path].removeLast()
+            pane.open(route, from: nil)
+            // Once the list has its half width, scroll the title's poster into view, as after a pick.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { pane.revealHandedOver() }
+        } else if case .media(let route) = pane.content {
+            pane.content = nil
+            pane.expanded = false
+            router[keyPath: path].append(route)
+        }
+    }
+
+    /// Discover and Library on the unfolded Duo in landscape get the two-column shell; elsewhere they stay whole.
+    @ViewBuilder private func listPane<V: View>(_ view: V) -> some View {
+        // Always the same shell, the pane only on the Duo: switching between two view trees on a fold rebuilt the
+        // list (its scroll position lost, its loads cancelled into an error).
+        HybridSplitView { view }
+            .environment(\.detailPane, duoLandscape ? pane : nil)
+    }
 
     private var api: TipsarrAPI { TipsarrAPI(serverURL: account.serverURL, token: account.token) }
 
@@ -228,7 +286,7 @@ struct MainTabView: View {
     private func consumeLink() async {
         guard let link = session.pendingLink, link.host == account.serverURL.host()?.lowercased() else { return }
         session.clearPendingLink()
-        await router.open(link.target, api: api, pane: dualPaneActive ? pane : nil)
+        await router.open(link.target, api: api)
     }
 
     private func refreshPending() async {
@@ -238,9 +296,89 @@ struct MainTabView: View {
             try? await UNUserNotificationCenter.current().setBadgeCount(0)
             return
         }
+        // "New request" alerts of requests handled elsewhere go away with the count.
+        Task { await RequestAlerts.cleanUp(account: account, onlyAccount: session.accounts.accounts.count == 1) }
         guard let counts = try? await api.requestCounts() else { return }
         pendingCount = counts.pending
         // Set here too: onChange does not fire when a rebuilt view fetches the number the icon lacks.
         try? await UNUserNotificationCenter.current().setBadgeCount(counts.pending)
+    }
+}
+
+/// Zero-size view that reports the window's appearance. The tab view's sidebar footer is not rebuilt by the
+/// system when the appearance changes under it (its row kept the colours of the launch appearance), so the
+/// main screen rebuilds the footer itself when this fires.
+private struct AppearanceWatch: UIViewRepresentable {
+    var onChange: (ColorScheme) -> Void
+
+    func makeUIView(context: Context) -> WatchView {
+        let view = WatchView()
+        view.onChange = onChange
+        return view
+    }
+    func updateUIView(_ view: WatchView, context: Context) { view.onChange = onChange }
+}
+
+private final class WatchView: UIView {
+    var onChange: ((ColorScheme) -> Void)?
+    override func traitCollectionDidChange(_ previousTraitCollection: UITraitCollection?) {
+        super.traitCollectionDidChange(previousTraitCollection)
+        onChange?(traitCollection.userInterfaceStyle == .dark ? .dark : .light)
+    }
+}
+
+/// Tells when the tab view's side bar shows or hides, as soon as it starts to move. SwiftUI has no such signal,
+/// the bar's footer only reports its place once the bar has settled, and the bar's delegate belongs to the tab
+/// view. So this watches `UITabBarController.sidebar.isHidden` on each frame (a plain read) and reports changes.
+private struct SidebarVisibilityProbe: UIViewRepresentable {
+    var onChange: (Bool) -> Void
+
+    func makeUIView(context: Context) -> Probe {
+        let probe = Probe()
+        probe.onChange = onChange
+        return probe
+    }
+    func updateUIView(_ probe: Probe, context: Context) { probe.onChange = onChange }
+
+    final class Probe: UIView {
+        var onChange: ((Bool) -> Void)?
+        private var link: CADisplayLink?
+        private var shown: Bool?
+
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            link?.invalidate()
+            link = nil
+            guard window != nil else { return }
+            let link = CADisplayLink(target: self, selector: #selector(tick))
+            link.add(to: .main, forMode: .common)
+            self.link = link
+        }
+
+        @objc private func tick() {
+            guard let tabs = tabBarController else { return }
+            let now = !tabs.sidebar.isHidden
+            guard now != shown else { return }
+            let first = shown == nil
+            shown = now
+            if first { onChange?(now) } else { withAnimation(.easeInOut(duration: 0.3)) { onChange?(now) } }
+        }
+
+        /// The tab bar controller holding this view: up the responder chain, or anywhere in the window.
+        private var tabBarController: UITabBarController? {
+            var responder: UIResponder? = self
+            while let current = responder {
+                if let tabs = current as? UITabBarController { return tabs }
+                responder = current.next
+            }
+            return Self.find(in: window?.rootViewController)
+        }
+
+        private static func find(in controller: UIViewController?) -> UITabBarController? {
+            guard let controller else { return nil }
+            if let tabs = controller as? UITabBarController { return tabs }
+            for child in controller.children { if let tabs = find(in: child) { return tabs } }
+            return find(in: controller.presentedViewController)
+        }
     }
 }

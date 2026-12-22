@@ -43,7 +43,7 @@ fun AccountsScreen(
     accounts: List<Account>,
     activeId: String?,
     avatarVersion: Int,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     onSwitch: (Account) -> Unit,
     onAdd: () -> Unit,
     onSignOut: (Account) -> Unit,

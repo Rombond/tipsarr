@@ -39,6 +39,8 @@ struct PictureSheet: View {
     }
 
     private func upload(_ item: PhotosPickerItem) async {
+        // Read the environment before the first await: the sheet can be rebuilt while the photo loads.
+        let toast = toast
         guard let context else { return }
         working = true
         defer { working = false }
@@ -57,6 +59,7 @@ struct PictureSheet: View {
     }
 
     private func remove() async {
+        let toast = toast
         guard let context else { return }
         working = true
         defer { working = false }

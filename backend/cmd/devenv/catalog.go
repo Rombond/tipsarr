@@ -102,7 +102,13 @@ func genreIDs(id int) []int {
 func year(id int) int { return 1995 + (id*3)%31 }
 
 // releaseDate: ids 100..110 are upcoming, the rest are in the past.
+// undatedMovie is announced without a date, as TMDB sends it: unreleased whatever the real day is.
+const undatedMovie = 120
+
 func releaseDate(id int) string {
+	if id == undatedMovie {
+		return ""
+	}
 	if isMovie(id) && id >= 100 && id <= 110 {
 		return today.AddDate(0, 0, (id-99)*9).Format("2006-01-02")
 	}
@@ -184,9 +190,28 @@ func tvdbFirstAired(id, season int) time.Time {
 func imdbID(id int) string { return fmt.Sprintf("tt%07d", 1000000+id*13) }
 func tvdbID(id int) int    { return 90000 + id }
 
+// collectionParts lists the parts of one saga, in release order. Saga 3 deliberately holds titles that are
+// neither in the library nor requested by the seed, plus one unreleased one, so the request-missing sheet
+// and the quota refusals can be tried.
+func collectionParts(id int) []int {
+	switch id {
+	case 701:
+		return []int{1, 2, 3}
+	case 702:
+		return []int{4, 5, 6}
+	case 703:
+		return []int{7, 8, 9, 31, 32, 33, 34, undatedMovie}
+	}
+	return nil
+}
+
 func collectionOf(id int) int {
-	if id >= 1 && id <= 9 {
-		return 701 + (id-1)/3
+	for _, c := range []int{701, 702, 703} {
+		for _, p := range collectionParts(c) {
+			if p == id {
+				return c
+			}
+		}
 	}
 	return 0
 }

@@ -29,7 +29,8 @@ when the session ends.
 - **What they store on the device**: the server addresses and session tokens (iOS Keychain; Android private storage
   encrypted with the Android Keystore), recent searches, and display preferences. On iOS, if you turn on Face ID
   sign-in, your password is kept in the Keychain behind Face ID to sign you back in.
-- **Who they talk to**: only your Tipsarr server(s), and Apple's or Google's push service to get a push token. Opening
+- **Who they talk to**: only your Tipsarr server(s), and Apple's or Google's push service to get a push token.
+  When a notification arrives, the app asks your server for its details (title, names, poster). Opening
   a trailer or an external link (TMDB, IMDb, YouTube…) opens it in the corresponding app or browser.
 - **No analytics, no advertising, no crash reporting SDK.** The Android app includes Firebase Cloud Messaging only to
   receive push notifications (no Firebase Analytics); the iOS app has no third-party SDK.
@@ -44,7 +45,9 @@ Run by the app publisher, only used when your server's administrator turns push 
 
 - **Per notification it receives**: the device push token, platform, event name (e.g. `request.approved`), an id
   (request or issue number), the language and the host name of the Tipsarr server. It builds a generic text from its own
-  templates and forwards it to Apple (APNs) or Google (FCM). No title, user name, comment or picture.
+  templates and forwards it to Apple (APNs) or Google (FCM). No title, user name, comment or picture: the app gets
+  those from your Tipsarr server before showing the notification. When a request is handled, a silent notification with
+  the same event name and id (no text) removes its alert from the phones.
 - **It does not store device tokens.** Logs contain the key id, app, platform, event and a short hash of the token.
 - **At registration** of a server: a random install id, optionally the server's public address and Tipsarr version, and
   a keyed hash (HMAC) of the client IP address. These are kept for abuse handling; the IP hash is deleted after 30 days,

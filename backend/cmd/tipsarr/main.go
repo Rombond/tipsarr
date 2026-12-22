@@ -24,6 +24,7 @@ import (
 	"github.com/Rombond/tipsarr/backend/internal/events"
 	"github.com/Rombond/tipsarr/backend/internal/follow"
 	"github.com/Rombond/tipsarr/backend/internal/i18n"
+	"github.com/Rombond/tipsarr/backend/internal/imdb"
 	"github.com/Rombond/tipsarr/backend/internal/issues"
 	"github.com/Rombond/tipsarr/backend/internal/jobs"
 	"github.com/Rombond/tipsarr/backend/internal/library"
@@ -155,8 +156,17 @@ func run(cfg config.Config) error {
 	lib.OnHistoryChanged = sugg.QueueRefresh
 	box := boxoffice.New(st, mediaSvc, os.Getenv("TIPSARR_BOXOFFICE_URL"))
 	jm.Register(jobs.Job{Name: "boxoffice-refresh", Every: 12 * time.Hour, InitialDelay: time.Minute, Run: box.Refresh})
+	// IMDb ratings for shows and episodes (issue #71): the daily files of the IMDb non-commercial
+	// datasets (licence: personal, non-commercial use; each server downloads them itself and keeps
+	// only its own shows). TIPSARR_IMDB_RATINGS=false turns the job off; TIPSARR_IMDB_URL points it
+	// at a fake (dev and demo).
+	imdbSvc := imdb.New(st, mediaSvc, os.Getenv("TIPSARR_IMDB_URL"))
+	if !dm.Enabled && os.Getenv("TIPSARR_IMDB_RATINGS") != "false" && os.Getenv("TIPSARR_IMDB_RATINGS") != "0" {
+		jm.Register(jobs.Job{Name: "imdb-ratings", Every: 24 * time.Hour, InitialDelay: 3 * time.Minute, Run: imdbSvc.Refresh})
+	}
 	reqSvc := requests.New(st, mediaSvc, hub, notifier, cfg.DryRun)
 	reqSvc.SetLibrary(lib)
+	reqSvc.SetIMDB(imdbSvc)
 	var followSvc *follow.Service
 	if !dm.Enabled { // a demo sandbox never pushes
 		followSvc = follow.New(st, pusher)
@@ -212,7 +222,7 @@ func run(cfg config.Config) error {
 	authSvc.SetSessionTTL(cfg.SessionTTL)
 	authSvc.SetRecheckGrace(cfg.RecheckGrace)
 	handler, _ := server.New(api.Deps{
-		Store: st, Stats: stats.New(st), Ratings: ratings.New(st), Auth: authSvc, ClientIP: trusted, Media: mediaSvc, Library: lib, Jobs: jm, Requests: reqSvc, Issues: issueSvc, Avatars: avatars.New(cfg.ConfigDir, st), Suggestions: sugg, Teasers: teaserSvc, Trailers: trailerFiles, BoxOffice: box, Marks: marks.New(st, mediaSvc), LoginLimiter: auth.NewLimiter(st), SetupToken: setupToken, SecureCookies: cfg.SecureCookies, Hub: hub, Notify: notifier, Push: pusher, Follow: followSvc,
+		Store: st, Stats: stats.New(st), Ratings: ratings.New(st), Auth: authSvc, ClientIP: trusted, Media: mediaSvc, Library: lib, Jobs: jm, Requests: reqSvc, Issues: issueSvc, Avatars: avatars.New(cfg.ConfigDir, st), Suggestions: sugg, Teasers: teaserSvc, Trailers: trailerFiles, BoxOffice: box, IMDB: imdbSvc, Marks: marks.New(st, mediaSvc), LoginLimiter: auth.NewLimiter(st), SetupToken: setupToken, SecureCookies: cfg.SecureCookies, Hub: hub, Notify: notifier, Push: pusher, Follow: followSvc,
 		DryRun: cfg.DryRun, Demo: dm.Enabled, ConfigDir: cfg.ConfigDir, ImageBaseURL: os.Getenv("TIPSARR_TMDB_IMAGE_URL"),
 	})
 	if cfg.DryRun {

@@ -4,6 +4,13 @@ private fun MediaType.path() = if (this == MediaType.Movie) "movie" else "tv"
 
 suspend fun TipsarrApi.detail(type: MediaType, id: Int): MediaDetail = get("/media/${type.path()}/$id", MediaDetail.serializer())
 
+/** A movie collection (saga) with its parts, as the collection screen shows them. */
+suspend fun TipsarrApi.collection(id: Int): CollectionDetail = get("/collection/$id", CollectionDetail.serializer())
+
+/** Requests the given parts of a collection; the ones the server declines come back in `skipped`, with their code. */
+suspend fun TipsarrApi.requestCollection(id: Int, tmdbIds: List<Int>, profileId: Int? = null, folder: String? = null): CollectionRequestResult =
+    post("/collection/$id/request", CollectionRequestBody(tmdbIds, profileId, folder), CollectionRequestBody.serializer(), CollectionRequestResult.serializer())
+
 suspend fun TipsarrApi.episodes(tmdbId: Int, season: Int): List<Episode> =
     get("/media/tv/$tmdbId/seasons/$season", SeasonDetail.serializer()).episodes
 

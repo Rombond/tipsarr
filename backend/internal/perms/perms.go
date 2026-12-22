@@ -35,6 +35,9 @@ const (
 	ViewIssues         Mask = 2097152 // see everyone's issues
 	CreateIssues       Mask = 4194304 // report a problem with a title
 
+	// Tipsarr's own flags: far above Seerr's numbers so a future Seerr flag never collides.
+	SearchAdult Mask = 1 << 40 // may include titles flagged adult on TMDB in search
+
 	// Reserved: part of the mask so the numbers match Seerr, but no feature uses them yet.
 	AutoRequest      Mask = 8388608
 	AutoRequestMovie Mask = 16777216
@@ -76,6 +79,7 @@ var Catalog = []Flag{
 	{Name: "manageIssues", Value: ManageIssues, Group: "issues", Implies: []string{"viewIssues", "createIssues"}},
 	{Name: "viewIssues", Value: ViewIssues, Group: "issues"},
 	{Name: "createIssues", Value: CreateIssues, Group: "issues"},
+	{Name: "searchAdult", Value: SearchAdult, Group: "requests"},
 	{Name: "autoRequest", Value: AutoRequest, Group: "reserved", Reserved: true, Implies: []string{"autoRequestMovie", "autoRequestTV"}},
 	{Name: "autoRequestMovie", Value: AutoRequestMovie, Group: "reserved", Reserved: true},
 	{Name: "autoRequestTV", Value: AutoRequestTV, Group: "reserved", Reserved: true},

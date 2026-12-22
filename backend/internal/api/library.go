@@ -108,12 +108,22 @@ func registerLibrary(api huma.API, d Deps) {
 			}
 			out.Items = append(out.Items, it)
 		}
-		refs := make([]media.PosterRef, len(out.Items))
-		for i, it := range out.Items {
-			refs[i] = media.PosterRef{Type: it.Type, TMDBID: int(it.TMDBID)}
+		// TMDB posters are a fallback only for titles Jellyfin has no image for (#104). The web
+		// shows posterUrl (Jellyfin); asking TMDB for every item blocked the request on up to
+		// 48 calls (0.6-5.3 s cold). Only items without a Jellyfin image hit TMDB now.
+		var refs []media.PosterRef
+		var itemIdx []int
+		for i := range out.Items {
+			if out.Items[i].PosterURL == "" {
+				refs = append(refs, media.PosterRef{Type: out.Items[i].Type, TMDBID: int(out.Items[i].TMDBID)})
+				itemIdx = append(itemIdx, i)
+			}
 		}
-		for i, path := range d.Media.Posters(ctx, media.Opts{Language: u.Language, Region: u.Region}, refs) {
-			out.Items[i].TMDBPoster = path
+		if len(refs) > 0 {
+			paths := d.Media.Posters(ctx, media.Opts{Language: u.Language, Region: u.Region}, refs)
+			for j, path := range paths {
+				out.Items[itemIdx[j]].TMDBPoster = path
+			}
 		}
 		return &struct{ Body libraryList }{out}, nil
 	})

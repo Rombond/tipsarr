@@ -1,1 +1,8 @@
-Première version de l'app Tipsarr : découvre, demande et suis films et séries sur ton propre serveur Tipsarr, avec notifications push, connexion Face ID sur iOS et affichage complet sur iPad et tablette.
+• Les notifications affichent le poster, le titre et le nom de la personne qui a fait la demande.
+• Les notifications « Nouvelle demande » disparaissent une fois la demande traitée.
+• La page d'un film affiche sa collection, et tu peux demander d'un coup les films manquants.
+• Demande les saisons manquantes d'une série déjà demandée en partie.
+• Nouvel affichage sur iPad, iPhone Duo et iPhone tenu à l'horizontale.
+• Des corrections, dont le profil de qualité des titres importés.
+
+Certaines nouveautés demandent un serveur Tipsarr à jour.

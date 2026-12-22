@@ -75,10 +75,12 @@ func (s *Service) pollOne(ctx context.Context, c *servarr.Client, r *store.Reque
 		var m *servarr.Movie
 		if m, err = c.Movie(ctx, int(r.ServarrID)); err == nil {
 			done = m.HasFile
+			s.syncProfile(ctx, c, r, m.QualityProfileID, m.RootFolderPath)
 		}
 	} else {
 		var sr *servarr.Series
 		if sr, err = c.Series(ctx, int(r.ServarrID)); err == nil {
+			s.syncProfile(ctx, c, r, sr.QualityProfileID, sr.RootFolderPath)
 			if rs, rerr := s.store.RequestSeasons(ctx, []string{r.ID}); rerr == nil {
 				want = rs[r.ID]
 			} else {
@@ -95,6 +97,7 @@ func (s *Service) pollOne(ctx context.Context, c *servarr.Client, r *store.Reque
 				sr.NoteUnscheduled(eps)
 			}
 			done = sr.SeasonsDone(want)
+			s.noteToAir(r.ID, sr)
 			var pct int
 			pct, seasons = showProgress(sr, recs)
 			if len(recs) > 0 {
@@ -123,7 +126,7 @@ func (s *Service) pollOne(ctx context.Context, c *servarr.Client, r *store.Reque
 		if err := s.markAvailable(ctx, r); err != nil {
 			return err
 		}
-		s.refreshLibrary()
+		s.followUpLibrary(r, s.requestedSeasons(ctx, r)...)
 		return nil
 	}
 
@@ -169,6 +172,38 @@ func (s *Service) pollOne(ctx context.Context, c *servarr.Client, r *store.Reque
 		s.changed(ctx, r) // clients refetch the per-season percentages
 	}
 	return nil
+}
+
+// syncProfile keeps the quality profile and root folder of a request in step with what
+// Radarr/Sonarr has for it. Titles imported while Tipsarr did not know the profile (profile_id 0)
+// are backfilled on the next poll; requests Tipsarr sent keep the profile they were sent with,
+// because Radarr/Sonarr holds that one. UpdateRequestIf leaves a status changed meanwhile alone;
+// errors are logged only, never disturb the poll.
+func (s *Service) syncProfile(ctx context.Context, c *servarr.Client, r *store.Request, profileID int, rootFolder string) {
+	newProfile := profileID > 0 && profileID != r.ProfileID
+	newFolder := rootFolder != "" && rootFolder != r.RootFolder
+	if !newProfile && !newFolder {
+		return
+	}
+	if newFolder {
+		r.RootFolder = rootFolder
+	}
+	if newProfile {
+		r.ProfileID = profileID
+		if profiles, perr := c.QualityProfiles(ctx); perr != nil {
+			slog.Warn("sync profile: read quality profiles", "id", r.ID, "err", perr) // keep the old UHD
+		} else {
+			r.UHD = b2i(servarr.IsUHD(profiles, profileID))
+		}
+	}
+	ok, uerr := s.store.UpdateRequestIf(ctx, r, store.StatusApproved)
+	if uerr != nil {
+		slog.Warn("sync profile: update request", "id", r.ID, "err", uerr)
+		return
+	}
+	if ok {
+		s.changed(ctx, r)
+	}
 }
 
 // markAvailable turns a request available. The webhook and the push wait in SendDueAlerts until the
@@ -245,9 +280,11 @@ func (s *Service) CloseFulfilled(ctx context.Context) error {
 		if !ok {
 			continue // sent, declined or deleted meanwhile
 		}
+		was := r.Status
 		r.Status, r.AvailableAt = store.StatusAvailable, s.now().Unix()
 		s.clearProgress(r.ID)
 		s.announceAvailable(ctx, r)
+		s.withdrawCreated(r, was)
 	}
 	s.mu.Lock()
 	s.libGenSeen = gen
@@ -343,5 +380,6 @@ func (s *Service) clearProgress(id string) {
 	s.mu.Lock()
 	delete(s.progress, id)
 	delete(s.seasons, id)
+	delete(s.toAir, id)
 	s.mu.Unlock()
 }

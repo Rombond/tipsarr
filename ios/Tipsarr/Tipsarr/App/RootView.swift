@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct RootView: View {
+    @Environment(\.scenePhase) private var scenePhase
     @State private var session = SessionManager()
     @State private var push = PushManager.shared
 
@@ -14,7 +15,7 @@ struct RootView: View {
             case .login(let server, let username):
                 LoginView(server: server, prefillUsername: username)
             case .offline:
-                StateView.offline { Task { await session.retry() } }
+                OfflineLaunchView()
             case .failed(let message, let detail):
                 FailedView(message: message, detail: detail)
             case .updateRequired(let minVersion):
@@ -29,6 +30,9 @@ struct RootView: View {
         .onOpenURL { url in Task { await session.handle(url) } }
         .animation(.easeOut(duration: Tokens.Motion.normal), value: session.phase)
         .task { await session.start() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await session.restoreAccounts() } }
+        }
         // A tapped alert opens its request or issue (also when the tap launched the app).
         .task(id: push.tap) {
             guard let tap = push.tap else { return }

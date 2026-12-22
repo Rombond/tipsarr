@@ -142,6 +142,7 @@ struct BoxOfficeRail: View {
                             }
                             .padding(.horizontal, Tokens.Spacing.lg)
                         }
+                        .paneScroll(id: { route in entries.first { $0.item?.route == route }?.id })
                     }
                 }
             }

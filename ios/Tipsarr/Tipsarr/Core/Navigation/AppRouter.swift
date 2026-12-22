@@ -47,34 +47,23 @@ final class AppRouter {
     }
 
     /// Shows the screen of a link. Titles open at the root of their tab with the new screen on top.
-    func open(_ target: DeepLinkTarget, api: TipsarrAPI, pane: DetailPane? = nil) async {
+    func open(_ target: DeepLinkTarget, api: TipsarrAPI) async {
         switch target {
         case .media(let type, let id):
             let route = MediaRoute(type: type, tmdbId: id, title: "")
-            if let pane {
-                // Unfolded Duo: the title opens in the right pane.
-                pane.content = .media(route)
-                tab = .discover
-            } else {
-                discoverPath = NavigationPath()
-                discoverPath.append(route)
-                tab = .discover
-            }
+            discoverPath = NavigationPath()
+            discoverPath.append(route)
+            tab = .discover
         case .request(let id):
             guard let record = try? await api.request(id: id) else { return tab = .requests }
             requestsPath = NavigationPath()
             requestsPath.append(record)
             requestsSelection = record.id
-            pane?.content = .request(record)
             tab = .requests
         case .issue(let id):
-            if let pane {
-                pane.content = .profile(.issue(id))
-            } else {
-                profilePath = NavigationPath()
-                profilePath.append(ProfileRoute.issue(id))
-                profileOpen = true
-            }
+            profilePath = NavigationPath()
+            profilePath.append(ProfileRoute.issue(id))
+            profileOpen = true
         case .library:
             libraryPath = NavigationPath()
             tab = .library

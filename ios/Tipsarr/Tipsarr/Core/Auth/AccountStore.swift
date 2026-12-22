@@ -6,12 +6,24 @@ import Observation
 final class AccountStore {
     private static let activeKey = "activeAccountID"
 
-    private(set) var accounts: [Account]
+    private(set) var accounts: [Account] = []
     private(set) var activeID: String?
 
     var active: Account? { accounts.first { $0.id == activeID } }
 
-    init() {
+    init() { load() }
+
+    /// The Keychain cannot be read between a restart and the first unlock, when the system may already launch the app in
+    /// the background (a silent push, prewarming): the list is then empty although nobody signed out. Reads it again.
+    /// True when accounts came back.
+    func reloadIfEmpty() -> Bool {
+        guard accounts.isEmpty else { return false }
+        load()
+        return !accounts.isEmpty
+    }
+
+    private func load() {
+        KeychainStore.moveToSharedGroup()
         let stored = KeychainStore.all().sorted { $0.lastUsed > $1.lastUsed }
         let saved = UserDefaults.standard.string(forKey: Self.activeKey)
         accounts = stored

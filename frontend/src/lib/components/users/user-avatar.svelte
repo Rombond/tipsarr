@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { Avatar, AvatarFallback } from '$lib/components/ui/avatar';
+	import { Avatar, AvatarFallback, AvatarImage } from '$lib/components/ui/avatar';
 	import { auth } from '$lib/stores/auth.svelte';
 
 	let { id, name, class: className = 'size-9' }: { id: string; name: string; class?: string } = $props();
@@ -20,7 +20,7 @@
 
 <Avatar class={className}>
 	{#if loaded}
-		<img src="/api/v1/users/{id}/avatar?v={auth.avatarV}" alt="" class="aspect-square size-full object-cover" />
+		<AvatarImage src="/api/v1/users/{id}/avatar?v={auth.avatarV}" alt="" />
 	{:else}
 		<AvatarFallback>{(name || '?').slice(0, 2).toUpperCase()}</AvatarFallback>
 	{/if}

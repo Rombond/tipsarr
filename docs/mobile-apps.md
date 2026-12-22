@@ -28,7 +28,23 @@ next launch uses the new ones. A region you picked (in the app, on the web or on
 ## Notifications
 
 See [push notifications](push-notifications.md). The admin turns push on for the server; each person then allows
-notifications on their phone and chooses the categories in the app's settings.
+notifications on their phone and chooses the categories in the app's settings. They show the poster, the title and who did it, fetched from your
+server.
+
+## Wide screens
+
+On the iPhone Duo unfolded and held sideways, and on an unfolded Android foldable held sideways, Discover and Library
+show the title you pick beside the list: the list keeps the left half and the detail opens in the right half,
+replacing it when you pick another. Two buttons on the detail's bar drive it: one expands the detail to the full
+screen (the same button brings it back to the split), and one closes it and returns the list to full width. On
+Android, Back collapses an expanded title before going back anywhere else. On every other screen — phone, folded
+phone, tablet — the list takes the whole screen and a title opens as its own page.
+
+On Android, wide windows — a tablet, an unfolded phone — get more room to work with: the tabs move to a rail at the
+side, which a menu button expands or collapses (it starts collapsed; on all but the largest windows it stays
+collapsed, and its button hides, while a list is split beside a page); held sideways, the Requests tab shows the request
+list beside its detail and Settings shows its list beside the open page; and Search shows recent searches and genres
+in two columns.
 
 ## Compatibility
 

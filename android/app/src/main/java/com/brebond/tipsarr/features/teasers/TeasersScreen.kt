@@ -16,13 +16,15 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.asPaddingValues
-import androidx.compose.foundation.layout.calculateStartPadding
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -35,9 +37,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.geometry.Offset
 import com.brebond.tipsarr.ui.ScoreLabel
 import kotlinx.coroutines.delay
@@ -55,7 +55,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.VerticalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
@@ -166,18 +165,17 @@ fun TeasersScreen(
     val tablet = LocalConfiguration.current.smallestScreenWidthDp >= 600
     val tableTop = rememberTableTop()
     var top by remember { mutableStateOf(0.dp) }
-    // The whole width on a phone (also sideways); a narrow 9:16 column in the middle on a tablet.
+    // Every page fills the whole area on every device: wide windows get no phone-shaped column (as iOS).
     BoxWithConstraints(modifier.fillMaxSize().background(Color.Black).foldOffset { top = it }, contentAlignment = Alignment.Center) {
         // Half folded like a laptop: the whole width, the trailer above the fold and its controls below it.
         val fold = tableTop?.let { TableTop(it.top - top, it.bottom - top) }?.takeIf { it.top > 0.dp && it.bottom < maxHeight }
-        val column = if (tablet && fold == null) minOf(maxWidth, maxHeight * 9f / 16f) else maxWidth
         val landscape = !tablet && fold == null && maxWidth > maxHeight
-        Box(Modifier.width(column).fillMaxHeight()) {
+        Box(Modifier.fillMaxSize()) {
             when (model.phase) {
                 Phase.Idle, Phase.Loading -> Waiting(model, api, onOpenItem, preparing = false)
                 is Phase.Failed -> DarkState(stringResource(R.string.m_teasers_error), stringResource(R.string.common_retry)) { scope.launch { model.refresh() } }
                 Phase.Loaded -> if (model.preparing) Waiting(model, api, onOpenItem, preparing = true)
-                else Feed(model, api, me, settings, landscape, fold, onOpenItem)
+                else Feed(model, api, me, settings, landscape, tablet, fold, onOpenItem)
             }
         }
     }
@@ -252,7 +250,7 @@ private fun DarkState(text: String, actionTitle: String? = null, onAction: () ->
 }
 
 @Composable
-private fun Feed(model: TeasersModel, api: TipsarrApi, me: () -> Profile, settings: AppSettings, landscape: Boolean, fold: TableTop?, onOpenItem: (MediaItem) -> Unit) {
+private fun Feed(model: TeasersModel, api: TipsarrApi, me: () -> Profile, settings: AppSettings, landscape: Boolean, tablet: Boolean, fold: TableTop?, onOpenItem: (MediaItem) -> Unit) {
     val context = LocalContext.current
     val toast = LocalToast.current
     val scope = rememberCoroutineScope()
@@ -337,6 +335,7 @@ private fun Feed(model: TeasersModel, api: TipsarrApi, me: () -> Profile, settin
                 muted = settings.teaserMuted,
                 showHint = index == 0 && !hintGone,
                 landscape = landscape,
+                tablet = tablet,
                 fold = fold,
                 uiHidden = model.uiHidden,
                 onUiHidden = { model.uiHidden = it },
@@ -377,6 +376,7 @@ private fun TeaserCard(
     muted: Boolean,
     showHint: Boolean,
     landscape: Boolean,
+    tablet: Boolean,
     fold: TableTop?,
     uiHidden: Boolean,
     mayRequest: Boolean,
@@ -402,9 +402,9 @@ private fun TeaserCard(
     val setPinching by rememberUpdatedState(onPinching)
     val hidden = uiHidden || pinching
     val scale by animateFloatAsState(pinchScale, if (pinching) snap() else spring(), label = "pinch")
-    // Sideways, the notch side: the title and description keep clear of it; the action buttons do not.
-    val leading = if (landscape) WindowInsets.safeDrawing.asPaddingValues().calculateStartPadding(LocalLayoutDirection.current) else 0.dp
-    val bottom = Tokens.Spacing.xl + 16.dp
+    // A phone held sideways is too short for the five buttons at full spacing: less between them, and below just
+    // enough to clear the scrub bar's 28 dp touch area (272 + 28 = 300 dp, which fits).
+    val bottom = if (landscape) 28.dp else Tokens.Spacing.xl + 16.dp
 
     LaunchedEffect(active) { if (!active) { paused = false; fast = false } }
     // The screen does not go to sleep while this trailer plays (not paused, not in the background); cleared on leave.
@@ -569,20 +569,39 @@ private fun TeaserCard(
             } else {
                 Box(Modifier.fillMaxWidth().fillMaxHeight(0.5f).align(Alignment.BottomCenter).background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.75f)))))
 
-                // Like iOS: the title block on the left, the round actions on the right, both resting on the same bottom line.
+                // Like iOS: the title block on the left, the round actions on the right, both resting on the same bottom
+                // line. A phone keeps the actions in a column (tighter sideways so five fit); a tablet lays them in a row
+                // at the bottom right and caps the text at 560 dp so the lines stay readable.
                 Row(
                     Modifier.align(Alignment.BottomCenter).navigationBarsPadding().fillMaxWidth()
-                        .padding(start = Tokens.Spacing.lg + leading, end = Tokens.Spacing.lg, bottom = bottom),
+                        .padding(start = Tokens.Spacing.lg, end = Tokens.Spacing.lg, bottom = bottom),
                     horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.lg),
                     verticalAlignment = Alignment.Bottom,
                 ) {
-                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm), content = info)
-                    Column(verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.lg), horizontalAlignment = Alignment.CenterHorizontally) { actions() }
+                    Box(Modifier.weight(1f)) {
+                        // Sideways the text keeps clear of the notch; where the navigation rail already takes that side
+                        // the consumed insets drop the padding. The action buttons do not keep clear.
+                        Column(
+                            Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Start))
+                                .padding(start = if (landscape) Tokens.Spacing.lg else 0.dp)
+                                .then(if (tablet) Modifier.widthIn(max = 560.dp) else Modifier),
+                            verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm), content = info,
+                        )
+                    }
+                    if (tablet) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.lg), verticalAlignment = Alignment.CenterVertically) { actions() }
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(if (landscape) Tokens.Spacing.sm else Tokens.Spacing.lg), horizontalAlignment = Alignment.CenterHorizontally) { actions() }
+                    }
                 }
             }
         }
 
-        if (video != null && video.ready && !hidden && fold == null) ScrubBar(video, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        // A tablet stops the progress line a gutter short of both edges; a phone keeps it edge to edge.
+        if (video != null && video.ready && !hidden && fold == null) ScrubBar(
+            video, Modifier.align(Alignment.BottomCenter).navigationBarsPadding()
+                .then(if (tablet) Modifier.padding(horizontal = Tokens.Spacing.lg) else Modifier),
+        )
 
         if (fast) {
             Row(

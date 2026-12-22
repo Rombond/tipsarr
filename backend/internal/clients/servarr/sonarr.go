@@ -8,14 +8,16 @@ import (
 )
 
 type Series struct {
-	ID         int    `json:"id"`
-	Title      string `json:"title"`
-	TVDBID     int    `json:"tvdbId"`
-	TMDBID     int    `json:"tmdbId"`
-	TitleSlug  string `json:"titleSlug"`
-	Monitored  bool   `json:"monitored"`
-	Year       int    `json:"year"`
-	Statistics struct {
+	ID               int    `json:"id"`
+	Title            string `json:"title"`
+	TVDBID           int    `json:"tvdbId"`
+	TMDBID           int    `json:"tmdbId"`
+	TitleSlug        string `json:"titleSlug"`
+	Monitored        bool   `json:"monitored"`
+	Year             int    `json:"year"`
+	QualityProfileID int    `json:"qualityProfileId"`
+	RootFolderPath   string `json:"rootFolderPath"`
+	Statistics       struct {
 		EpisodeFileCount int `json:"episodeFileCount"`
 		EpisodeCount     int `json:"episodeCount"`
 	} `json:"statistics"`
@@ -42,6 +44,10 @@ type SeriesSeason struct {
 // episodeCount only counts aired episodes, so an airing season looks complete as soon as the aired
 // ones are on disk.
 func (sn SeriesSeason) Airing() bool { return sn.Statistics.NextAiring != "" || sn.Unscheduled > 0 }
+
+// ToAir is true when the season cannot be complete yet: it is still airing, or it is announced and
+// Sonarr lists no episode of it so far.
+func (sn SeriesSeason) ToAir() bool { return sn.Airing() || sn.Statistics.TotalEpisodeCount == 0 }
 
 // mayHideUnscheduled: by its statistics the season has nothing left to air and every counted episode
 // on disk, yet Sonarr lists episodes it does not count (undated ones, or unmonitored ones).

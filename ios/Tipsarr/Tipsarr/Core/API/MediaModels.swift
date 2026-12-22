@@ -12,6 +12,8 @@ struct SeasonInfo: Sendable, Hashable, Identifiable {
     var libraryEpisodes: Int = 0
     /// Sonarr already monitors the season and fetches what is missing.
     var monitored: Bool = false
+    /// An active request (anyone's) already covers the season.
+    var requested: Bool = false
     /// The library holds every announced episode: nothing left to request.
     var isComplete: Bool { episodeCount > 0 && libraryEpisodes >= episodeCount }
     /// Badges of the season: in the library, partly in it, and/or tracked by Sonarr (shown like an approved request).
@@ -19,7 +21,7 @@ struct SeasonInfo: Sendable, Hashable, Identifiable {
         if isComplete { return [.available] }
         var out: [RequestState] = []
         if libraryEpisodes > 0 { out.append(.partial) }
-        if monitored { out.append(.approved) }
+        if monitored { out.append(.approved) } else if requested { out.append(.requested) }
         return out
     }
     var id: Int { number }
@@ -82,9 +84,69 @@ struct MediaDetail: Sendable {
     var jellyfinServerID: String?
     var trailerKey: String?
     var imdbId: String?
+    /// The collection (saga) the movie belongs to; nil when the server knows no collection.
+    var collectionId: Int?
+    var collectionName: String?
+    var collectionBackdropPath: String?
 
     var year: String? { releaseDate.flatMap { $0.count >= 4 ? String($0.prefix(4)) : nil } }
     var route: MediaRoute { MediaRoute(type: type, tmdbId: tmdbId, title: title) }
+}
+
+/// One movie of a collection, as the collection screen shows it.
+struct CollectionPart: Sendable, Hashable, Identifiable {
+    var item: MediaItem
+    /// TMDB release date (`yyyy-MM-dd`); nil when the server has none.
+    var releaseDate: String?
+    var isAvailable: Bool
+    /// Not in the library and an open request covers it.
+    var isRequested: Bool
+
+    var id: Int { item.tmdbId }
+    var route: MediaRoute { item.route }
+
+    /// Out today or before: only these start ticked in the request sheet (the web compares the same way).
+    var isReleased: Bool {
+        guard let releaseDate, !releaseDate.isEmpty else { return false }
+        return releaseDate <= Self.today
+    }
+
+    /// `yyyy-MM-dd` in UTC, the day the web compares release dates to.
+    private static var today: String {
+        var style: Date.ISO8601FormatStyle = .iso8601
+        style.timeZone = TimeZone.gmt
+        return Date.now.formatted(style.year().month().day())
+    }
+}
+
+/// A movie collection (saga): every part with what the library holds and what is asked.
+struct CollectionDetail: Sendable {
+    var id: Int
+    var name: String
+    var overview: String?
+    var backdropPath: String?
+    var posterPath: String?
+    var parts: [CollectionPart]
+
+    var availableCount: Int { parts.filter(\.isAvailable).count }
+    var requestedCount: Int { parts.filter(\.isRequested).count }
+    var missingParts: [CollectionPart] { parts.filter { !$0.isAvailable && !$0.isRequested } }
+}
+
+/// A part the server refused to request, with the reason (the same codes as a refused single request).
+struct CollectionSkip: Sendable, Hashable, Identifiable {
+    var tmdbId: Int
+    var title: String
+    var code: String
+    var message: String
+
+    var id: Int { tmdbId }
+}
+
+/// What the server did with a "request the missing parts" call.
+struct CollectionRequestResult: Sendable {
+    var requestedCount: Int
+    var skipped: [CollectionSkip]
 }
 
 /// Scores out of their own scale: TMDB 0-10, IMDb 0-10, RT and Metacritic 0-100.

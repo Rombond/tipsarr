@@ -39,6 +39,7 @@ lint:
 ios-strings:
 	cp design/generated/Localizable.xcstrings ios/Tipsarr/Tipsarr/Localizable.xcstrings
 	cp design/generated/InfoPlist.xcstrings ios/Tipsarr/Tipsarr/InfoPlist.xcstrings
+	cp design/generated/NotificationService.xcstrings ios/Tipsarr/TipsarrNotificationService/Localizable.xcstrings
 	node design/ios-regions.mjs
 
 # Lists every language in locales/ and fails on a real problem (unknown key, changed placeholder). Missing translations are only listed.

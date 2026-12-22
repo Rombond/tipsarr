@@ -22,6 +22,7 @@ import (
 
 	"github.com/Rombond/tipsarr/backend/internal/clients/servarr"
 	"github.com/Rombond/tipsarr/backend/internal/events"
+	"github.com/Rombond/tipsarr/backend/internal/imdb"
 	"github.com/Rombond/tipsarr/backend/internal/media"
 	"github.com/Rombond/tipsarr/backend/internal/notify"
 	"github.com/Rombond/tipsarr/backend/internal/perms"
@@ -30,7 +31,7 @@ import (
 
 var (
 	ErrAlreadyAvailable = errors.New("already available in the library")
-	ErrDuplicate        = errors.New("this title already has an active request")
+	ErrDuplicate        = errors.New("this title or season already has an active request")
 	ErrAlreadyMonitored = errors.New("Radarr/Sonarr already monitors it and will fetch what is missing")
 	ErrNoInstance       = errors.New("no Radarr/Sonarr instance is configured for this media type")
 	ErrBadState         = errors.New("request is not in a state that allows this")
@@ -47,6 +48,8 @@ type Service struct {
 	hub    *events.Hub
 	notify *notify.Service
 	dryRun bool
+	// imdb serves the IMDb ratings of episodes (internal/imdb); nil = the feature is off.
+	imdb *imdb.Service
 	// newServarr builds a client for an instance; swapped in tests.
 	newServarr func(in *store.ServarrInstance) *servarr.Client
 
@@ -60,10 +63,14 @@ type Service struct {
 	libGenSeen int64 // library generation CloseFulfilled last checked; -1 = never
 	progress   map[string]Progress
 	seasons    map[string][]SeasonProgress // shows: per-season completion while in flight
+	toAir      map[string]map[int]bool     // shows: seasons that have yet to finish airing, while in flight
+
+	followUps      map[string]*followUp // request id -> library refreshes still due after its download
+	followUpDelays []time.Duration
 }
 
 func New(s *store.Store, m *media.Service, h *events.Hub, n *notify.Service, dryRun bool) *Service {
-	svc := &Service{store: s, media: m, hub: h, notify: n, dryRun: dryRun, progress: map[string]Progress{}, seasons: map[string][]SeasonProgress{}, now: time.Now, titleHold: titleHold, seasonHold: seasonHold, libGenSeen: -1}
+	svc := &Service{store: s, media: m, hub: h, notify: n, dryRun: dryRun, progress: map[string]Progress{}, seasons: map[string][]SeasonProgress{}, toAir: map[string]map[int]bool{}, now: time.Now, titleHold: titleHold, seasonHold: seasonHold, libGenSeen: -1, followUps: map[string]*followUp{}, followUpDelays: followUpDelays}
 	svc.newServarr = func(in *store.ServarrInstance) *servarr.Client {
 		return servarr.New(in.Kind, in.URL, in.APIKey, dryRun)
 	}
@@ -389,12 +396,14 @@ func (s *Service) Create(ctx context.Context, u *store.User, p CreateParams) (*V
 	if d.Monitored {
 		return nil, ErrAlreadyMonitored
 	}
-	active, err := s.store.ActiveRequestStatuses(ctx, p.Type, []int{p.TMDBID})
-	if err != nil {
-		return nil, err
-	}
-	if active[p.TMDBID] != "" {
-		return nil, ErrDuplicate
+	if p.Type == "movie" {
+		active, err := s.store.ActiveRequestStatuses(ctx, p.Type, []int{p.TMDBID})
+		if err != nil {
+			return nil, err
+		}
+		if active[p.TMDBID] != "" {
+			return nil, ErrDuplicate
+		}
 	}
 
 	var seasons []int
@@ -410,13 +419,23 @@ func (s *Service) Create(ctx context.Context, u *store.User, p CreateParams) (*V
 		if len(valid) == 0 {
 			return nil, fmt.Errorf("%w: this show has no seasons yet", ErrInvalid)
 		}
+		// an active request covers only its own seasons: the others stay requestable (#94)
+		requested, err := s.store.ActiveRequestedSeasons(ctx, p.TMDBID)
+		if err != nil {
+			return nil, err
+		}
 		if len(p.Seasons) == 0 {
 			for n := range valid {
-				if !done[n] {
+				if !done[n] && !requested[n] {
 					seasons = append(seasons, n) // "every season" means every season the library still lacks
 				}
 			}
 			if len(seasons) == 0 {
+				for n := range requested {
+					if valid[n] && !done[n] {
+						return nil, ErrDuplicate
+					}
+				}
 				for n := range tracked {
 					if tracked[n] {
 						return nil, ErrAlreadyMonitored
@@ -435,6 +454,9 @@ func (s *Service) Create(ctx context.Context, u *store.User, p CreateParams) (*V
 				}
 				if done[n] {
 					return nil, fmt.Errorf("%w: season %d is already in the library", ErrAlreadyAvailable, n)
+				}
+				if requested[n] {
+					return nil, fmt.Errorf("%w: season %d", ErrDuplicate, n)
 				}
 				if !seen[n] {
 					seen[n] = true
@@ -486,15 +508,18 @@ func (s *Service) Create(ctx context.Context, u *store.User, p CreateParams) (*V
 	ev := s.event(ctx, notify.RequestCreated, r, u.ID)
 	ev.Users, ev.Admins, ev.Needs = nil, true, int64(perms.ManageRequests)
 	s.notify.Send(ev)
-	s.notify.Push(notify.PushEvent{Name: "request.created", ID: r.ID, Subject: r.Title, Admins: true, Needs: int64(perms.ManageRequests), Skip: u.ID})
 
 	if mask.AutoApproves(p.Type, uhd) {
 		v, err := s.approve(ctx, u, r.ID, p.Overrides, true)
+		if err != nil { // may still wait for a decision
+			s.pushCreatedIfPending(ctx, r)
+		}
 		if errors.Is(err, ErrNoInstance) {
 			return s.view(ctx, r) // stays pending until a Radarr/Sonarr instance is configured
 		}
 		return v, err
 	}
+	s.pushCreated(r)
 	return s.view(ctx, r)
 }
 
@@ -586,6 +611,7 @@ func (s *Service) approve(ctx context.Context, by *store.User, id string, ov *Ov
 		}
 		r.UHD = b2i(uhd)
 	}
+	was := r.Status
 	r.DecidedBy, r.InstanceID, r.DeclineReason, r.Error = by.ID, inst.ID, "", ""
 	servarrID, sendErr := s.send(ctx, client, r, profile, root, seriesType)
 	switch {
@@ -618,6 +644,9 @@ func (s *Service) approve(ctx context.Context, by *store.User, id string, ov *Ov
 		}
 	}
 	s.changed(ctx, r)
+	if !auto { // approved as it was made: no alert went out
+		s.withdrawCreated(r, was)
+	}
 	if r.Status == store.StatusFailed {
 		s.notify.Send(s.event(ctx, notify.RequestFailed, r, by.ID))
 		s.notify.Push(notify.PushEvent{Name: "request.failed", ID: r.ID, Subject: r.Title, Users: []string{r.RequestedBy}, Skip: by.ID})
@@ -704,6 +733,7 @@ func (s *Service) Decline(ctx context.Context, by *store.User, id, reason string
 	if r.Status != store.StatusPending && r.Status != store.StatusFailed {
 		return nil, ErrBadState
 	}
+	was := r.Status
 	r.Status, r.DecidedBy, r.DeclineReason = store.StatusDeclined, by.ID, truncate(reason, 500)
 	ok, err := s.store.UpdateRequestIf(ctx, r, store.StatusPending, store.StatusFailed)
 	if err != nil {
@@ -714,6 +744,7 @@ func (s *Service) Decline(ctx context.Context, by *store.User, id, reason string
 	}
 	s.record(ctx, r.ID, "declined", by.ID, r.DeclineReason)
 	s.changed(ctx, r)
+	s.withdrawCreated(r, was)
 	s.notify.Send(s.event(ctx, notify.RequestDeclined, r, by.ID))
 	s.notify.Push(notify.PushEvent{Name: "request.declined", ID: r.ID, Subject: r.Title, Users: []string{r.RequestedBy}, Skip: by.ID})
 	return s.view(ctx, r)
@@ -745,6 +776,7 @@ func (s *Service) Delete(ctx context.Context, u *store.User, id string) error {
 	if s.live != nil {
 		s.live.Removed(id)
 	}
+	s.withdrawCreated(r, r.Status)
 	return nil
 }
 

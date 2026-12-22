@@ -1,7 +1,8 @@
 import SwiftUI
 
 enum TipsarrButtonKind: Sendable {
-    case primary, secondary, tonal, ghost, destructive
+    /// `success`: the green "it is ready" action (Open in Jellyfin).
+    case primary, secondary, tonal, ghost, destructive, success
 }
 
 struct TipsarrButtonStyle: ButtonStyle {
@@ -37,6 +38,8 @@ struct TipsarrButtonStyle: ButtonStyle {
         case .primary: Tokens.palette.primaryFg
         case .secondary, .tonal, .ghost: Tokens.palette.fg
         case .destructive: Tokens.palette.bg
+        // Dark text: white on this green is only 2.5:1.
+        case .success: .black
         }
     }
 
@@ -47,6 +50,7 @@ struct TipsarrButtonStyle: ButtonStyle {
         case .tonal: Tokens.palette.muted
         case .ghost: .clear
         case .destructive: Tokens.palette.destructive
+        case .success: Tokens.Status.available
         }
     }
 }

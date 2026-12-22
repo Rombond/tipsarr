@@ -37,6 +37,7 @@ type settingsBody struct {
 	BoxOfficeRegions         string `json:"boxofficeRegions" doc:"Comma-separated box-office region codes, e.g. US,GB,FR"`
 	WebhookPath              string `json:"webhookPath" doc:"Path for the Jellyfin webhook plugin to call, with the secret in the X-Tipsarr-Token header (read it with POST /admin/secrets/jellyfin_webhook/reveal)"`
 	WebhookTokenConfigured   bool   `json:"webhookTokenConfigured" doc:"The Jellyfin webhook secret exists; it is never returned here"`
+	WebhookLastAt            int64  `json:"webhookLastAt" doc:"When the last Jellyfin webhook with a valid token arrived (Unix seconds); 0 = never"`
 	DryRun                   bool   `json:"dryRun" doc:"When true nothing is ever sent to Radarr/Sonarr"`
 	OIDCIssuer               string `json:"oidcIssuer" doc:"OpenID Connect provider (Authelia), e.g. https://auth.example.org"`
 	OIDCClientID             string `json:"oidcClientId"`
@@ -151,7 +152,7 @@ func registerAdmin(api huma.API, d Deps) {
 			PushEnabled: pushOn == "true", PushText: pushText == "true", PushRelayURL: pushURL, PushRelayKeyConfigured: pushKey != "",
 			PushKeyPublic: pushPublic == "true" && pushKey != "", PushDailyQuota: quota, PushPausedUntil: paused, PushDefaultRelayURL: push.DefaultRelayURL,
 			JellyfinURL: url, JellyfinPublicURL: publicURL, TMDBConfigured: key != "", DryRun: d.DryRun,
-			JellyfinAPIKeyConfigured: jfKey != "", BoxOfficeRegions: regions, WebhookPath: "/api/v1/hooks/jellyfin", WebhookTokenConfigured: secret != "", ServarrAutoImport: autoImport != "false", DefaultLanguage: ldapGet(ctx, d, media.SettingDefaultLanguage), AppPublicURL: ldapGet(ctx, d, notify.SettingPublicURL),
+			JellyfinAPIKeyConfigured: jfKey != "", BoxOfficeRegions: regions, WebhookPath: "/api/v1/hooks/jellyfin", WebhookTokenConfigured: secret != "", WebhookLastAt: webhookLastAt(ctx, d), ServarrAutoImport: autoImport != "false", DefaultLanguage: ldapGet(ctx, d, media.SettingDefaultLanguage), AppPublicURL: ldapGet(ctx, d, notify.SettingPublicURL),
 			LDAPURL: ldapGet(ctx, d, avatars.SettingLDAPURL), LDAPBindDN: ldapGet(ctx, d, avatars.SettingLDAPBindDN), LDAPBaseDN: ldapGet(ctx, d, avatars.SettingLDAPBaseDN), LDAPPasswordSet: ldapGet(ctx, d, avatars.SettingLDAPPassword) != "",
 			OIDCIssuer: oc.Issuer, OIDCClientID: oc.ClientID, OIDCClientSecretSet: oc.ClientSecret != "", OIDCAdminGroup: oc.AdminGroup, OIDCGroupsClaim: oc.GroupsClaim, OIDCUsernameClaim: oc.UsernameClaim,
 		}, nil
@@ -426,7 +427,16 @@ func ldapGet(ctx context.Context, d Deps, key string) string {
 	return v
 }
 
-const settingWebhookSecret = "hooks.jellyfin_secret"
+const (
+	settingWebhookSecret = "hooks.jellyfin_secret"
+	settingWebhookLastAt = "hooks.jellyfin_last_at"
+)
+
+func webhookLastAt(ctx context.Context, d Deps) int64 {
+	v, _ := d.Store.GetSetting(ctx, settingWebhookLastAt)
+	n, _ := strconv.ParseInt(v, 10, 64)
+	return n
+}
 
 // webhookSecret returns the shared secret for the Jellyfin webhook, generating it on first use.
 func webhookSecret(ctx context.Context, d Deps) (string, error) {
