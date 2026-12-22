@@ -298,7 +298,9 @@ private fun DetailHeader(detail: MediaDetail, badge: RequestState?) {
             Spacer(Modifier.height(116.dp))
         }
         Row(
-            Modifier.align(Alignment.BottomStart).padding(horizontal = GUTTER),
+            // The body column below: max 720 dp centred with the same gutter, so poster, title and text share a
+            // left edge; the backdrop above stays full width. Below 720 dp the row is the window, as before.
+            Modifier.widthIn(max = 720.dp).fillMaxWidth().align(Alignment.BottomCenter).padding(horizontal = GUTTER),
             horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.lg),
             verticalAlignment = Alignment.Bottom,
         ) {
@@ -318,18 +320,22 @@ private fun DetailHeader(detail: MediaDetail, badge: RequestState?) {
 
 @Composable
 private fun DetailSkeleton(title: String) {
-    Skeleton(Modifier.fillMaxSize().statusBarsPadding().padding(horizontal = GUTTER)) {
-        Column(Modifier.padding(top = 200.dp), verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.xl)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.lg), verticalAlignment = Alignment.Bottom) {
-                Box(Modifier.width(120.dp).height(120.dp * Tokens.Size.posterRatio).clip(RoundedCornerShape(Tokens.Radius.md)).background(Tokens.palette.border))
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm)) {
-                    Text(title, fontSize = Tokens.FontSize.title2, fontWeight = FontWeight.Bold, color = Tokens.palette.fg)
-                    SkeletonBlock(Modifier.width(90.dp), height = 12.dp)
+    Skeleton(Modifier.fillMaxSize().statusBarsPadding()) {
+        // The centred column of the loaded page, so the skeleton's poster, title and blocks share its left
+        // edge; below 720 dp the column is the window, as before.
+        Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Column(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = GUTTER).padding(top = 200.dp), verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.xl)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.lg), verticalAlignment = Alignment.Bottom) {
+                    Box(Modifier.width(120.dp).height(120.dp * Tokens.Size.posterRatio).clip(RoundedCornerShape(Tokens.Radius.md)).background(Tokens.palette.border))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm)) {
+                        Text(title, fontSize = Tokens.FontSize.title2, fontWeight = FontWeight.Bold, color = Tokens.palette.fg)
+                        SkeletonBlock(Modifier.width(90.dp), height = 12.dp)
+                    }
                 }
+                SkeletonBlock(height = 48.dp, cornerRadius = Tokens.Radius.md)
+                SkeletonBlock(height = 50.dp, cornerRadius = Tokens.Radius.md)
+                repeat(4) { SkeletonBlock(height = 14.dp) }
             }
-            SkeletonBlock(height = 48.dp, cornerRadius = Tokens.Radius.md)
-            SkeletonBlock(height = 50.dp, cornerRadius = Tokens.Radius.md)
-            repeat(4) { SkeletonBlock(height = 14.dp) }
         }
     }
 }

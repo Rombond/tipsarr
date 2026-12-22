@@ -40,6 +40,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.brebond.tipsarr.design.Tokens
@@ -55,14 +56,34 @@ private val RailExpandedWidth = 240.dp
 // icon in a 16 dp indicator. The header and footer line up with it.
 private val RailIconStart = 36.dp
 
+// The collapsed rail's width: Material 3's collapsed wide navigation rail is 96 dp.
+internal val CollapsedRailWidth = 96.dp
+
+// The window width above which an expanded rail can sit beside a split without squeezing the page.
+internal val RailSqueezeWidth = 1200.dp
+
+/** Below 1200 dp of window width, while one of the splits is on screen (the Settings split, the Requests split,
+ * or the hybrid with a title open), the rail is drawn collapsed and its menu button hidden: an expanded rail
+ * there squeezes the page to a column of single letters and the button could do nothing useful. The choice is
+ * not modified — when the split goes away the rail returns to it — and from 1200 dp up, or with no split on
+ * screen, the choice rules as before. */
+internal fun railSqueezed(windowWidth: Dp, settingsSplit: Boolean, requestsSplit: Boolean, hybridOpen: Boolean): Boolean =
+    windowWidth < RailSqueezeWidth && (settingsSplit || requestsSplit || hybridOpen)
+
+/** The width the Requests split is decided on: below 1200 dp the window minus the collapsed rail, so the rail
+ * and the split cannot flip each other (while a split is on screen the rail is collapsed there); from 1200 dp
+ * up the measured content width, as before. */
+internal fun splitWidthFor(windowWidth: Dp, contentWidth: Dp): Dp = if (windowWidth < RailSqueezeWidth) windowWidth - CollapsedRailWidth else contentWidth
+
 /**
  * The leading navigation bar for wide windows (>= 600 dp), the Material 3 wide navigation rail.
  *
  * Collapsed it shows only icons; expanded (the default at >= 1200 dp, toggled from the header menu
  * button — the choice is saved in [MainTabs], so it survives the rail leaving the composition) it also shows
  * labels, the app name and the account row. Below 480 dp tall it is forced collapsed and drops the header and
- * footer so the items still fit (scrolling if they do not). The bottom [NavigationBar] in [MainTabs] handles the
- * narrow phone case instead.
+ * footer so the items still fit (scrolling if they do not). [squeezed] — a split on screen below
+ * [RailSqueezeWidth] — draws it collapsed and hides its menu button without touching the choice. The bottom
+ * [NavigationBar] in [MainTabs] handles the narrow phone case instead.
  *
  * The rail is built from a single full-height column as its content: the built-in header slot
  * cannot pin a footer, so the header row, the tab items and the account footer are laid out here
@@ -83,12 +104,13 @@ internal fun WideNavRail(
     userChoice: Boolean?,
     onUserChoice: (Boolean) -> Unit,
     shortHeight: Boolean,
+    squeezed: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val state =
         rememberWideNavigationRailState(
             initialValue =
-                if (!shortHeight && (userChoice ?: expandedByDefault)) {
+                if (!shortHeight && !squeezed && (userChoice ?: expandedByDefault)) {
                     WideNavigationRailValue.Expanded
                 } else {
                     WideNavigationRailValue.Collapsed
@@ -97,10 +119,11 @@ internal fun WideNavRail(
     // The user's expanded/collapsed choice lives in MainTabs (saved), so it survives the rail leaving the
     // composition (Teasers hides the interface, a narrow window drops the rail); null means no choice yet and
     // the default rules. A window too short for the expanded rail forces it collapsed without forgetting the
-    // choice: when there is room again, the choice comes back. The toggle records the new choice; the effect
-    // animates the rail to it, snapping only when the height forces it.
-    LaunchedEffect(shortHeight, userChoice, expandedByDefault) {
-        if (shortHeight) {
+    // choice: when there is room again, the choice comes back. A split squeezing the rail below
+    // [RailSqueezeWidth] ([squeezed]) does the same. The toggle records the new choice; the effect
+    // animates the rail to it, snapping only when the height or the squeeze forces it.
+    LaunchedEffect(shortHeight, squeezed, userChoice, expandedByDefault) {
+        if (shortHeight || squeezed) {
             state.snapTo(WideNavigationRailValue.Collapsed)
         } else {
             val wanted = if (userChoice ?: expandedByDefault) WideNavigationRailValue.Expanded else WideNavigationRailValue.Collapsed
@@ -111,7 +134,7 @@ internal fun WideNavRail(
     }
     // The rail animates its width from `targetValue`, so items follow the same value (it flips
     // immediately on toggle, unlike `currentValue` which only settles at the end of the animation).
-    val expanded = !shortHeight && state.targetValue == WideNavigationRailValue.Expanded
+    val expanded = !shortHeight && !squeezed && state.targetValue == WideNavigationRailValue.Expanded
     val itemColors =
         WideNavigationRailItemDefaults.colors(
             selectedIconColor = Tokens.palette.primaryFg,
@@ -153,6 +176,7 @@ internal fun WideNavRail(
             } else {
                 RailHeader(
                     expanded = expanded,
+                    showMenu = !squeezed,
                     onMenu = {
                         // Record the toggle; the effect above animates the rail to the new choice.
                         onUserChoice(state.targetValue != WideNavigationRailValue.Expanded)
@@ -174,7 +198,7 @@ internal fun WideNavRail(
 }
 
 @Composable
-private fun RailHeader(expanded: Boolean, onMenu: () -> Unit) {
+private fun RailHeader(expanded: Boolean, showMenu: Boolean, onMenu: () -> Unit) {
     val context = LocalContext.current
     val menu: @Composable () -> Unit = {
         IconButton(onClick = onMenu) {
@@ -199,7 +223,8 @@ private fun RailHeader(expanded: Boolean, onMenu: () -> Unit) {
         }
     } else {
         Box(Modifier.fillMaxWidth().padding(vertical = Tokens.Spacing.sm), contentAlignment = Alignment.Center) {
-            menu()
+            // The button's slot stays when it is hidden by the squeeze, so the items below keep their place.
+            if (showMenu) menu() else Spacer(Modifier.size(48.dp))
         }
     }
 }

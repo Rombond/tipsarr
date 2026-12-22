@@ -40,7 +40,8 @@ Android, Back collapses an expanded title before going back anywhere else. On ev
 phone, tablet — the list takes the whole screen and a title opens as its own page.
 
 On Android, wide windows — a tablet, an unfolded phone — get more room to work with: the tabs move to a rail at the
-side, which a menu button expands or collapses (large tablets start expanded); the Requests tab shows the request
+side, which a menu button expands or collapses (large tablets start expanded; on a narrower window the rail stays
+collapsed, and its button hides, while a list is split beside a page); the Requests tab shows the request
 list beside its detail; Settings shows its list beside the open page; and Search shows recent searches and genres
 in two columns.
 
