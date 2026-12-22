@@ -1845,6 +1845,9 @@ components:
           description: "Bitmask: 1 my requests, 2 new requests to approve (admins), 4 issues"
           format: int64
           type: integer
+        enrich:
+          description: The app completes alerts itself with details from this server
+          type: boolean
         language:
           type: string
         platform:
@@ -1930,6 +1933,9 @@ components:
           maximum: 7
           minimum: 0
           type: integer
+        enrich:
+          description: "The app completes alerts itself (title, poster, names) with details it fetches from this server before showing them. Omitted = false: the relay's generic text is shown as is"
+          type: boolean
         language:
           description: Language of the alert text (en or fr); default en
           maxLength: 16

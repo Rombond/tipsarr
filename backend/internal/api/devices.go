@@ -24,11 +24,12 @@ type pushDevice struct {
 	Language   string `json:"language"`
 	Server     string `json:"server,omitempty"`
 	Categories int    `json:"categories" doc:"Bitmask: 1 my requests, 2 new requests to approve (admins), 4 issues"`
+	Enrich     bool   `json:"enrich,omitempty" doc:"The app completes alerts itself with details from this server"`
 	UpdatedAt  int64  `json:"updatedAt"`
 }
 
 func toPushDevice(d *store.Device) pushDevice {
-	return pushDevice{Platform: d.Platform, Sandbox: d.Sandbox, Language: d.Language, Server: d.Server, Categories: d.Categories, UpdatedAt: d.UpdatedAt}
+	return pushDevice{Platform: d.Platform, Sandbox: d.Sandbox, Language: d.Language, Server: d.Server, Categories: d.Categories, Enrich: d.Enrich, UpdatedAt: d.UpdatedAt}
 }
 
 type registerDeviceInput struct {
@@ -38,6 +39,7 @@ type registerDeviceInput struct {
 		Language   string `json:"language,omitempty" maxLength:"16" doc:"Language of the alert text (en or fr); default en"`
 		Server     string `json:"server,omitempty" maxLength:"255" doc:"Host (and port) the app uses to reach this server; sent back in every alert so a phone with several accounts opens the right one"`
 		Categories *int   `json:"categories,omitempty" minimum:"0" maximum:"7" doc:"Bitmask of the notifications wanted; default all (7), unchanged on refresh when omitted"`
+		Enrich     bool   `json:"enrich,omitempty" doc:"The app completes alerts itself (title, poster, names) with details it fetches from this server before showing them. Omitted = false: the relay's generic text is shown as is"`
 	}
 }
 
@@ -92,7 +94,7 @@ func registerDevices(api huma.API, d Deps) {
 		dev := &store.Device{
 			UserID: u.ID, SessionID: sess.ID, Platform: sess.Platform, PushToken: tok,
 			Server: server, Sandbox: in.Body.Sandbox && sess.Platform == "ios", AppVersion: sess.AppVersion, Language: lang,
-			Categories: store.PushAll,
+			Categories: store.PushAll, Enrich: in.Body.Enrich,
 		}
 		if in.Body.Categories != nil {
 			dev.Categories = *in.Body.Categories

@@ -2661,6 +2661,8 @@ export interface components {
              * @description Bitmask: 1 my requests, 2 new requests to approve (admins), 4 issues
              */
             categories: number;
+            /** @description The app completes alerts itself with details from this server */
+            enrich?: boolean;
             language: string;
             /** @enum {string} */
             platform: "ios" | "android";
@@ -2711,6 +2713,8 @@ export interface components {
              * @description Bitmask of the notifications wanted; default all (7), unchanged on refresh when omitted
              */
             categories?: number;
+            /** @description The app completes alerts itself (title, poster, names) with details it fetches from this server before showing them. Omitted = false: the relay's generic text is shown as is */
+            enrich?: boolean;
             /** @description Language of the alert text (en or fr); default en */
             language?: string;
             /** @description APNs device token (hex) or FCM registration token */
