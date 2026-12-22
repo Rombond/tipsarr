@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -45,6 +46,14 @@ import com.brebond.tipsarr.design.Tokens
 import com.brebond.tipsarr.design.palette
 import com.brebond.tipsarr.features.profile.AvatarView
 import com.brebond.tipsarr.features.settings.AppIconChoice
+
+// The expanded rail's content width: the component's expanded minimum is 220 dp and its maximum 360 dp, and
+// the header and footer rows fill the content, so without a cap the rail takes the maximum.
+private val RailExpandedWidth = 240.dp
+
+// Where the items' icons start from the rail's edge: Material 3 pads each item by 20 dp and wraps the 24 dp
+// icon in a 16 dp indicator. The header and footer line up with it.
+private val RailIconStart = 36.dp
 
 /**
  * The leading navigation bar for wide windows (>= 600 dp), the Material 3 wide navigation rail.
@@ -107,14 +116,19 @@ internal fun WideNavRail(
         WideNavigationRailItemDefaults.colors(
             selectedIconColor = Tokens.palette.primaryFg,
             selectedTextColorTopIconPosition = Tokens.palette.fg,
-            selectedTextColorStartIconPosition = Tokens.palette.fg,
+            // With the start icon position the label sits inside the indicator pill (primary), so it takes
+            // the colour that reads on it, not the plain foreground.
+            selectedTextColorStartIconPosition = Tokens.palette.primaryFg,
             selectedIndicatorColor = Tokens.palette.primary,
             unselectedIconColor = Tokens.palette.mutedFg,
             unselectedTextColor = Tokens.palette.mutedFg,
         )
 
     val items: @Composable () -> Unit = {
-        tabs.forEach { item ->
+        tabs.forEachIndexed { index, item ->
+            // Collapsed, consecutive items touch - one's badge sits under the previous icon - so give them
+            // room. Expanded, the items carry their own spacing.
+            if (index > 0 && !expanded) Spacer(Modifier.height(Tokens.Spacing.md))
             WideNavigationRailItem(
                 selected = current == item,
                 onClick = { onTab(item) },
@@ -132,7 +146,7 @@ internal fun WideNavRail(
         colors = WideNavigationRailDefaults.colors(containerColor = Tokens.palette.card, contentColor = Tokens.palette.fg),
         contentPadding = PaddingValues(0.dp),
     ) {
-        Column(Modifier.fillMaxHeight()) {
+        Column(Modifier.fillMaxHeight().then(if (expanded) Modifier.widthIn(max = RailExpandedWidth) else Modifier)) {
             if (shortHeight) {
                 // No header or footer; let the items scroll if they cannot fit.
                 Column(Modifier.verticalScroll(rememberScrollState())) { items() }
@@ -169,7 +183,8 @@ private fun RailHeader(expanded: Boolean, onMenu: () -> Unit) {
     }
     if (expanded) {
         Row(
-            Modifier.fillMaxWidth().padding(horizontal = Tokens.Spacing.sm, vertical = Tokens.Spacing.sm),
+            // IconButton centres its 24 dp icon in a 48 dp target: 24 + 12 = 36 dp, the items' icon start.
+            Modifier.fillMaxWidth().padding(start = RailIconStart - 12.dp, end = Tokens.Spacing.sm, top = Tokens.Spacing.sm, bottom = Tokens.Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             menu()
@@ -200,7 +215,8 @@ private fun RailFooter(
 ) {
     if (expanded) {
         Row(
-            Modifier.fillMaxWidth().clickable(onClick = onAccount).padding(horizontal = Tokens.Spacing.sm, vertical = Tokens.Spacing.sm),
+            // The avatar's left edge on the items' icon start.
+            Modifier.fillMaxWidth().clickable(onClick = onAccount).padding(start = RailIconStart, end = Tokens.Spacing.sm, top = Tokens.Spacing.sm, bottom = Tokens.Spacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             AvatarView(profileId, profileName, 36.dp, avatarVersion)

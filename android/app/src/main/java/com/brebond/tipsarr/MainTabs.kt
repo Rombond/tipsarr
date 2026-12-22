@@ -372,7 +372,7 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
             }
         }
     }
-    val renderRoot: @Composable (AppTab) -> Unit = { current ->
+    val renderRoot: @Composable (AppTab, Boolean) -> Unit = { current, inSplit ->
         when (current) {
             AppTab.Discover -> DiscoverScreen(
                 model.discover, model.boxOffice, onOpenChart = { model.open(tab, Screen.BoxOffice(it)) }, onOpenItem = openTitle,
@@ -397,6 +397,7 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
                 onOpen = { record -> if (stack.any { it is Screen.Request }) model.reset(tab); model.openRequest(tab, record) },
                 onOpenDiscover = { tab = AppTab.Discover },
                 openRequestId = (stack.firstOrNull { it is Screen.Request } as? Screen.Request)?.record?.id,
+                inSplit = inSplit,
             )
             AppTab.Search -> SearchScreen(
                 model.search,
@@ -408,8 +409,8 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
         }
     }
     // The tab root, wrapped so its scroll position survives tab switches and layout changes.
-    val renderRootSaved: @Composable (AppTab) -> Unit = { current ->
-        saveableStateHolder.SaveableStateProvider(current) { renderRoot(current) }
+    val renderRootSaved: @Composable (AppTab, Boolean) -> Unit = { current, inSplit ->
+        saveableStateHolder.SaveableStateProvider(current) { renderRoot(current, inSplit) }
     }
     // Teasers: the bottom bar gives way while a pinch left the interface hidden (as on iOS); landscape no longer hides it.
     val onTeasers = tab == AppTab.Teasers && model.teasersOn && model.top(tab) == null
@@ -482,7 +483,7 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
                             hybrid -> HybridSplit(
                                 pane = pane,
                                 modifier = Modifier.fillMaxSize(),
-                                list = { Box(Modifier.fillMaxSize().rootInsets(tab)) { renderRootSaved(tab) } },
+                                list = { Box(Modifier.fillMaxSize().rootInsets(tab)) { renderRootSaved(tab, false) } },
                                 detail = { currentTop?.let { renderScreen(it) } },
                             )
                             requestsSplit -> {
@@ -495,7 +496,7 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
                                     val split = splitGeometry(maxWidth + containerLeft, containerLeft, maxWidth, rememberVerticalHinge())
                                     Row(Modifier.fillMaxSize()) {
                                         Box(Modifier.fillMaxHeight().width(split.listWidth).columnBackground(ColumnTier.Secondary)) {
-                                            Box(Modifier.fillMaxSize().rootInsets(tab)) { renderRootSaved(tab) }
+                                            Box(Modifier.fillMaxSize().rootInsets(tab)) { renderRootSaved(tab, true) }
                                         }
                                         // The fold's gap, when one separates the halves.
                                         Spacer(Modifier.fillMaxHeight().width(split.gap))
@@ -517,7 +518,7 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
                                 }
                             }
                             currentTop != null -> renderScreen(currentTop)
-                            else -> Box(Modifier.fillMaxSize().rootInsets(tab)) { renderRootSaved(tab) }
+                            else -> Box(Modifier.fillMaxSize().rootInsets(tab)) { renderRootSaved(tab, false) }
                         }
                     }
                 }
