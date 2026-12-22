@@ -33,6 +33,11 @@ final class SessionManager {
         await resume(account)
     }
 
+    /// The app is shown, or opened from an alert or a link: accounts the locked phone hid at launch are back.
+    func restoreAccounts() async {
+        if accounts.reloadIfEmpty() { await start() }
+    }
+
     func retry() async {
         phase = .launching
         await start()
@@ -144,6 +149,7 @@ final class SessionManager {
     /// Picks the account of the link's server (switching if needed), asks to sign in when there is none.
     func handle(_ url: URL) async {
         guard let link = DeepLink.parse(url) else { return }
+        await restoreAccounts()
         pendingLink = link
         let host = link.host
         if case .ready(let current, _) = phase, current.serverURL.host()?.lowercased() == host { return }
@@ -160,6 +166,7 @@ final class SessionManager {
     /// The alert names its server: the matching account is opened (switching if needed). An alert for a server
     /// that is not signed in on this phone is ignored. Without a server (older alerts) the active account is used.
     func openFromPush(_ tap: PushTap) async {
+        await restoreAccounts()
         let account: Account?
         if let server = tap.server?.lowercased(), !server.isEmpty {
             account = accounts.accounts.first { PushManager.serverKey($0.serverURL) == server }
