@@ -12,6 +12,7 @@ final class AccountStore {
     var active: Account? { accounts.first { $0.id == activeID } }
 
     init() {
+        KeychainStore.moveToSharedGroup()
         let stored = KeychainStore.all().sorted { $0.lastUsed > $1.lastUsed }
         let saved = UserDefaults.standard.string(forKey: Self.activeKey)
         accounts = stored
