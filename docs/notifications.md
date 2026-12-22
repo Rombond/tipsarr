@@ -44,6 +44,8 @@ Titles added outside Tipsarr: when the library sync finds every requested title 
 
 Seasons still airing: a show request turns available only when every episode of each requested season is on disk, including the episodes that have not aired yet, dated or not (an episode Sonarr lists without an air date counts until it airs; unmonitor it in Sonarr if it will never come). Until then it stays open and its season shows the real count (for example "3/8 · airing"), so `media.available` goes out when the season is complete, not when the aired episodes are, and once the library shows the whole season.
 
+Requests for several seasons: `media.available` goes out once, for the whole request. Mobile push follows the same rule, except when a requested season is still airing: the seasons already complete are then announced early, see [push notifications](push-notifications.md#requests-for-several-seasons).
+
 Compatibility: a webhook subscribed to `request.approved` also receives `request.auto_approved`.
 No events ticked = all events. The event name is also sent in the `X-Tipsarr-Event` header.
 

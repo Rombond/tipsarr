@@ -67,6 +67,15 @@ Live updates count against their own daily quota at the relay (2000 per day on a
 download never uses up the quota of regular notifications. Following needs push-relay 1.1.0 or later: with an older
 relay, Tipsarr logs a warning and sends no live updates.
 
+## Requests for several seasons
+
+A request for several seasons of a show sends one "Now available" notification, when every requested season is available.
+
+When one of the requested seasons is still airing (or announced without any episode yet), waiting for it could take weeks.
+Tipsarr then announces the others early: one notification for all of them, about 3 minutes after the last one is
+complete, and another when the airing season is complete too. Seasons that are not airing but still downloading are
+waited for, so they are never announced one by one.
+
 ## Running your own relay
 
 You can run push-relay yourself (see its README), but **the apps from the App Store and Google Play only work with the
