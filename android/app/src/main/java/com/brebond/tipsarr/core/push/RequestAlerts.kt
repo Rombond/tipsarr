@@ -17,6 +17,8 @@ import kotlinx.coroutines.withContext
  */
 object RequestAlerts {
     private const val EVENT = "request.created"
+    /** The channel of new-request alerts, only them: `PushManager.channel(EVENT)`, the relay's category. */
+    private const val CHANNEL = "admin"
 
     /** Extra naming the server on the alerts this app posts itself; those the system shows for FCM have none. */
     const val EXTRA_SERVER = "tipsarr.server"
@@ -24,7 +26,7 @@ object RequestAlerts {
     /** What identifies an alert on screen. Alerts are tagged with the request id, whatever they say about it. */
     data class Shown(val tag: String?, val id: Int, val channel: String?, val server: String? = null) {
         /** Only new-request alerts use this channel: a later "approved" or "available" one with the same tag is on another. */
-        val isNewRequest: Boolean get() = tag != null && id == 0 && channel == PushManager.channel(EVENT)
+        val isNewRequest: Boolean get() = tag != null && id == 0 && channel == CHANNEL
     }
 
     /** The request id of a silent push: the event of the alert to remove, without a notification to show. */
