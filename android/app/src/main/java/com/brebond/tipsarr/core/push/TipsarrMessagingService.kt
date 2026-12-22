@@ -26,6 +26,8 @@ class TipsarrMessagingService : FirebaseMessagingService() {
             LiveState.parse(message.data)?.let { LiveFollow.onPush(this, it) }
             return
         }
+        // Data-only alert: the details come from the server, the text in the message is the fallback.
+        AlertMessage.parse(message.data)?.let { RichAlert.show(this, it); return }
         val event = message.data["event"] ?: return
         val id = message.data["id"] ?: return
         val title = message.notification?.title ?: return
