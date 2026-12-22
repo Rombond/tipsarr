@@ -29,10 +29,6 @@ import androidx.compose.material3.WideNavigationRailValue
 import androidx.compose.material3.rememberWideNavigationRailState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,9 +50,10 @@ import com.brebond.tipsarr.features.settings.AppIconChoice
  * The leading navigation bar for wide windows (>= 600 dp), the Material 3 wide navigation rail.
  *
  * Collapsed it shows only icons; expanded (the default at >= 1200 dp, toggled from the header menu
- * button and persisted) it also shows labels, the app name and the account row. Below 480 dp tall
- * it is forced collapsed and drops the header and footer so the items still fit (scrolling if they
- * do not). The bottom [NavigationBar] in [MainTabs] handles the narrow phone case instead.
+ * button — the choice is saved in [MainTabs], so it survives the rail leaving the composition) it also shows
+ * labels, the app name and the account row. Below 480 dp tall it is forced collapsed and drops the header and
+ * footer so the items still fit (scrolling if they do not). The bottom [NavigationBar] in [MainTabs] handles the
+ * narrow phone case instead.
  *
  * The rail is built from a single full-height column as its content: the built-in header slot
  * cannot pin a footer, so the header row, the tab items and the account footer are laid out here
@@ -74,25 +71,34 @@ internal fun WideNavRail(
     serverHost: String,
     onAccount: () -> Unit,
     expandedByDefault: Boolean,
+    userChoice: Boolean?,
+    onUserChoice: (Boolean) -> Unit,
     shortHeight: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val state =
         rememberWideNavigationRailState(
             initialValue =
-                if (expandedByDefault && !shortHeight) {
+                if (!shortHeight && (userChoice ?: expandedByDefault)) {
                     WideNavigationRailValue.Expanded
                 } else {
                     WideNavigationRailValue.Collapsed
                 },
         )
-    // The user's expanded/collapsed choice, kept apart from the state so a window too short for the expanded rail
-    // can force it collapsed without forgetting the choice: when there is room again, the choice comes back.
-    var userValue by remember {
-        mutableStateOf(if (expandedByDefault) WideNavigationRailValue.Expanded else WideNavigationRailValue.Collapsed)
-    }
-    LaunchedEffect(shortHeight, userValue) {
-        state.snapTo(if (shortHeight) WideNavigationRailValue.Collapsed else userValue)
+    // The user's expanded/collapsed choice lives in MainTabs (saved), so it survives the rail leaving the
+    // composition (Teasers hides the interface, a narrow window drops the rail); null means no choice yet and
+    // the default rules. A window too short for the expanded rail forces it collapsed without forgetting the
+    // choice: when there is room again, the choice comes back. The toggle records the new choice; the effect
+    // animates the rail to it, snapping only when the height forces it.
+    LaunchedEffect(shortHeight, userChoice, expandedByDefault) {
+        if (shortHeight) {
+            state.snapTo(WideNavigationRailValue.Collapsed)
+        } else {
+            val wanted = if (userChoice ?: expandedByDefault) WideNavigationRailValue.Expanded else WideNavigationRailValue.Collapsed
+            if (state.targetValue != wanted) {
+                if (wanted == WideNavigationRailValue.Expanded) state.expand() else state.collapse()
+            }
+        }
     }
     // The rail animates its width from `targetValue`, so items follow the same value (it flips
     // immediately on toggle, unlike `currentValue` which only settles at the end of the animation).
@@ -134,12 +140,8 @@ internal fun WideNavRail(
                 RailHeader(
                     expanded = expanded,
                     onMenu = {
-                        userValue =
-                            if (state.targetValue == WideNavigationRailValue.Expanded) {
-                                WideNavigationRailValue.Collapsed
-                            } else {
-                                WideNavigationRailValue.Expanded
-                            }
+                        // Record the toggle; the effect above animates the rail to the new choice.
+                        onUserChoice(state.targetValue != WideNavigationRailValue.Expanded)
                     },
                 )
                 items()

@@ -145,15 +145,16 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
     val source = remember(account.id) { ImageSource(account.serverUrl, account.token) }
     val loader = remember(account.id) { createImageLoader(context, source) }
     var tab by rememberSaveable { mutableStateOf(AppTab.Discover) }
+    // The rail's expanded/collapsed choice, kept here rather than in the rail, which leaves the composition while
+    // Teasers hides the interface or the window is narrow; null means no choice yet (expanded by default from 1200 dp).
+    var railChoice by rememberSaveable { mutableStateOf<Boolean?>(null) }
     val tabNow = rememberUpdatedState(tab)
     val toasts = remember { ToastCenter(scope) }
     // Picking a title in a list replaces what the tab has open: in the hybrid the list stays visible beside the pane,
     // so picks would stack up and Back would walk through them instead of replacing the detail. Links inside a pushed
     // screen keep pushing ([pushTitle]), as on iOS.
-    val openTitle: (MediaItem) -> Unit = { item ->
-        model.reset(tab)
-        model.openTitle(tab, MediaRoute(item.type, item.tmdbId, item.title))
-    }
+    val openRoute: (MediaRoute) -> Unit = { route -> model.reset(tab); model.openTitle(tab, route) }
+    val openTitle: (MediaItem) -> Unit = { item -> openRoute(MediaRoute(item.type, item.tmdbId, item.title)) }
     val pushTitle: (MediaItem) -> Unit = { item -> model.openTitle(tab, MediaRoute(item.type, item.tmdbId, item.title)) }
     LaunchedEffect(profile) {
         model.me = profile
@@ -252,12 +253,16 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
     val stack = model.stack(tab)
     // The hybrid pane: Discover and Library on an unfolded screen in landscape, one DetailPane per tab, reset on tab change.
     val paneTab = unfolded && (tab == AppTab.Discover || tab == AppTab.Library)
-    val pane = remember(tab) { DetailPane() }
     // The pane follows the tab stack: it shows the first pushed title — the picked one — whatever is pushed above it
     // (a person or genre opened from the detail renders in the pane column without re-opening the pane), and closes
-    // when the stack is empty or a full-width page covers it.
+    // when the stack is empty or a full-width page covers it. The pane is created with the route already showing,
+    // so entering the hybrid (unfolding, rotation, a tab switch) starts with the title open instead of animating it
+    // open; the effect below only reacts to routes changing while the pane stays.
     val paneRoute = if (paneTab && showsHybridPane(stack)) (stack.first() as Screen.Title).model.route else null
-    LaunchedEffect(pane, paneRoute) { if (paneRoute != null) pane.open(paneRoute) else pane.close() }
+    val pane = remember(tab) { DetailPane(paneRoute) }
+    LaunchedEffect(pane, paneRoute) {
+        if (paneRoute == null) pane.close() else if (pane.content != paneRoute) pane.open(paneRoute)
+    }
     val saveableStateHolder = rememberSaveableStateHolder()
     // Leaving a hybrid tab with a title in the pane: the pane goes away with the tab, so the tab's stack resets too
     // and its list comes back on its own (as on iOS). Other tabs keep their stack.
@@ -384,7 +389,7 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
                     },
                 )
             }
-            AppTab.Library -> LibraryScreen(model.library, onOpen = { model.reset(tab); model.openTitle(tab, it) })
+            AppTab.Library -> LibraryScreen(model.library, onOpen = openRoute)
             AppTab.Requests -> RequestsScreen(
                 model.requests,
                 // Picking another request replaces the open one in the split, which keeps the list visible; on the
@@ -402,7 +407,7 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
             else -> StateView(current.icon, stringResource(current.title))
         }
     }
-    /** The tab root, wrapped so its scroll position survives tab switches and layout changes. */
+    // The tab root, wrapped so its scroll position survives tab switches and layout changes.
     val renderRootSaved: @Composable (AppTab) -> Unit = { current ->
         saveableStateHolder.SaveableStateProvider(current) { renderRoot(current) }
     }
@@ -457,16 +462,19 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
                         val hybrid = paneTab && (stack.isEmpty() || showsHybridPane(stack))
                         when {
                             settingsSplit -> {
-                                // The list is 400 dp, or up to the fold when one separates the halves: the hinge is in
-                                // window coordinates, so the content area's offset in the window (the rail's width) is
-                                // measured and subtracted.
+                                // The list is 400 dp with no fold; with a separating hinge the split geometry takes
+                                // over (the hybrid and the Requests split share it): the list ends at the fold, the
+                                // gap is left undrawn and the page starts at the fold's far edge. The hinge is in
+                                // window coordinates, so the content area's offset in the window (the rail's width)
+                                // is measured and subtracted.
                                 val density = LocalDensity.current
                                 var containerLeft by remember { mutableStateOf(0.dp) }
-                                Box(Modifier.fillMaxSize().onGloballyPositioned { containerLeft = with(density) { it.positionInWindow().x.toDp() } }) {
+                                BoxWithConstraints(Modifier.fillMaxSize().onGloballyPositioned { containerLeft = with(density) { it.positionInWindow().x.toDp() } }) {
                                     val hinge = rememberVerticalHinge()
-                                    val listWidth = if (hinge != null) minOf(400.dp, (hinge.left - containerLeft).coerceAtLeast(0.dp)) else 400.dp
+                                    val split = if (hinge != null) splitGeometry(maxWidth + containerLeft, containerLeft, maxWidth, hinge) else null
                                     Row(Modifier.fillMaxSize()) {
-                                        Box(Modifier.width(listWidth).fillMaxHeight().columnBackground(ColumnTier.Secondary)) { settingsList(true, if (currentTop == Screen.Settings) Screen.Accounts else currentTop) }
+                                        Box(Modifier.width(split?.listWidth ?: 400.dp).fillMaxHeight().columnBackground(ColumnTier.Secondary)) { settingsList(true, if (currentTop == Screen.Settings) Screen.Accounts else currentTop) }
+                                        if (split != null) Spacer(Modifier.fillMaxHeight().width(split.gap))
                                         Box(Modifier.weight(1f).fillMaxHeight().columnBackground(ColumnTier.Primary)) { settingsDetail() }
                                     }
                                 }
@@ -521,7 +529,8 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
                             profileId = profile.id, profileName = profile.name, avatarVersion = model.avatarVersion,
                             serverHost = account.host,
                             onAccount = { if (stack.none { it is Screen.Profile }) model.open(tab, Screen.Profile) },
-                            expandedByDefault = railExpanded, shortHeight = shortHeight,
+                            expandedByDefault = railExpanded, userChoice = railChoice, onUserChoice = { railChoice = it },
+                            shortHeight = shortHeight,
                         )
                         Box(Modifier.weight(1f).fillMaxHeight()) { body() }
                     }

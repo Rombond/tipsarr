@@ -24,9 +24,10 @@ import com.brebond.tipsarr.features.detail.MediaRoute
  * only ever in the pane while the tab's list is showing — Profile and Settings, which take the whole width, clear it
  * (see [showsHybridPane]).
  */
-class DetailPane {
-    /** The title shown in the pane, or null when the list has the whole width. */
-    var content: MediaRoute? by mutableStateOf(null)
+class DetailPane(initialContent: MediaRoute? = null) {
+    /** The title shown in the pane, or null when the list has the whole width. A pane created for a tab that
+     * already shows a title starts with it, so the hybrid opens at its final width instead of animating it open. */
+    var content: MediaRoute? by mutableStateOf(initialContent)
         private set
 
     /** The pane expanded to the whole window: the list column hides while it is. */
@@ -43,7 +44,7 @@ class DetailPane {
 
     /** The list has its full width and no title open: only then do its scroll views remember where they stand, so
      * closing the pane goes back to where they stood before the first pick, not to a half-width position. */
-    var listAtFullWidth: Boolean by mutableStateOf(true)
+    var listAtFullWidth: Boolean by mutableStateOf(initialContent == null)
         private set
 
     /** The scroll view the picked title was tapped in: only that one reveals it, even when the title also shows in an
