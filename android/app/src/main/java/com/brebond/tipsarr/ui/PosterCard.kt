@@ -48,6 +48,8 @@ fun PosterCard(
     watched: Boolean = false,
     kind: MediaType? = null,
     rank: Int? = null,
+    /** Flagged adult on TMDB: an "18+" label next to the kind. */
+    adult: Boolean = false,
     rating: (@Composable () -> Unit)? = null,
     poster: @Composable () -> Unit = {},
 ) {
@@ -58,8 +60,9 @@ fun PosterCard(
     }
     val stateLabel = state?.let { stringResource(it.title) }
     val kindLabel = kind?.let { stringResource(if (it == MediaType.Tv) R.string.m_poster_tv else R.string.m_poster_movie) }
+    val adultLabel = if (adult) stringResource(R.string.search_adult_badge) else null
     Column(
-        modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description + (kindLabel?.let { ", $it" } ?: "") + (stateLabel?.let { ", $it" } ?: "") },
+        modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = description + (kindLabel?.let { ", $it" } ?: "") + (adultLabel?.let { ", $it" } ?: "") + (stateLabel?.let { ", $it" } ?: "") },
         verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm),
     ) {
         Box(
@@ -80,6 +83,14 @@ fun PosterCard(
                     kindLabel.uppercase(), fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1,
                     modifier = Modifier.align(Alignment.TopStart).padding(Tokens.Spacing.sm).clip(CircleShape)
                         .background(Color.Black.copy(alpha = 0.7f)).padding(horizontal = 7.dp, vertical = 2.dp),
+                )
+            }
+            if (adultLabel != null) {
+                // Bottom right: the top corners already hold the kind and the request state.
+                Text(
+                    adultLabel, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1,
+                    modifier = Modifier.align(Alignment.BottomEnd).padding(Tokens.Spacing.sm).clip(CircleShape)
+                        .background(p.destructive.copy(alpha = 0.85f)).padding(horizontal = 7.dp, vertical = 2.dp),
                 )
             }
             if (watched) {

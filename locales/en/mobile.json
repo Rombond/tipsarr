@@ -147,6 +147,8 @@
   "m.job.servarr-import.desc": "Adds movies and TV shows already in Radarr or Sonarr to the requests list.",
   "m.job.playback-sync": "Playback sync",
   "m.job.playback-sync.desc": "Copies the plays recorded by Jellyfin’s Playback Reporting plugin (optional) for the Stats page.",
+  "m.job.imdb-ratings": "IMDb ratings",
+  "m.job.imdb-ratings.desc": "Imports IMDb ratings for your shows and episodes from the IMDb datasets. Each server downloads the daily files itself and keeps only the shows it knows.",
   "m.sync.run": "Run now",
   "m.sync.running": "Running…",
   "m.sync.never": "Never run",

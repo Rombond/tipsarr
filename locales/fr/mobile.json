@@ -147,6 +147,8 @@
   "m.job.servarr-import.desc": "Ajoute à la liste des demandes les films et séries déjà dans Radarr ou Sonarr.",
   "m.job.playback-sync": "Synchro des lectures",
   "m.job.playback-sync.desc": "Copie les lectures enregistrées par le plugin Playback Reporting de Jellyfin (facultatif) pour la page Statistiques.",
+  "m.job.imdb-ratings": "Notes IMDb",
+  "m.job.imdb-ratings.desc": "Importe les notes IMDb de tes séries et épisodes depuis les données IMDb. Chaque serveur télécharge lui-même les fichiers quotidiens et ne garde que les séries qu’il connaît.",
   "m.sync.run": "Lancer",
   "m.sync.running": "En cours…",
   "m.sync.never": "Jamais lancée",

@@ -2,7 +2,7 @@
 # Published as ghcr.io/<owner>/trailer-resolver by .github/workflows/release-trailer-resolver.yml on a resolver-v* tag (see README.md).
 
 # 1) the Go service (pure Go, built natively for the target architecture)
-FROM --platform=$BUILDPLATFORM golang:1.26-alpine AS service
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS service
 ARG TARGETOS
 ARG TARGETARCH
 WORKDIR /src

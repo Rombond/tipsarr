@@ -112,7 +112,7 @@
 		{/if}
 
 		<span class="pointer-events-none absolute top-1.5 left-1.5 rounded-full bg-black/70 px-2 py-0.5 text-[10px] font-semibold tracking-wide text-white uppercase backdrop-blur-sm">
-			{item.type === 'tv' ? t('type.tv_short') : t('type.movie')}
+			{item.type === 'tv' ? t('type.tv_short') : t('type.movie')}{#if item.adult} · {t('search.adult_badge')}{/if}
 		</span>
 
 		{#if rank}

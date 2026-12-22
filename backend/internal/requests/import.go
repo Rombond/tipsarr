@@ -48,7 +48,7 @@ func (s *Service) ImportFromServarr(ctx context.Context) (i18n.Msg, error) {
 			}
 			for _, m := range movies {
 				if m.Monitored && !m.HasFile && m.TMDBID > 0 {
-					missing = append(missing, candidate{mediaType: "movie", tmdbID: m.TMDBID, servarrID: m.ID, title: m.Title})
+					missing = append(missing, candidate{mediaType: "movie", tmdbID: m.TMDBID, servarrID: m.ID, title: m.Title, profileID: m.QualityProfileID, rootFolder: m.RootFolderPath})
 				}
 			}
 		} else {
@@ -62,7 +62,7 @@ func (s *Service) ImportFromServarr(ctx context.Context) (i18n.Msg, error) {
 					continue
 				}
 				if seasons := sr.MissingSeasons(); len(seasons) > 0 {
-					missing = append(missing, candidate{mediaType: "tv", tmdbID: sr.TMDBID, servarrID: sr.ID, title: sr.Title, seasons: seasons})
+					missing = append(missing, candidate{mediaType: "tv", tmdbID: sr.TMDBID, servarrID: sr.ID, title: sr.Title, seasons: seasons, profileID: sr.QualityProfileID, rootFolder: sr.RootFolderPath})
 				}
 			}
 		}
@@ -82,6 +82,10 @@ type candidate struct {
 	servarrID int
 	title     string
 	seasons   []int
+	// What Radarr/Sonarr has for the title: the quality profile it was added with and its root
+	// folder. Imported rows carry these instead of the instance default (issue #109).
+	profileID  int
+	rootFolder string
 }
 
 func (s *Service) importCandidates(ctx context.Context, inst *store.ServarrInstance, cands []candidate, budget int) (imported, looked int, err error) {
@@ -95,6 +99,8 @@ func (s *Service) importCandidates(ctx context.Context, inst *store.ServarrInsta
 			return 0, 0, err
 		}
 	}
+	var profiles []servarr.QualityProfile // read once, when the first request is about to be created
+	profilesRead := false
 	for _, c := range cands {
 		if have[c.mediaType][c.tmdbID] != "" {
 			continue // already tracked (pending or approved)
@@ -117,9 +123,18 @@ func (s *Service) importCandidates(ctx context.Context, inst *store.ServarrInsta
 			slog.Warn("import: TMDB lookup failed", "title", c.title, "err", derr)
 			continue
 		}
+		if !profilesRead {
+			profilesRead = true
+			if p, perr := s.newServarr(inst).QualityProfiles(ctx); perr != nil {
+				slog.Warn("import: read quality profiles", "instance", inst.Name, "err", perr) // UHD stays 0
+			} else {
+				profiles = p
+			}
+		}
 		r := &store.Request{
 			ID: store.NewID(), MediaType: c.mediaType, TMDBID: int64(c.tmdbID), Title: title, PosterPath: poster, ReleaseDate: release,
 			Status: store.StatusApproved, InstanceID: inst.ID, ServarrID: int64(c.servarrID), SentAt: nowUnix(), Source: inst.Kind,
+			ProfileID: c.profileID, RootFolder: c.rootFolder, UHD: b2i(servarr.IsUHD(profiles, c.profileID)),
 		}
 		if c.mediaType == "tv" {
 			r.SeasonNumbering = media.NumberingTVDB // the seasons Sonarr monitors, in its own numbering

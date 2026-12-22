@@ -16,6 +16,7 @@ enum SearchScope: Hashable, CaseIterable {
 struct SearchView: View {
     /// The unfolded Duo in landscape: the landing page splits into two columns.
     @Environment(\.duoUnfolded) private var duo
+    @Environment(\.appContext) private var context
     @State private var model: SearchModel
     @State private var query = ""
     @State private var scope: SearchScope = .all
@@ -31,17 +32,23 @@ struct SearchView: View {
     var body: some View {
         stackBody
         .sheet(isPresented: $showFilters) {
-            SearchFiltersSheet(filters: $filters, genres: model.genres, years: resultYears)
+            SearchFiltersSheet(filters: $filters, genres: model.genres, years: resultYears, canSearchAdult: canSearchAdult)
                 .tipsarrSheet(detents: [.large])
                 .task { await model.loadGenres() }
         }
-        .task(id: query) {
+        .task(id: SearchKey(query: query, adult: includeAdult)) {
             // Debounce: typing cancels this task before the request starts.
             try? await Task.sleep(for: .milliseconds(350))
             guard !Task.isCancelled else { return }
-            await model.search(query)
+            await model.search(query, adult: includeAdult)
         }
     }
+
+    private struct SearchKey: Hashable { var query: String; var adult: Bool }
+
+    private var canSearchAdult: Bool { context?.profile.can(.searchAdult) ?? false }
+    /// Adult titles only with the permission (the server ignores the flag without it anyway).
+    private var includeAdult: Bool { filters.includeAdult && canSearchAdult }
 
     private var stackBody: some View {
         NavigationStack {
@@ -205,7 +212,7 @@ struct SearchView: View {
                 .padding(Tokens.Spacing.lg)
             }
         case .failed(let error):
-            ErrorState(error: error) { await model.search(query) }
+            ErrorState(error: error) { await model.search(query, adult: includeAdult) }
         case .loaded:
             let titles = visibleTitles
             if !hasResults && filters.activeCount > 0 && !model.items.isEmpty {

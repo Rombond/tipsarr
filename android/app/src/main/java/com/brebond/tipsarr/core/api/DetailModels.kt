@@ -7,14 +7,14 @@ import kotlinx.serialization.Serializable
 data class Genre(val id: Int, val name: String)
 
 @Serializable
-data class SeasonInfo(val number: Int, val name: String, val episodeCount: Int = 0, val airDate: String? = null, val libraryEpisodes: Int = 0, val monitored: Boolean = false) {
+data class SeasonInfo(val number: Int, val name: String, val episodeCount: Int = 0, val airDate: String? = null, val libraryEpisodes: Int = 0, val monitored: Boolean = false, val requested: Boolean = false) {
     val id: Int get() = number
     /** The library holds every announced episode: nothing left to request. */
     val isComplete: Boolean get() = episodeCount > 0 && libraryEpisodes >= episodeCount
-    /** Badges of the season: in the library, partly in it, and/or tracked by Sonarr (shown like an approved request). */
+    /** Badges of the season: in the library, partly in it, and/or tracked by Sonarr (shown like an approved request) or requested. */
     val badges: List<RequestState> get() = when {
         isComplete -> listOf(RequestState.Available)
-        else -> listOfNotNull(RequestState.Partial.takeIf { libraryEpisodes > 0 }, RequestState.Approved.takeIf { monitored })
+        else -> listOfNotNull(RequestState.Partial.takeIf { libraryEpisodes > 0 }, RequestState.Approved.takeIf { monitored } ?: RequestState.Requested.takeIf { requested })
     }
 }
 

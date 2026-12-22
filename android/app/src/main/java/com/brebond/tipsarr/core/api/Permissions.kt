@@ -27,6 +27,8 @@ object Permission {
     const val MANAGE_ISSUES = 1048576L
     const val VIEW_ISSUES = 2097152L
     const val CREATE_ISSUES = 4194304L
+    /** Tipsarr's own flag (not Seerr's): may include titles flagged adult on TMDB in search. */
+    const val SEARCH_ADULT = 1L shl 40
 
     /** What a new person gets until the server says otherwise: request movies and shows, report problems. */
     const val DEFAULT = REQUEST or REQUEST_MOVIE or REQUEST_TV or CREATE_ISSUES

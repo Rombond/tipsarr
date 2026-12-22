@@ -13,6 +13,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.LockClock
 import androidx.compose.material.icons.outlined.SystemUpdate
 import androidx.compose.material.icons.outlined.WarningAmber
+import androidx.compose.material.icons.outlined.WifiOff
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,7 +39,6 @@ import com.brebond.tipsarr.design.palette
 import com.brebond.tipsarr.features.settings.AccountsScreen
 import kotlinx.coroutines.launch
 import com.brebond.tipsarr.ui.ButtonKind
-import com.brebond.tipsarr.ui.OfflineState
 import com.brebond.tipsarr.ui.StateView
 import com.brebond.tipsarr.ui.TipsarrButton
 
@@ -52,14 +52,24 @@ fun LaunchScreen() {
 }
 
 @Composable
-fun OfflineScreen(onRetry: () -> Unit) {
-    Box(Modifier.fillMaxSize().background(Tokens.palette.bg)) { OfflineState(onRetry) }
+fun OfflineScreen(session: SessionManager, onRetry: () -> Unit) {
+    // Same way out as FailedScreen: an account on a server that is gone (a test server, a moved address)
+    // must not lock the app.
+    LaunchProblemScreen(session, onRetry) {
+        StateView(Icons.Outlined.WifiOff, stringResource(R.string.m_offline_title), message = stringResource(R.string.m_offline_body))
+    }
 }
 
 /** The launch flow failed on a reachable server. Retry, or open the accounts (switch, add, sign out) so nobody is stuck. */
 @Composable
 fun FailedScreen(session: SessionManager, error: ApiError, detail: String, onRetry: () -> Unit) {
     val context = LocalContext.current
+    LaunchProblemScreen(session, onRetry) { StateView(Icons.Outlined.WarningAmber, error.message(context), message = detail) }
+}
+
+/** A launch problem with Retry and "Settings and accounts". */
+@Composable
+private fun LaunchProblemScreen(session: SessionManager, onRetry: () -> Unit, state: @Composable () -> Unit) {
     val scope = rememberCoroutineScope()
     var showAccounts by remember { mutableStateOf(false) }
     if (showAccounts) {
@@ -74,9 +84,7 @@ fun FailedScreen(session: SessionManager, error: ApiError, detail: String, onRet
         return
     }
     Column(Modifier.fillMaxSize().background(Tokens.palette.bg), verticalArrangement = Arrangement.Bottom) {
-        Box(Modifier.weight(1f)) {
-            StateView(Icons.Outlined.WarningAmber, error.message(context), message = detail)
-        }
+        Box(Modifier.weight(1f)) { state() }
         Column(
             Modifier.padding(horizontal = Tokens.Spacing.x2xl).padding(bottom = Tokens.Spacing.x3xl),
             verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm),

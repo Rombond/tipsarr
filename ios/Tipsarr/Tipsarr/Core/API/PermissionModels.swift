@@ -25,6 +25,8 @@ struct Permission: OptionSet, Sendable, Hashable {
     static let manageIssues = Permission(rawValue: 1048576)
     static let viewIssues = Permission(rawValue: 2097152)
     static let createIssues = Permission(rawValue: 4194304)
+    /// Tipsarr's own flag (not Seerr's): may include titles flagged adult on TMDB in search.
+    static let searchAdult = Permission(rawValue: 1 << 40)
 
     func contains(_ flags: [Permission]) -> Bool { flags.allSatisfy { contains($0) } }
 }
