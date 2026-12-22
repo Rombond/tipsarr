@@ -66,7 +66,38 @@ func TestHandledRequestWithdrawsItsAlert(t *testing.T) {
 	withdrawn("approved", id)
 	call(t, e.app, "DELETE", "/api/v1/requests/"+id, "", admin)
 
-	grantPermissions(t, e, admin, bob, perms.Default|perms.AutoApproveMovie)
-	id = create("5")
-	withdrawn("auto-approved", id)
+}
+
+// A request approved as it is made needs no decision: managers get no "New request" alert, and nothing to
+// withdraw. One that could not be approved (no Sonarr here) waits for them like any other.
+func TestAutoApprovedRequestSendsNoNewRequestAlert(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, false)
+	_, admin, bob := setupUsers(t, e)
+	addInstance(t, e, admin, "radarr", newFakeArr(t, "radarr"))
+	relay := newFakeRelay(t)
+	call(t, e.app, "PUT", "/api/v1/admin/settings", `{"pushRelayUrl":"`+relay.srv.URL+`","pushRelayKey":"pr_relaykey","pushEnabled":true}`, admin)
+	phone := appLogin(t, e.app.URL, "alice", "secret", "Alice's iPhone")
+	if resp, body := bearerCall(t, e.app.URL, "PUT", "/api/v1/me/devices/current", `{"pushToken":"`+iosTok+`"}`, phone); resp.StatusCode != 200 {
+		t.Fatalf("register = %d %s", resp.StatusCode, body)
+	}
+	grantPermissions(t, e, admin, bob, perms.Default|perms.AutoApproveMovie|perms.AutoApproveTV)
+
+	_, body := call(t, e.app, "POST", "/api/v1/requests", `{"type":"movie","tmdbId":5}`, bob)
+	if r := decodeReq(t, body); r.Status != store.StatusApproved {
+		t.Fatalf("movie = %s", body)
+	}
+	time.Sleep(150 * time.Millisecond)
+	if n, q := relay.count(), relay.silent(); n != 0 || len(q) != 0 {
+		t.Fatalf("auto-approved: %d alerts, silent %+v", n, q)
+	}
+
+	_, body = call(t, e.app, "POST", "/api/v1/requests", `{"type":"tv","tmdbId":2,"seasons":[1]}`, bob)
+	r := decodeReq(t, body)
+	if r.Status != store.StatusPending {
+		t.Fatalf("show without Sonarr = %s", body)
+	}
+	if got := relay.waitFor(t, 1); len(got) != 1 || got[0].Event != "request.created" || got[0].ID != r.ID {
+		t.Fatalf("pending show: %+v", got)
+	}
 }

@@ -52,6 +52,9 @@ title), its "New request" alert goes away on every phone that got it, the phone 
 - **When the app is opened** by someone who approves requests: it asks your server about the "New request" alerts still
   shown and removes those already handled. This works with any relay.
 
+A request approved automatically as it is made sends no "New request" alert, unless it still waits for a decision (for
+example because no Radarr or Sonarr is configured).
+
 Other alerts stay. A silent notification counts against the daily quota like an alert, and goes to the devices that
 have "requests to approve" on.
 
