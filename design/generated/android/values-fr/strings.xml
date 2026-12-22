@@ -418,6 +418,12 @@
     <string name="m_profile_picture_title">Photo de profil</string>
     <string name="m_profile_take_photo">Photothèque</string>
     <string name="m_profile_version">Version</string>
+    <string name="m_push_declined_reason">%1$s. Raison : %2$s</string>
+    <string name="m_push_issue_commented">%1$s a commenté le signalement sur %2$s</string>
+    <string name="m_push_issue_reported">%1$s a signalé un problème sur %2$s</string>
+    <string name="m_push_issue_resolved">%1$s a résolu le signalement sur %2$s</string>
+    <string name="m_push_requested">%1$s a demandé %2$s</string>
+    <string name="m_push_with_detail">%1$s (%2$s)</string>
     <string name="m_request_admin_note">Tes demandes sont approuvées automatiquement.</string>
     <string name="m_request_approved_by">par %1$s</string>
     <string name="m_request_cancel">Annuler la demande</string>
@@ -487,7 +493,7 @@
     <string name="m_settings_notifications">Notifications</string>
     <string name="m_settings_notifications_admin">Nouvelles demandes à approuver</string>
     <string name="m_settings_notifications_denied">Les notifications sont désactivées pour Tipsarr dans les réglages d’Android.</string>
-    <string name="m_settings_notifications_footer">Les alertes indiquent seulement qu’il s’est passé quelque chose. Tipsarr récupère les détails quand tu l’ouvres.</string>
+    <string name="m_settings_notifications_footer">Le titre, les noms et l’affiche des alertes viennent directement de ton serveur. Si ton téléphone ne peut pas le joindre, l’alerte indique seulement qu’il s’est passé quelque chose.</string>
     <string name="m_settings_notifications_issues">Signalements</string>
     <string name="m_settings_notifications_open_settings">Ouvrir les réglages Android</string>
     <string name="m_settings_notifications_requests">Mes demandes</string>
