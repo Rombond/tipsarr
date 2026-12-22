@@ -16,6 +16,13 @@ final class AppDelegate: NSObject, UIApplicationDelegate, UNUserNotificationCent
         Task { @MainActor in PushManager.shared.didFailToRegister(error) }
     }
 
+    /// Silent push (needs the remote-notification background mode): a request was handled elsewhere, its alert goes away.
+    @MainActor
+    func application(_ application: UIApplication, didReceiveRemoteNotification userInfo: [AnyHashable: Any]) async -> UIBackgroundFetchResult {
+        guard let request = RequestAlerts.withdrawn(userInfo) else { return .noData }
+        return await RequestAlerts.remove(requestID: request.id, server: request.server) ? .newData : .noData
+    }
+
     /// While the app is open the alert still shows, as a banner.
     // On the main actor: the system calls the completion of these methods back, and UIKit insists that happens on the main thread.
     @MainActor

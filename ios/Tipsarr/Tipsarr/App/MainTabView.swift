@@ -296,6 +296,8 @@ struct MainTabView: View {
             try? await UNUserNotificationCenter.current().setBadgeCount(0)
             return
         }
+        // "New request" alerts of requests handled elsewhere go away with the count.
+        Task { await RequestAlerts.cleanUp(account: account, onlyAccount: session.accounts.accounts.count == 1) }
         guard let counts = try? await api.requestCounts() else { return }
         pendingCount = counts.pending
         // Set here too: onChange does not fire when a rebuilt view fetches the number the icon lacks.
