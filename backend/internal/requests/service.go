@@ -607,6 +607,7 @@ func (s *Service) approve(ctx context.Context, by *store.User, id string, ov *Ov
 		}
 		r.UHD = b2i(uhd)
 	}
+	was := r.Status
 	r.DecidedBy, r.InstanceID, r.DeclineReason, r.Error = by.ID, inst.ID, "", ""
 	servarrID, sendErr := s.send(ctx, client, r, profile, root, seriesType)
 	switch {
@@ -639,6 +640,7 @@ func (s *Service) approve(ctx context.Context, by *store.User, id string, ov *Ov
 		}
 	}
 	s.changed(ctx, r)
+	s.withdrawCreated(r, was)
 	if r.Status == store.StatusFailed {
 		s.notify.Send(s.event(ctx, notify.RequestFailed, r, by.ID))
 		s.notify.Push(notify.PushEvent{Name: "request.failed", ID: r.ID, Subject: r.Title, Users: []string{r.RequestedBy}, Skip: by.ID})
@@ -725,6 +727,7 @@ func (s *Service) Decline(ctx context.Context, by *store.User, id, reason string
 	if r.Status != store.StatusPending && r.Status != store.StatusFailed {
 		return nil, ErrBadState
 	}
+	was := r.Status
 	r.Status, r.DecidedBy, r.DeclineReason = store.StatusDeclined, by.ID, truncate(reason, 500)
 	ok, err := s.store.UpdateRequestIf(ctx, r, store.StatusPending, store.StatusFailed)
 	if err != nil {
@@ -735,6 +738,7 @@ func (s *Service) Decline(ctx context.Context, by *store.User, id, reason string
 	}
 	s.record(ctx, r.ID, "declined", by.ID, r.DeclineReason)
 	s.changed(ctx, r)
+	s.withdrawCreated(r, was)
 	s.notify.Send(s.event(ctx, notify.RequestDeclined, r, by.ID))
 	s.notify.Push(notify.PushEvent{Name: "request.declined", ID: r.ID, Subject: r.Title, Users: []string{r.RequestedBy}, Skip: by.ID})
 	return s.view(ctx, r)
@@ -766,6 +770,7 @@ func (s *Service) Delete(ctx context.Context, u *store.User, id string) error {
 	if s.live != nil {
 		s.live.Removed(id)
 	}
+	s.withdrawCreated(r, r.Status)
 	return nil
 }
 
