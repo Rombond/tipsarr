@@ -178,6 +178,16 @@ func TestPushRelayEndToEnd(t *testing.T) {
 	if _, body := reg(bob, "", `{"pushToken":"`+iosTok+`"}`); !strings.Contains(body, `"categories":1`) {
 		t.Fatalf("refresh changed categories: %s", body)
 	}
+	// an app that completes alerts says so at every registration; one that does not (older) turns it off
+	if _, body := reg(bob, "", `{"pushToken":"`+iosTok+`","enrich":true}`); !strings.Contains(body, `"enrich":true`) || !strings.Contains(body, `"categories":1`) {
+		t.Fatalf("enrich not kept: %s", body)
+	}
+	if _, body := bearerCall(t, base, "GET", "/api/v1/me/devices/current", "", bob); !strings.Contains(body, `"enrich":true`) {
+		t.Fatalf("enrich not stored: %s", body)
+	}
+	if _, body := reg(bob, "", `{"pushToken":"`+iosTok+`"}`); strings.Contains(body, `"enrich"`) {
+		t.Fatalf("enrich kept for an app that does not send it: %s", body)
+	}
 	if resp, _ := reg(bob, "", `{"pushToken":"`+iosTok+`","categories":9}`); resp.StatusCode != 422 {
 		t.Fatalf("categories out of range = %d", resp.StatusCode)
 	}

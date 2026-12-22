@@ -29,14 +29,13 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
-import java.net.URI
 import java.util.Locale
 import kotlin.coroutines.resume
 
 /**
  * Push registration of this install (the iOS `PushManager`): asks for the notification permission, gets the FCM token,
  * tells the active server about it (`PUT /me/devices/current`) and keeps the notification toggles. The server only
- * receives a token; alerts carry an event and an id, the app fetches the details when opened.
+ * receives a token; alerts carry an event and an id, and [RichAlert] fetches the details from the server before showing them.
  */
 object PushManager {
     /** Notification categories, a bitmask shared with the server. Also the notification channel ids. */
@@ -198,10 +197,7 @@ object PushManager {
         TipsarrApi(account.serverUrl, account.token).registerDevice(token, Locale.getDefault().language, serverKey(account.serverUrl), wanted)
 
     /** `host` or `host:port`, how the alert names a server. */
-    fun serverKey(serverUrl: String): String {
-        val uri = runCatching { URI(serverUrl) }.getOrNull() ?: return serverUrl.lowercase()
-        return (uri.host ?: "").lowercase() + (if (uri.port > 0) ":${uri.port}" else "")
-    }
+    fun serverKey(serverUrl: String): String = Account.serverKey(serverUrl)
 
     // Channels
 

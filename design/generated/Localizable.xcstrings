@@ -6690,6 +6690,102 @@
         }
       }
     },
+    "m.push.declined_reason": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@. Reason: %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@. Raison : %2$@"
+          }
+        }
+      }
+    },
+    "m.push.issue_commented": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ commented on the issue with %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ a commenté le signalement sur %2$@"
+          }
+        }
+      }
+    },
+    "m.push.issue_reported": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ reported an issue with %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ a signalé un problème sur %2$@"
+          }
+        }
+      }
+    },
+    "m.push.issue_resolved": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ resolved the issue with %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ a résolu le signalement sur %2$@"
+          }
+        }
+      }
+    },
+    "m.push.requested": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ requested %2$@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ a demandé %2$@"
+          }
+        }
+      }
+    },
+    "m.push.with_detail": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%2$@)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ (%2$@)"
+          }
+        }
+      }
+    },
     "m.request.admin_note": {
       "localizations": {
         "en": {
@@ -7802,13 +7898,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alerts only say that something happened. Tipsarr fetches the details when you open it."
+            "value": "The title, names and poster in alerts come straight from your server. When your phone can’t reach it, alerts only say that something happened."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Les alertes indiquent seulement qu’il s’est passé quelque chose. Tipsarr récupère les détails quand tu l’ouvres."
+            "value": "Le titre, les noms et l’affiche des alertes viennent directement de ton serveur. Si ton téléphone ne peut pas le joindre, l’alerte indique seulement qu’il s’est passé quelque chose."
           }
         }
       }

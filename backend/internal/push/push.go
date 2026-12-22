@@ -1,6 +1,6 @@
 // Package push sends mobile push notifications through the relay (see the push-relay repository).
 // The relay holds the APNs/FCM credentials; Tipsarr only sends it an event name and an id per device,
-// and the app fetches the details itself, so nothing private passes through Apple or Google.
+// and the app fetches the details itself (before showing the alert when it can, see enrich.go), so nothing private passes through Apple or Google.
 package push
 
 import (
@@ -71,6 +71,10 @@ type Service struct {
 	regMu      sync.Mutex
 	regFailed  time.Time     // last automatic re-registration that failed
 	regBackoff time.Duration // no automatic re-registration again before this has passed
+
+	enrichMu       sync.Mutex
+	enrichOffURL   string    // relay that refused "enrich" (see enrich.go)
+	enrichOffUntil time.Time // not asked again before this
 
 	withdrawals withdrawals // see withdraw.go
 }
@@ -165,6 +169,7 @@ type item struct {
 	Server   string `json:"server,omitempty"`
 	Title    string `json:"title,omitempty"` // only with push.text; the relay ignores it unless its app allows free text
 	Body     string `json:"body,omitempty"`
+	Enrich   bool   `json:"enrich,omitempty"` // the app completes the alert from this server (enrich.go)
 }
 
 type result struct {
@@ -263,7 +268,8 @@ func (s *Service) deliver(ctx context.Context, cfg config, ev notify.PushEvent, 
 func (s *Service) post(ctx context.Context, cfg config, ev notify.PushEvent, devs []store.Device) ([]result, error) {
 	items := make([]item, len(devs))
 	for i, d := range devs {
-		items[i] = item{Platform: d.Platform, Token: d.PushToken, Sandbox: d.Sandbox, Event: ev.Name, ID: ev.ID, Lang: d.Language, Server: d.Server}
+		items[i] = item{Platform: d.Platform, Token: d.PushToken, Sandbox: d.Sandbox, Event: ev.Name, ID: ev.ID, Lang: d.Language, Server: d.Server,
+			Enrich: s.wantsEnrich(cfg.url, &devs[i])}
 		if cfg.text && ev.Subject != "" {
 			items[i].Title, items[i].Body = alertText(ev.Name, d.Language, ev.Subject)
 		}
@@ -289,6 +295,13 @@ func (s *Service) post(ctx context.Context, cfg config, ev notify.PushEvent, dev
 	case http.StatusUnauthorized:
 		io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
 		return nil, errUnauthorized
+	case http.StatusBadRequest:
+		io.Copy(io.Discard, io.LimitReader(resp.Body, 4096))
+		if anyEnriched(items) { // an older relay: nothing was sent, send today's push at once
+			s.enrichRefused(cfg.url)
+			return s.post(ctx, cfg, ev, devs)
+		}
+		return nil, fmt.Errorf("relay answered HTTP %d", resp.StatusCode)
 	case http.StatusTooManyRequests:
 		var r result
 		_ = json.NewDecoder(io.LimitReader(resp.Body, 4096)).Decode(&r)

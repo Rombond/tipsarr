@@ -418,6 +418,12 @@
     <string name="m_profile_picture_title">Profile picture</string>
     <string name="m_profile_take_photo">Photo library</string>
     <string name="m_profile_version">Version</string>
+    <string name="m_push_declined_reason">%1$s. Reason: %2$s</string>
+    <string name="m_push_issue_commented">%1$s commented on the issue with %2$s</string>
+    <string name="m_push_issue_reported">%1$s reported an issue with %2$s</string>
+    <string name="m_push_issue_resolved">%1$s resolved the issue with %2$s</string>
+    <string name="m_push_requested">%1$s requested %2$s</string>
+    <string name="m_push_with_detail">%1$s (%2$s)</string>
     <string name="m_request_admin_note">Your requests are approved automatically.</string>
     <string name="m_request_approved_by">by %1$s</string>
     <string name="m_request_cancel">Cancel request</string>
@@ -487,7 +493,7 @@
     <string name="m_settings_notifications">Notifications</string>
     <string name="m_settings_notifications_admin">New requests to approve</string>
     <string name="m_settings_notifications_denied">Notifications are turned off for Tipsarr in Android settings.</string>
-    <string name="m_settings_notifications_footer">Alerts only say that something happened. Tipsarr fetches the details when you open it.</string>
+    <string name="m_settings_notifications_footer">The title, names and poster in alerts come straight from your server. When your phone can’t reach it, alerts only say that something happened.</string>
     <string name="m_settings_notifications_issues">Issues</string>
     <string name="m_settings_notifications_open_settings">Open Android settings</string>
     <string name="m_settings_notifications_requests">My requests</string>

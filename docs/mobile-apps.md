@@ -28,7 +28,8 @@ next launch uses the new ones. A region you picked (in the app, on the web or on
 ## Notifications
 
 See [push notifications](push-notifications.md). The admin turns push on for the server; each person then allows
-notifications on their phone and chooses the categories in the app's settings.
+notifications on their phone and chooses the categories in the app's settings. They show the poster, the title and who did it, fetched from your
+server.
 
 ## Wide screens
 

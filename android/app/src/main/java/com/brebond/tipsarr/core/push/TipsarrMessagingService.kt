@@ -27,6 +27,8 @@ class TipsarrMessagingService : FirebaseMessagingService() {
             LiveState.parse(message.data)?.let { LiveFollow.onPush(this, it) }
             return
         }
+        // Data-only alert: the details come from the server, the text in the message is the fallback.
+        AlertMessage.parse(message.data)?.let { RichAlert.show(this, it); return }
         // Silent push: a request was handled elsewhere, its "New request" alert goes away.
         if (RequestAlerts.onPush(this, message.data, message.notification != null)) return
         val event = message.data["event"] ?: return

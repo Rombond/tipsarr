@@ -53,6 +53,11 @@ Install Jellyfin's Playback Reporting plugin for exact watch time.
 Webhooks → Push notifications shows if the daily quota is reached (push resumes at UTC midnight). Check that the phone
 allows notifications for the app and that the category is on in the app. Nothing is sent while dry-run is on.
 
+**Notifications do not show the title or the poster.**
+The phone gets them from your server, so it must be able to reach it when the notification arrives (a server reachable
+only at home gives generic notifications elsewhere). The app and the relay must also be recent enough, see
+[push notifications](push-notifications.md#what-a-notification-shows).
+
 **Permission errors on `/config` at start.**
 Set `PUID`/`PGID` to the owner you want; the container fixes the ownership of `/config` itself when it starts as root.
 If you run it with `user:`, the folder must already belong to that user.

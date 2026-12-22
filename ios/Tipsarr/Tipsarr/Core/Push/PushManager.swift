@@ -13,7 +13,8 @@ struct PushTap: Equatable, Sendable {
 
 /// Push registration of this install: asks the system for permission and a token, tells the active
 /// server about it (`PUT /me/devices/current`) and keeps the notification toggles. The server only
-/// receives a token; alerts carry an event and an id, the app fetches the details when opened.
+/// receives a token; alerts carry an event and an id, and the notification extension (TipsarrNotificationService)
+/// fetches the details from the server before the alert shows.
 @MainActor @Observable
 final class PushManager {
     static let shared = PushManager()
@@ -143,6 +144,7 @@ final class PushManager {
     private func register(categories wanted: Int?) async throws {
         guard let api, let token else { return }
         let language = AppLanguage.locale.language.languageCode?.identifier ?? "en"
+        AlertLanguage.current = language
         let result = try await api.registerDevice(token: token, sandbox: Self.usesSandbox, language: language,
                                                   server: Self.serverKey(api.serverURL), categories: wanted)
         categories = result.categories
@@ -151,7 +153,7 @@ final class PushManager {
 
     /// `host` or `host:port`, how the alert names a server.
     static func serverKey(_ url: URL) -> String {
-        (url.host() ?? "").lowercased() + (url.port.map { ":\($0)" } ?? "")
+        Account.serverKey(url)
     }
 
     /// Xcode runs are signed with a development profile and get sandbox tokens; TestFlight and App Store

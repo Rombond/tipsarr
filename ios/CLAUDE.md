@@ -6,6 +6,7 @@ SwiftUI, project `Tipsarr/Tipsarr.xcodeproj`, sources in `Tipsarr/Tipsarr/` (`Ap
 - `DesignSystem/Tokens.swift` is copied by `make generate`. `Localizable.xcstrings` and `InfoPlist.xcstrings` come from `make ios-strings` (from `locales/`), never edited in place.
 - The project file `project.xcproj` is in JSON format. Version: `MARKETING_VERSION` (user version) and `CURRENT_PROJECT_VERSION` (build number, bump for every upload) there.
 - Push: `Tipsarr.entitlements` holds `aps-environment`; registration goes through `TipsarrAPI+Push.swift` to the server, which talks to the push relay.
+- Alerts are completed by the `TipsarrNotificationService` extension (title, names, poster from the account's own server; generic text on any failure). Files it shares with the app are in `NotificationShared/` (`Account`, `KeychainStore`: accounts live in the App Group's keychain group). Its few strings come from `make ios-strings` (picked in `design/build-strings.mjs`). Its versions must match the app's.
 - Layouts: iPhone tabs (`App/MainTabView.swift`), iPad and foldable layouts (`Core/Layout/AdaptiveLayout.swift`, `FoldInfo.swift`). Check both when changing a screen.
 
 ## Wide screens (iPad, iPhone Duo)
