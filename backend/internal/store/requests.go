@@ -442,10 +442,9 @@ func (s *Store) MarkSeasonsAlerted(ctx context.Context, id string, seasons []int
 	return err
 }
 
-// SeasonsAwaitingAlert lists complete seasons of requests that are still in flight whose alert is due.
-func (s *Store) SeasonsAwaitingAlert(ctx context.Context) ([]RequestSeason, error) {
-	var rows []RequestSeason
-	err := s.DB.NewRaw(`SELECT rs.request_id, rs.season_number, rs.done_at, rs.notified_at FROM request_seasons rs
-		JOIN requests r ON r.id = rs.request_id WHERE r.status = ? AND rs.done_at > 0 AND rs.notified_at = 0`, StatusApproved).Scan(ctx, &rows)
-	return rows, err
+// RequestsAwaitingSeasonAlert lists the requests still in flight that have a complete season not announced yet.
+func (s *Store) RequestsAwaitingSeasonAlert(ctx context.Context) ([]Request, error) {
+	var rows []Request
+	return rows, s.DB.NewSelect().Model(&rows).Where("?TableAlias.status = ?", StatusApproved).
+		Where("EXISTS (SELECT 1 FROM request_seasons rs WHERE rs.request_id = ?TableAlias.id AND rs.done_at > 0 AND rs.notified_at = 0)").Scan(ctx)
 }
