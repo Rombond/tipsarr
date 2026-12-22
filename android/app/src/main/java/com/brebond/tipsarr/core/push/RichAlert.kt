@@ -8,6 +8,7 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
 import android.os.Build
+import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -41,6 +42,7 @@ object RichAlert {
             .setContentText(body)
             .setAutoCancel(true)
             .setContentIntent(tap)
+            .addExtras(Bundle().apply { putString(RequestAlerts.EXTRA_SERVER, message.server) })
         val poster = details?.poster
         if (poster != null) builder.setLargeIcon(poster)
         // Unfolded: the poster, except for a decline, whose reason can be long.

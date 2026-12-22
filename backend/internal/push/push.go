@@ -75,6 +75,8 @@ type Service struct {
 	enrichMu       sync.Mutex
 	enrichOffURL   string    // relay that refused "enrich" (see enrich.go)
 	enrichOffUntil time.Time // not asked again before this
+
+	withdrawals withdrawals // see withdraw.go
 }
 
 func New(s *store.Store, dryRun bool) *Service {
@@ -122,7 +124,13 @@ func ValidURL(raw string) error {
 
 // Send delivers the event to the matching devices in the background. It never blocks the caller.
 func (s *Service) Send(ev notify.PushEvent) {
+	if ev.Withdraw {
+		s.startWithdraw(ev)
+		return
+	}
+	done := s.withdrawals.track(ev)
 	go func() {
+		defer done()
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
 		if err := s.send(ctx, ev); err != nil {

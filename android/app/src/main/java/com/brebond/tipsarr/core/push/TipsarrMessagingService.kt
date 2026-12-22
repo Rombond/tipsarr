@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.Bundle
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -28,6 +29,8 @@ class TipsarrMessagingService : FirebaseMessagingService() {
         }
         // Data-only alert: the details come from the server, the text in the message is the fallback.
         AlertMessage.parse(message.data)?.let { RichAlert.show(this, it); return }
+        // Silent push: a request was handled elsewhere, its "New request" alert goes away.
+        if (RequestAlerts.onPush(this, message.data, message.notification != null)) return
         val event = message.data["event"] ?: return
         val id = message.data["id"] ?: return
         val title = message.notification?.title ?: return
@@ -44,6 +47,7 @@ class TipsarrMessagingService : FirebaseMessagingService() {
             .setContentText(message.notification?.body)
             .setAutoCancel(true)
             .setContentIntent(tap)
+            .addExtras(Bundle().apply { putString(RequestAlerts.EXTRA_SERVER, message.data["server"]) })
             .build()
         // Same tag as the system's own alert: a repeated alert for one request replaces the earlier one.
         NotificationManagerCompat.from(this).notify(id, 0, notification)

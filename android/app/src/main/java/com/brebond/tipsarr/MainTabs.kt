@@ -58,6 +58,7 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.activity.compose.BackHandler
 import com.brebond.tipsarr.core.api.MediaItem
 import com.brebond.tipsarr.core.support.LocalTitleMenu
@@ -99,6 +100,7 @@ import com.brebond.tipsarr.core.api.Profile
 import com.brebond.tipsarr.core.api.RatingSource
 import com.brebond.tipsarr.core.auth.SessionManager
 import com.brebond.tipsarr.core.push.PushManager
+import com.brebond.tipsarr.core.push.RequestAlerts
 import com.brebond.tipsarr.core.support.AppSettings
 import com.brebond.tipsarr.core.support.LocalRatings
 import com.brebond.tipsarr.features.profile.PictureSheet
@@ -178,7 +180,15 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
         if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.STARTED)) model.live.start(account.serverUrl, account.token)
         onDispose { lifecycle.removeObserver(observer); model.live.stop() }
     }
-    OnTick(model.live.requestsTick) { model.refreshPending() }
+    // "New request" alerts of requests handled elsewhere go away when the app comes back, and while it is open.
+    val clearHandledAlerts: suspend () -> Unit = {
+        if (model.me.can(Permission.MANAGE_REQUESTS)) RequestAlerts.cleanUp(context.applicationContext, account)
+    }
+    LifecycleResumeEffect(account.id) {
+        val job = scope.launch { clearHandledAlerts() }
+        onPauseOrDispose { job.cancel() }
+    }
+    OnTick(model.live.requestsTick) { model.refreshPending(); clearHandledAlerts() }
 
     // The Teasers tab only exists while the server has trailer files on: read it at launch and whenever the app comes back.
     LaunchedEffect(account.id) { model.refreshFeatures() }

@@ -44,6 +44,8 @@ type PushEvent struct {
 	// Subject is the title of the media the event is about. It travels to the relay only when the admin
 	// turned on "alert text" (push.text); otherwise the relay's generic alert is shown.
 	Subject string
+	// Withdraw sends no alert: it silently removes the earlier alert Name about ID from the phones.
+	Withdraw bool
 }
 
 // Pusher delivers push events (implemented by package push).

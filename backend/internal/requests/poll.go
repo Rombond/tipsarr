@@ -279,9 +279,11 @@ func (s *Service) CloseFulfilled(ctx context.Context) error {
 		if !ok {
 			continue // sent, declined or deleted meanwhile
 		}
+		was := r.Status
 		r.Status, r.AvailableAt = store.StatusAvailable, s.now().Unix()
 		s.clearProgress(r.ID)
 		s.announceAvailable(ctx, r)
+		s.withdrawCreated(r, was)
 	}
 	s.mu.Lock()
 	s.libGenSeen = gen

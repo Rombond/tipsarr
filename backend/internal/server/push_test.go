@@ -18,7 +18,9 @@ type pushItem struct {
 	ID       string `json:"id"`
 	Lang     string `json:"lang"`
 	Server   string `json:"server"`
-	Live     *struct {
+
+	Background bool `json:"background"`
+	Live       *struct {
 		Stage        string `json:"stage"`
 		Percent      int    `json:"percent"`
 		End          bool   `json:"end"`
@@ -32,6 +34,13 @@ type fakeRelay struct {
 	srv   *httptest.Server
 	mu    sync.Mutex
 	items []pushItem
+	quiet []pushItem // background pushes, kept apart from alerts
+}
+
+func (r *fakeRelay) silent() []pushItem {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]pushItem(nil), r.quiet...)
 }
 
 func newFakeRelay(t *testing.T) *fakeRelay {
@@ -45,7 +54,13 @@ func newFakeRelay(t *testing.T) *fakeRelay {
 		var body struct{ Items []pushItem }
 		_ = json.NewDecoder(req.Body).Decode(&body)
 		r.mu.Lock()
-		r.items = append(r.items, body.Items...)
+		for _, it := range body.Items {
+			if it.Background {
+				r.quiet = append(r.quiet, it)
+			} else {
+				r.items = append(r.items, it)
+			}
+		}
 		r.mu.Unlock()
 		out := make([]map[string]string, len(body.Items))
 		for i := range out {
