@@ -141,6 +141,7 @@ struct MediaDetailView: View {
                     actionRow(detail)
                     banners
                     overview(detail)
+                    if let id = detail.collectionId, id != 0 { collectionBanner(detail, id: id) }
                     if detail.type == .tv, !model.regularSeasons.isEmpty { seasons }
                     facts(detail)
                 }
@@ -330,6 +331,38 @@ struct MediaDetailView: View {
                 }
             }
         }
+    }
+
+    /// The collection (saga) the movie belongs to: the collection backdrop with the name over it, like the web banner.
+    /// The gradient keeps the text readable when the server has no backdrop.
+    private func collectionBanner(_ detail: MediaDetail, id: Int) -> some View {
+        let name = detail.collectionName ?? L10n.string("collection.fallback")
+        return NavigationLink(value: CollectionRoute(id: id, name: name)) {
+            ZStack(alignment: .bottomLeading) {
+                RemoteImage(path: detail.collectionBackdropPath, size: .w780) {
+                    Tokens.palette.muted
+                }
+                .frame(maxWidth: .infinity)
+                .frame(height: 96)
+                .clipped()
+                LinearGradient(colors: [.black.opacity(0.85), .black.opacity(0.3)], startPoint: .bottom, endPoint: .top)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("detail.collection_part")
+                        .font(.system(size: 10, weight: .semibold))
+                        .textCase(.uppercase)
+                        .foregroundStyle(.white.opacity(0.85))
+                    Text(verbatim: name)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                }
+                .padding(Tokens.Spacing.md)
+            }
+            .clipShape(.rect(cornerRadius: Tokens.Radius.md))
+            .contentShape(.rect(cornerRadius: Tokens.Radius.md))
+            .accessibilityElement(children: .combine)
+        }
+        .buttonStyle(.plain)
     }
 
     private var seasons: some View {

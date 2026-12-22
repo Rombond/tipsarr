@@ -350,5 +350,6 @@ extension View {
         navigationDestination(for: MediaRoute.self) { MediaDetailScreen(route: $0) }
             .navigationDestination(for: PersonRoute.self) { PersonScreen(route: $0) }
             .navigationDestination(for: GenreRoute.self) { GenreScreen(route: $0) }
+            .navigationDestination(for: CollectionRoute.self) { CollectionScreen(route: $0) }
     }
 }

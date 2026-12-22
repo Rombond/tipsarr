@@ -154,8 +154,60 @@ extension MediaDetail {
             jellyfinItemID: d.jellyfinItemId,
             jellyfinServerID: d.jellyfinServerId,
             trailerKey: d.trailerKey,
-            imdbId: d.imdbId.flatMap { $0.isEmpty ? nil : $0 }
+            imdbId: d.imdbId.flatMap { $0.isEmpty ? nil : $0 },
+            collectionId: d.collectionId.map(Int.init),
+            collectionName: d.collectionName.flatMap { $0.isEmpty ? nil : $0 },
+            collectionBackdropPath: d.collectionBackdropPath
         )
+    }
+}
+
+extension TipsarrAPI {
+    /// A movie collection (saga): every part with its library state and open request.
+    func collection(id: Int) async throws -> CollectionDetail {
+        try await load { client in
+            guard case .ok(let ok) = try await client.collection(path: .init(id: Int64(id))) else { throw APIError.unexpected }
+            return CollectionDetail(try ok.body.json)
+        }
+    }
+
+    /// Requests the given parts of a collection, one normal request per part (same rights, limit and approval rules).
+    /// An empty `tmdbIds` would be read by the server as "every released missing part", so callers must never send one.
+    func requestCollection(id: Int, tmdbIds: [Int], profileID: Int?, folder: String?) async throws -> CollectionRequestResult {
+        try await load { client in
+            let body = Components.Schemas.RequestCollectionRequest(
+                qualityProfileId: profileID.map(Int64.init),
+                rootFolder: folder,
+                tmdbIds: tmdbIds.map(Int64.init)
+            )
+            guard case .ok(let ok) = try await client.requestCollection(path: .init(id: Int64(id)), body: .json(body)) else { throw APIError.unexpected }
+            let result = try ok.body.json
+            return CollectionRequestResult(requestedCount: result.requested.count, skipped: result.skipped.map(CollectionSkip.init))
+        }
+    }
+}
+
+extension CollectionDetail {
+    init(_ d: Components.Schemas.CollectionDetail) {
+        self.init(id: Int(d.id), name: d.name,
+                  overview: d.overview.flatMap { $0.isEmpty ? nil : $0 },
+                  backdropPath: d.backdropPath, posterPath: d.posterPath,
+                  parts: d.parts.map(CollectionPart.init))
+    }
+}
+
+extension CollectionPart {
+    init(_ item: Components.Schemas.Item) {
+        self.init(item: MediaItem(item),
+                  releaseDate: item.releaseDate.flatMap { $0.isEmpty ? nil : $0 },
+                  isAvailable: item.availability == .available,
+                  isRequested: item.availability != .available && item.requestStatus != nil)
+    }
+}
+
+extension CollectionSkip {
+    init(_ s: Components.Schemas.CollectionSkip) {
+        self.init(tmdbId: Int(s.tmdbId), title: s.title, code: s.code, message: s.message)
     }
 }
 
