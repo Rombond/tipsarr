@@ -45,6 +45,10 @@ type SeriesSeason struct {
 // ones are on disk.
 func (sn SeriesSeason) Airing() bool { return sn.Statistics.NextAiring != "" || sn.Unscheduled > 0 }
 
+// ToAir is true when the season cannot be complete yet: it is still airing, or it is announced and
+// Sonarr lists no episode of it so far.
+func (sn SeriesSeason) ToAir() bool { return sn.Airing() || sn.Statistics.TotalEpisodeCount == 0 }
+
 // mayHideUnscheduled: by its statistics the season has nothing left to air and every counted episode
 // on disk, yet Sonarr lists episodes it does not count (undated ones, or unmonitored ones).
 func (sn SeriesSeason) mayHideUnscheduled() bool {

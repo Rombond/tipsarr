@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"log/slog"
 	"maps"
+	"strings"
 	"time"
 
+	"github.com/Rombond/tipsarr/backend/internal/clients/servarr"
 	"github.com/Rombond/tipsarr/backend/internal/media"
 	"github.com/Rombond/tipsarr/backend/internal/notify"
 	"github.com/Rombond/tipsarr/backend/internal/store"
@@ -136,8 +138,8 @@ func (s *Service) libraryShows(ctx context.Context, movie bool, tmdbID int, seas
 	return true
 }
 
-// noteSeasons stamps the requested seasons of a show that are complete, so each can be announced
-// before the whole request is. Only requests with more than one season get season alerts.
+// noteSeasons stamps the requested seasons of a show that are complete, so they can be announced
+// before the whole request is (see dueSeasons). Only requests with more than one season get season alerts.
 func (s *Service) noteSeasons(ctx context.Context, r *store.Request, requested []int, progress []SeasonProgress) {
 	if len(requested) < 2 {
 		return
@@ -157,8 +159,8 @@ func (s *Service) noteSeasons(ctx context.Context, r *store.Request, requested [
 }
 
 // SendDueAlerts sends the "now available" alerts that were held back: for a finished request once the
-// library shows the title (or after titleHold), for a finished season of a show still downloading after
-// seasonHold. Each alert is sent once. The poll job runs it on every tick.
+// library shows the title (or after titleHold), for the finished seasons of a show whose other
+// requested seasons are still airing, in one alert after seasonHold. Each alert is sent once. The poll job runs it on every tick.
 func (s *Service) SendDueAlerts(ctx context.Context) error {
 	now := s.now().Unix()
 	reqs, err := s.store.RequestsAwaitingAlert(ctx)
@@ -201,24 +203,79 @@ func (s *Service) SendDueAlerts(ctx context.Context) error {
 		s.notify.Push(notify.PushEvent{Name: "request.available", ID: r.ID, Subject: r.Title, Users: []string{r.RequestedBy}})
 	}
 
-	seasons, err := s.store.SeasonsAwaitingAlert(ctx)
+	reqs, err = s.store.RequestsAwaitingSeasonAlert(ctx)
 	if err != nil {
 		return err
 	}
-	for _, sn := range seasons {
-		if now-sn.DoneAt < int64(s.seasonHold.Seconds()) {
-			continue
-		}
-		r, err := s.store.GetRequest(ctx, sn.RequestID)
+	for i := range reqs {
+		r := &reqs[i]
+		rows, err := s.store.RequestSeasonRows(ctx, r.ID)
 		if err != nil {
+			slog.Warn("alert seasons", "id", r.ID, "err", err)
 			continue
 		}
-		if err := s.store.MarkSeasonsAlerted(ctx, sn.RequestID, []int{sn.SeasonNumber}, now); err != nil {
+		due := dueSeasons(rows, s.seasonsToAir(r.ID), now-int64(s.seasonHold.Seconds()))
+		if len(due) == 0 {
 			continue
 		}
-		s.notify.Push(notify.PushEvent{Name: "request.available", ID: r.ID, Subject: fmt.Sprintf("%s (S%d)", r.Title, sn.SeasonNumber), Users: []string{r.RequestedBy}})
+		if err := s.store.MarkSeasonsAlerted(ctx, r.ID, due, now); err != nil {
+			slog.Warn("alert seasons", "id", r.ID, "err", err)
+			continue
+		}
+		names := make([]string, len(due))
+		for i, n := range due {
+			names[i] = fmt.Sprintf("S%d", n)
+		}
+		s.notify.Push(notify.PushEvent{Name: "request.available", ID: r.ID, Subject: fmt.Sprintf("%s (%s)", r.Title, strings.Join(names, ", ")), Users: []string{r.RequestedBy}})
 	}
 	return nil
+}
+
+// dueSeasons returns the complete seasons to announce, together, before the whole request is: only
+// when every other requested season has yet to air (toAir), which can take weeks. While a season that
+// could finish any time is missing, or one was completed after doneBefore, nothing is due; the seasons
+// stay unannounced and go out later, or with the final alert. toAir is empty until the first poll after
+// a restart, which also means wait.
+func dueSeasons(rows []store.RequestSeason, toAir map[int]bool, doneBefore int64) []int {
+	var due []int
+	waiting := false
+	for _, row := range rows {
+		switch {
+		case row.DoneAt == 0:
+			if !toAir[row.SeasonNumber] {
+				return nil
+			}
+			waiting = true
+		case row.NotifiedAt == 0:
+			if row.DoneAt > doneBefore {
+				return nil
+			}
+			due = append(due, row.SeasonNumber)
+		}
+	}
+	if !waiting {
+		return nil // everything is complete: the final alert is about to say so
+	}
+	return due
+}
+
+// noteToAir remembers which seasons of a show have yet to finish airing, for SendDueAlerts.
+func (s *Service) noteToAir(id string, sr *servarr.Series) {
+	toAir := map[int]bool{}
+	for _, sn := range sr.Seasons {
+		if sn.ToAir() {
+			toAir[sn.SeasonNumber] = true
+		}
+	}
+	s.mu.Lock()
+	s.toAir[id] = toAir
+	s.mu.Unlock()
+}
+
+func (s *Service) seasonsToAir(id string) map[int]bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.toAir[id]
 }
 
 // inLibrary reports whether the synced library already holds what was requested.

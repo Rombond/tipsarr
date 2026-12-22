@@ -63,13 +63,14 @@ type Service struct {
 	libGenSeen int64 // library generation CloseFulfilled last checked; -1 = never
 	progress   map[string]Progress
 	seasons    map[string][]SeasonProgress // shows: per-season completion while in flight
+	toAir      map[string]map[int]bool     // shows: seasons that have yet to finish airing, while in flight
 
 	followUps      map[string]*followUp // request id -> library refreshes still due after its download
 	followUpDelays []time.Duration
 }
 
 func New(s *store.Store, m *media.Service, h *events.Hub, n *notify.Service, dryRun bool) *Service {
-	svc := &Service{store: s, media: m, hub: h, notify: n, dryRun: dryRun, progress: map[string]Progress{}, seasons: map[string][]SeasonProgress{}, now: time.Now, titleHold: titleHold, seasonHold: seasonHold, libGenSeen: -1, followUps: map[string]*followUp{}, followUpDelays: followUpDelays}
+	svc := &Service{store: s, media: m, hub: h, notify: n, dryRun: dryRun, progress: map[string]Progress{}, seasons: map[string][]SeasonProgress{}, toAir: map[string]map[int]bool{}, now: time.Now, titleHold: titleHold, seasonHold: seasonHold, libGenSeen: -1, followUps: map[string]*followUp{}, followUpDelays: followUpDelays}
 	svc.newServarr = func(in *store.ServarrInstance) *servarr.Client {
 		return servarr.New(in.Kind, in.URL, in.APIKey, dryRun)
 	}

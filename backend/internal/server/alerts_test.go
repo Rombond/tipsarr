@@ -7,12 +7,15 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
 	"testing"
 	"time"
 
+	"github.com/Rombond/tipsarr/backend/internal/notify"
+	"github.com/Rombond/tipsarr/backend/internal/requests"
 	"github.com/Rombond/tipsarr/backend/internal/store"
 )
 
@@ -103,50 +106,203 @@ func TestAvailableAlertWaitsForTheLibrary(t *testing.T) {
 	_ = tv
 }
 
-// A season of a multi-season request is announced on its own, and the final alert is skipped when
-// every season already was.
+type pushLog struct {
+	mu       sync.Mutex
+	subjects []string
+}
+
+func (p *pushLog) Send(ev notify.PushEvent) {
+	if ev.Name != "request.available" {
+		return
+	}
+	p.mu.Lock()
+	p.subjects = append(p.subjects, ev.Subject)
+	p.mu.Unlock()
+}
+
+// Finished seasons are announced before the whole request only when the rest has yet to air, and
+// together (issue #114).
 func TestSeasonAlerts(t *testing.T) {
 	t.Parallel()
-	e := newEnv(t, false)
-	_, admin, _ := setupUsers(t, e)
-	sonarr := newFakeArr(t, "sonarr")
-	addInstance(t, e, admin, "sonarr", sonarr)
-	ctx := context.Background()
-	now := time.Date(2026, 10, 11, 12, 0, 0, 0, time.UTC)
-	e.reqs.SetClock(func() time.Time { return now })
-	e.reqs.SetAlertHold(10*time.Minute, 3*time.Minute)
+	const (
+		missing = iota // aired, not on disk
+		done
+		airing
+		empty // announced, no episode listed yet
+	)
+	type step struct {
+		seasons []int // state of seasons 1..n in Sonarr
+		restart bool  // the server restarted: what is only in memory is lost
+		want    []string
+	}
+	const all = "Show Two"
+	// Steps are 4 minutes apart (longer than the season hold), each with two polls: one reads Sonarr,
+	// the next sends what is due. The title hold (1 minute here) is over by the following step.
+	cases := []struct {
+		name  string
+		steps []step
+	}{
+		{"finished show, seasons far apart", []step{
+			{seasons: []int{done, missing, missing}},
+			{seasons: []int{done, done, missing}},
+			{seasons: []int{done, done, missing}},
+			{seasons: []int{done, done, done}},
+			{want: []string{all}},
+			{},
+		}},
+		{"last season airing", []step{
+			{seasons: []int{done, missing, airing}},
+			{seasons: []int{done, missing, airing}},
+			{seasons: []int{done, done, airing}},
+			{want: []string{all + " (S1, S2)"}},
+			{},
+			{seasons: []int{done, done, missing}}, // the finale aired, not downloaded yet
+			{seasons: []int{done, done, done}},
+			{want: []string{all}},
+			{},
+		}},
+		{"last season announced without episodes", []step{
+			{seasons: []int{done, done, empty}},
+			{want: []string{all + " (S1, S2)"}},
+		}},
+		{"restart while holding for a download", []step{
+			{seasons: []int{done, done, missing}},
+			{restart: true},
+			{},
+			{seasons: []int{done, done, done}},
+			{want: []string{all}},
+		}},
+		{"restart while a season airs", []step{
+			{seasons: []int{done, done, airing}},
+			{restart: true, want: []string{all + " (S1, S2)"}},
+			{restart: true},
+		}},
+		{"single season", []step{
+			{seasons: []int{airing}},
+			{seasons: []int{done}},
+			{want: []string{all}},
+			{},
+		}},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			e := newEnv(t, false)
+			_, admin, _ := setupUsers(t, e)
+			sonarr := newFakeArr(t, "sonarr")
+			addInstance(t, e, admin, "sonarr", sonarr)
+			ctx := context.Background()
+			pushes := &pushLog{}
+			e.notifier.SetPusher(pushes)
+			var webhooks atomic.Int32
+			recv := httptest.NewServer(http.HandlerFunc(func(http.ResponseWriter, *http.Request) { webhooks.Add(1) }))
+			defer recv.Close()
+			call(t, e.app, "POST", "/api/v1/admin/webhooks", `{"name":"w","url":"`+recv.URL+`","events":["media.available"],"enabled":true}`, admin)
 
-	_, body := call(t, e.app, "POST", "/api/v1/requests", `{"type":"tv","tmdbId":2,"seasons":[1,2]}`, admin)
-	tv := decodeReq(t, body)
-	if tv.Status != "approved" {
-		t.Fatalf("tv = %s", body)
-	}
-	if first, err := e.st.MarkSeasonDone(ctx, tv.ID, 1, now.Unix()); err != nil || !first {
-		t.Fatalf("mark done = %v %v", first, err)
-	}
-	if again, _ := e.st.MarkSeasonDone(ctx, tv.ID, 1, now.Unix()); again {
-		t.Fatal("a season was stamped complete twice")
-	}
-	notified := func(season int) int64 {
-		rows, _ := e.st.RequestSeasonRows(ctx, tv.ID)
-		for _, r := range rows {
-			if r.SeasonNumber == season {
-				return r.NotifiedAt
+			now := time.Date(2026, 10, 11, 12, 0, 0, 0, time.UTC)
+			refresh := &refreshCounter{}
+			setup := func(s *requests.Service) *requests.Service {
+				s.SetClock(func() time.Time { return now })
+				s.SetAlertHold(time.Minute, 3*time.Minute)
+				s.SetLibrary(refresh)
+				s.SetFollowUpDelays()
+				return s
 			}
-		}
-		return -1
+			svc := setup(e.reqs)
+
+			n := len(c.steps[0].seasons)
+			req := &store.Request{ID: store.NewID(), MediaType: "tv", TMDBID: 2, Title: all, RequestedBy: "bob",
+				Status: store.StatusApproved, SentAt: 1, ServarrID: 77}
+			inst, err := e.st.DefaultServarr(ctx, "sonarr")
+			if err != nil {
+				t.Fatal(err)
+			}
+			req.InstanceID = inst.ID
+			var wanted []int
+			for i := range n {
+				wanted = append(wanted, i+1)
+			}
+			if err := e.st.CreateRequest(ctx, req, wanted); err != nil {
+				t.Fatal(err)
+			}
+
+			finished := map[int]bool{}
+			var sent []string
+			for i, st := range c.steps {
+				if st.seasons != nil {
+					var parts []string
+					files, count := 0, 0
+					for j, state := range st.seasons {
+						stats := map[int]string{
+							missing: `"episodeFileCount":0,"episodeCount":8,"totalEpisodeCount":8`,
+							done:    `"episodeFileCount":8,"episodeCount":8,"totalEpisodeCount":8`,
+							airing:  `"episodeFileCount":3,"episodeCount":3,"totalEpisodeCount":8,"nextAiring":"2026-11-27T05:00:00Z"`,
+							empty:   `"episodeFileCount":0,"episodeCount":0,"totalEpisodeCount":0`,
+						}[state]
+						f, c := map[int]int{done: 8, airing: 3}[state], map[int]int{missing: 8, done: 8, airing: 3}[state]
+						files, count = files+f, count+c
+						parts = append(parts, fmt.Sprintf(`{"seasonNumber":%d,"monitored":true,"statistics":{%s}}`, j+1, stats))
+					}
+					sonarr.series77.Store(fmt.Sprintf(`{"id":77,"tvdbId":81189,"monitored":true,"statistics":{"episodeFileCount":%d,"episodeCount":%d},"seasons":[%s]}`,
+						files, count, strings.Join(parts, ",")))
+				}
+				if st.restart {
+					svc = setup(requests.New(e.st, nil, e.hub, e.notifier, false))
+				}
+				before, fresh := refresh.n.Load(), false
+				for j, state := range st.seasons {
+					fresh = fresh || state == done && !finished[j]
+					finished[j] = state == done
+				}
+				for range 2 {
+					if _, err := svc.Poll(ctx); err != nil {
+						t.Fatal(err)
+					}
+				}
+				if fresh && refresh.n.Load() == before {
+					t.Fatalf("step %d: a finished season did not refresh the library", i)
+				}
+				sent = append(sent, st.want...)
+				pushes.mu.Lock()
+				got := slices.Clone(pushes.subjects)
+				pushes.mu.Unlock()
+				if !slices.Equal(got, sent) {
+					t.Fatalf("step %d: pushes = %q, want %q", i, got, sent)
+				}
+				now = now.Add(4 * time.Minute)
+			}
+			finals := int32(0)
+			if sent[len(sent)-1] == all {
+				finals = 1
+				waitFor(t, "webhook", func() bool { return webhooks.Load() == 1 })
+			}
+			time.Sleep(50 * time.Millisecond)
+			if got := webhooks.Load(); got != finals {
+				t.Fatalf("media.available sent %d times, want %d", got, finals)
+			}
+		})
 	}
-	e.reqs.Poll(ctx)
-	if notified(1) != 0 {
-		t.Fatal("season alert sent before its hold")
+}
+
+// The final alert is not sent when every season was already announced (rows from an older version).
+func TestFinalAlertSkippedWhenSeasonsAnnounced(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, false)
+	ctx := context.Background()
+	pushes := &pushLog{}
+	e.notifier.SetPusher(pushes)
+	req := &store.Request{ID: store.NewID(), MediaType: "tv", TMDBID: 2, Title: "Show Two", RequestedBy: "bob", Status: store.StatusAvailable, AvailableAt: 1}
+	if err := e.st.CreateRequest(ctx, req, []int{1, 2}); err != nil {
+		t.Fatal(err)
 	}
-	now = now.Add(4 * time.Minute)
-	e.reqs.Poll(ctx)
-	if notified(1) == 0 {
-		t.Fatal("season alert not handled after its hold")
+	if err := e.st.MarkSeasonsAlerted(ctx, req.ID, []int{1, 2}, 1); err != nil {
+		t.Fatal(err)
 	}
-	if notified(2) != 0 {
-		t.Fatal("season 2 was alerted although it is not complete")
+	if err := e.reqs.SendDueAlerts(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if r, _ := e.st.GetRequest(ctx, req.ID); r.NotifiedAt == 0 || len(pushes.subjects) != 0 {
+		t.Fatalf("notified at %d, pushes = %q", r.NotifiedAt, pushes.subjects)
 	}
 }
 
