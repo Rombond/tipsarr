@@ -75,6 +75,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontStyle
@@ -130,7 +131,7 @@ private enum class DetailSheet { Request, Report }
 /** Detail of a movie or show: header, ratings, request button, overview, seasons, facts, cast, recommendations. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun MediaDetailScreen(model: MediaDetailModel, serverUrl: String, onBack: () -> Unit, onOpen: (MediaRoute) -> Unit, onOpenPerson: (com.brebond.tipsarr.features.person.PersonRoute) -> Unit, modifier: Modifier = Modifier) {
+fun MediaDetailScreen(model: MediaDetailModel, serverUrl: String, onBack: () -> Unit, onOpen: (MediaRoute) -> Unit, onOpenPerson: (com.brebond.tipsarr.features.person.PersonRoute) -> Unit, onOpenCollection: (com.brebond.tipsarr.features.collection.CollectionRoute) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val toast = LocalToast.current
     val scope = rememberCoroutineScope()
@@ -200,6 +201,7 @@ fun MediaDetailScreen(model: MediaDetailModel, serverUrl: String, onBack: () -> 
                         if (detail.type == MediaType.Tv && model.regularSeasons.isNotEmpty()) {
                             SeasonList(model.api, model.route.tmdbId, model.regularSeasons, model.coveredSeasons, model.request?.state ?: RequestState.Requested, model.detail?.seasonNumberingDiffers == true)
                         }
+                        CollectionBanner(detail, onOpenCollection)
                         Facts(detail)
                         if (detail.cast.isNotEmpty()) Cast(detail) { onOpenPerson(com.brebond.tipsarr.features.person.PersonRoute(it.id, it.name)) }
                         if (detail.recommendations.isNotEmpty()) Recommendations(detail.recommendations) { onOpen(MediaRoute(it.type, it.tmdbId, it.title)) }
@@ -567,6 +569,29 @@ private fun Recommendations(items: List<MediaItem>, onOpen: (MediaItem) -> Unit)
         SectionTitle(stringResource(R.string.detail_more_like))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.md)) {
             items(items.take(15), key = { it.id }) { item -> MediaPoster(item, { onOpen(item) }, Modifier.width(110.dp)) }
+        }
+    }
+}
+
+/** The saga the movie belongs to, when it has one: opens the collection screen. */
+@Composable
+private fun CollectionBanner(detail: MediaDetail, onOpen: (com.brebond.tipsarr.features.collection.CollectionRoute) -> Unit) {
+    val id = detail.collectionId
+    if (id == null || id == 0) return
+    val name = detail.collectionName.orEmpty()
+    Box(
+        Modifier.fillMaxWidth().height(96.dp).clip(RoundedCornerShape(Tokens.Radius.md)).background(Tokens.palette.muted)
+            .clickable(role = Role.Button) { onOpen(com.brebond.tipsarr.features.collection.CollectionRoute(id, name)) },
+    ) {
+        RemoteImage(detail.collectionBackdropPath, TmdbSize.W780, Modifier.fillMaxSize())
+        // Starts at a light black, not transparent: the label must stay readable when no backdrop image loads.
+        Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color.Black.copy(alpha = 0.3f), 1f to Color.Black.copy(alpha = 0.85f))))
+        Column(
+            Modifier.align(Alignment.BottomStart).padding(Tokens.Spacing.md),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(stringResource(R.string.detail_collection_part).uppercase(), fontSize = 10.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = 0.85f))
+            Text(name, fontSize = Tokens.FontSize.subhead, fontWeight = FontWeight.SemiBold, color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

@@ -136,6 +136,12 @@ struct PersonRoute: Hashable, Sendable {
     var name: String
 }
 
+/// Navigation value for a movie collection (saga) screen.
+struct CollectionRoute: Hashable, Sendable {
+    var id: Int
+    var name: String
+}
+
 /// One genre name with its TMDB id in the movie list and/or in the show list (the two lists differ a little).
 struct MergedGenre: Hashable, Sendable, Identifiable {
     var name: String
