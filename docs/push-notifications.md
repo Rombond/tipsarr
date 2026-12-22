@@ -3,6 +3,23 @@
 The iOS and Android apps can show notifications when a request is approved, declined, fails or becomes available, when
 someone requests a title (for people who approve requests) and when an issue is reported, commented or resolved.
 
+## What a notification shows
+
+The poster, the title (with the seasons, or the episode for an issue) and who did it: "Alice requested Dune", "Dune. Reason:
+already on another service", "Bob commented on the issue with Severance (S1 · E3)". This works for every user, with any relay
+key.
+
+**These details come from your own server, not from the relay.** The notification that reaches the phone only holds an
+event, an id and your server's host name; before showing it, the app asks your server for the rest with the account
+signed in on the phone (so nobody sees more than they could in the app). With several accounts, the one of the server
+that sent the notification is used.
+
+When the phone cannot reach your server within about 5 seconds (a server reachable only at home, no network, signed
+out), the notification still arrives, with a generic text such as "Your request is ready to watch.".
+
+It needs a recent app, this version of Tipsarr or later, and a push-relay that supports `enrich`. With an older app or
+relay, notifications keep their generic text; when the relay is too old, Tipsarr logs a warning and tries again after an hour.
+
 ## Why a relay
 
 Apple (APNs) and Google (FCM) deliver a notification to an app only when it is signed with the credentials of that
@@ -12,7 +29,7 @@ small relay, [push-relay](https://github.com/Rombond/push-relay) (MIT), at `http
 ```
 Tipsarr server ──HTTPS, server key──► push-relay ──► APNs (iOS) / FCM (Android) ──► phone
        ▲                                                                              │
-       └───────────────── the app opens and fetches the details from your server ◄────┘
+       └────────── the app fetches the details from your server, then shows it ◄──────┘
 ```
 
 ## Turning it on
@@ -29,10 +46,10 @@ You can also paste a key given by a relay operator instead of registering, under
 
 For each notification Tipsarr sends: the device's push token, the platform, the event name (e.g. `request.approved`),
 an id (request or issue number), the language (`en`, `fr`) and the host name the app uses for your server (so a phone
-with several accounts opens the right one). At registration it sends the install id, your server's public Tipsarr
+with several accounts opens the right one), and whether the app completes the notification itself. At registration it sends the install id, your server's public Tipsarr
 address if you set one for links, and the Tipsarr version.
 
-The relay builds the text from its own templates, for example "Your request was approved". **No title, user name,
+The relay builds a generic text from its own templates, for example "Your request was approved", which the app replaces. **No title, user name,
 comment or poster** goes through the relay, Apple or Google. A key from the public relay can never send free text.
 
 The relay does not store device tokens and logs only a short hash of them. It keeps the server keys (hashed), usage
@@ -75,7 +92,8 @@ Your own relay is useful only with your own build of the apps (your bundle id, A
 for other apps. In Tipsarr, set the relay address and key under Webhooks → Push notifications → Advanced.
 
 With your own relay and a manually issued key, you can turn on "Name the title in alerts" if the relay allows free text
-for the app: the title then goes through the relay and Apple/Google.
+for the app: the title then goes through the relay and Apple/Google. It is only useful for phones that cannot reach your
+server, since the apps get the details from it otherwise.
 
 ## Alternatives
 
