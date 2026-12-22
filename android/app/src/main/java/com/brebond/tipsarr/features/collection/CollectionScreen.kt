@@ -36,10 +36,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.brebond.tipsarr.R
 import com.brebond.tipsarr.core.api.ApiError
@@ -124,26 +128,58 @@ private fun CollectionBackdrop(path: String?) {
 private fun MoviesSection(model: CollectionModel, collection: CollectionDetail, onOpenItem: (MediaItem) -> Unit, onRequestMissing: () -> Unit) {
     val context = LocalContext.current
     val missing = collection.missing()
-    Column(verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.lg)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.md), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(stringResource(R.string.collection_movies), fontSize = Tokens.FontSize.title3, fontWeight = FontWeight.Bold, color = Tokens.palette.fg, modifier = Modifier.semantics { heading() })
-                Text(
-                    listOf(
-                        context.plural("collection_count_available", collection.available().size),
-                        context.plural("collection_count_requested", collection.requested().size),
-                        context.plural("collection_count_missing", missing.size),
-                    ).joinToString(" · "),
-                    fontSize = Tokens.FontSize.footnote, color = Tokens.palette.mutedFg,
-                )
-            }
-            if (model.mayRequest && missing.isNotEmpty()) {
-                TipsarrButton(stringResource(R.string.collection_request_missing, missing.size), onRequestMissing, compact = true) {
-                    Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+    val showButton = model.mayRequest && missing.isNotEmpty()
+    val titleText = stringResource(R.string.collection_movies)
+    val countsText = listOf(
+        context.plural("collection_count_available", collection.available().size),
+        context.plural("collection_count_requested", collection.requested().size),
+        context.plural("collection_count_missing", missing.size),
+    ).joinToString(" · ")
+    val buttonText = stringResource(R.string.collection_request_missing, missing.size)
+    val titles: @Composable () -> Unit = {
+        Text(titleText, fontSize = Tokens.FontSize.title3, fontWeight = FontWeight.Bold, color = Tokens.palette.fg, modifier = Modifier.semantics { heading() })
+        Text(countsText, fontSize = Tokens.FontSize.footnote, color = Tokens.palette.mutedFg)
+    }
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        // Side by side only while the texts and the button label stay on one line; otherwise (French, large font
+        // scale) the button takes its own full-width row below, label never wrapping on a phone.
+        val fits = remember(countsText, titleText, buttonText, showButton, maxWidth) {
+            if (!showButton) return@remember true
+            fun widthOf(text: String, style: TextStyle) =
+                measurer.measure(text, style = style, softWrap = false, overflow = TextOverflow.Visible).size.width
+            val texts = maxOf(
+                widthOf(titleText, TextStyle(fontSize = Tokens.FontSize.title3, fontWeight = FontWeight.Bold)),
+                widthOf(countsText, TextStyle(fontSize = Tokens.FontSize.footnote)),
+            )
+            // Compact button: 12 dp padding per side, 18 dp icon and a little slack for the icon-text spacing.
+            val button = widthOf(buttonText, TextStyle(fontSize = Tokens.FontSize.subhead, fontWeight = FontWeight.SemiBold)) +
+                with(density) { (Tokens.Spacing.md * 2 + 18.dp + 8.dp).toPx() }
+            with(density) { texts + Tokens.Spacing.md.toPx() + button <= maxWidth.toPx() }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.lg)) {
+            if (fits) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.md), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) { titles() }
+                    if (showButton) {
+                        TipsarrButton(buttonText, onRequestMissing, compact = true) {
+                            Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                        }
+                    }
+                }
+            } else {
+                Column(verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) { titles() }
+                    if (showButton) {
+                        TipsarrButton(buttonText, onRequestMissing, fullWidth = true, compact = true) {
+                            Icon(Icons.Outlined.Add, null, Modifier.size(18.dp))
+                        }
+                    }
                 }
             }
+            PosterGrid(collection.parts, onOpenItem)
         }
-        PosterGrid(collection.parts, onOpenItem)
     }
 }
 
