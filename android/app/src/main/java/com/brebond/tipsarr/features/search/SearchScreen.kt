@@ -207,7 +207,7 @@ private fun Landing(model: SearchModel, width: Dp, onOpenGenre: (MergedGenre) ->
             LazyColumn(Modifier.weight(1f).fillMaxHeight()) { recentSearches(model) }
             LazyColumn(Modifier.weight(1f).fillMaxHeight().padding(horizontal = GUTTER)) {
                 // As stacked: no empty title while the genres load or failed.
-                if (model.genres.isNotEmpty()) item(key = "genres") { GenreSection(model.genres, onOpenGenre, top = 0.dp) }
+                if (model.genres.isNotEmpty()) item(key = "genres") { GenreSection(model.genres, onOpenGenre, top = 0.dp, matchRecentsHeader = true) }
             }
         }
     } else {
@@ -251,9 +251,18 @@ private fun LazyListScope.recentSearches(model: SearchModel) {
 
 /** The genres title and the chips below it. */
 @Composable
-private fun GenreSection(genres: List<MergedGenre>, onOpenGenre: (MergedGenre) -> Unit, top: Dp) {
+private fun GenreSection(genres: List<MergedGenre>, onOpenGenre: (MergedGenre) -> Unit, top: Dp, matchRecentsHeader: Boolean = false) {
     Column(Modifier.fillMaxWidth().padding(top = top, bottom = GUTTER), verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.lg)) {
-        SectionTitle(stringResource(R.string.m_search_genres))
+        // Two columns: the recents header row is 48 dp tall (its Clear button's touch target) and centres its
+        // title in it; the genres title takes the same height, centred, so both titles share a baseline.
+        // Stacked, the title keeps its natural height as before.
+        if (matchRecentsHeader) {
+            Box(Modifier.fillMaxWidth().defaultMinSize(minHeight = 48.dp), contentAlignment = Alignment.CenterStart) {
+                SectionTitle(stringResource(R.string.m_search_genres))
+            }
+        } else {
+            SectionTitle(stringResource(R.string.m_search_genres))
+        }
         GenreChips(genres, onOpenGenre)
     }
 }
