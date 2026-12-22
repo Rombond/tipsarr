@@ -39,6 +39,22 @@ The relay does not store device tokens and logs only a short hash of them. It ke
 counters, the install id, the optional server address and version, and a keyed hash of the registering IP address
 (dropped after 30 days by default). See [PRIVACY.md](../PRIVACY.md).
 
+## Alerts of requests already handled
+
+Once a request no longer waits for a decision (approved, declined, deleted, or closed because the library has the
+title), its "New request" alert goes away on every phone that got it, the phone of the person who decided included:
+
+- **At once**, with a silent notification: the same event name, id and server host name as the alert, no text, nothing
+  shown. This needs a push-relay that takes background pushes, with `background: true` for the app. Without it Tipsarr
+  logs one line, tries again after an hour at the earliest, and alerts work as before. iOS may delay or drop silent
+  notifications and never delivers them to an app that was force-quit; Android may delay them on an idle phone, and a
+  phone that was offline gets only the last one.
+- **When the app is opened** by someone who approves requests: it asks your server about the "New request" alerts still
+  shown and removes those already handled. This works with any relay.
+
+Other alerts stay. A silent notification counts against the daily quota like an alert, and goes to the devices that
+have "requests to approve" on.
+
 ## Quota
 
 A key from the public relay has a **daily quota** of notifications (shown in Webhooks → Push notifications). When it is reached, Tipsarr
