@@ -1,13 +1,12 @@
 import AVFoundation
 import SwiftUI
+import UIKit
 
 /// The Teasers tab: one trailer per page, swipe up for the next one.
 struct TeasersView: View {
     /// This tab is the selected one (wide windows keep every opened tab alive).
     let isSelected: Bool
     @Binding var path: NavigationPath
-    /// Height of our own tab bar when the shell draws one over the content (iPad, Duo); the system bar is already in the safe area.
-    var bottomInset: CGFloat = 0
     /// The server answered "teasers_disabled": the feature was turned off while the tab was open.
     var onUnavailable: () -> Void = {}
 
@@ -19,27 +18,35 @@ struct TeasersView: View {
     @State private var zoomed = false
     /// Pinching hid the interface: it stays hidden until the next trailer or the button that brings it back.
     @State private var uiHidden = false
-    @State private var landscape = false
     @State private var draft: RequestDraft?
     let pool: TeaserVideoPool
     /// Sound stays off for later trailers and launches once the person muted a trailer.
     @AppStorage("teasersMuted") private var muted = false
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.appContext) private var context
-    @Environment(\.detailPane) private var pane
+    @Environment(\.sidebarWidth) private var sidebarWidth
     @Environment(ToastCenter.self) private var toast
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// The screen's own bottom edge (home indicator), without the tab bar: see `cardBottom`.
+    @State private var windowBottom: CGFloat = 0
+
+    /// Where the cards' text, buttons and scrub bar sit above. On a phone held sideways the tab bar shrinks to a
+    /// button on the side while the feed scrolls, but its full height stays in the safe area: the screen's own edge
+    /// lets them sit as low as before the wide-screen work (the full bar covers them while it is open).
+    private func cardBottom(_ safeArea: CGFloat) -> CGFloat {
+        verticalSizeClass == .compact ? windowBottom : safeArea
+    }
 
     private static let endID = "teasers-end"
     private static let waitID = "teasers-wait"
     private static let audioQueue = DispatchQueue(label: "tipsarr.teasers.audio", qos: .userInitiated)
 
-    init(model: TeasersModel, pool: TeaserVideoPool, isSelected: Bool, path: Binding<NavigationPath>, bottomInset: CGFloat = 0, onUnavailable: @escaping () -> Void = {}) {
+    init(model: TeasersModel, pool: TeaserVideoPool, isSelected: Bool, path: Binding<NavigationPath>, onUnavailable: @escaping () -> Void = {}) {
         self.model = model
         self.pool = pool
         self.onUnavailable = onUnavailable
         self.isSelected = isSelected
         _path = path
-        self.bottomInset = bottomInset
     }
 
     /// The waiting page is on screen (or is the only page): trailers are being prepared.
@@ -58,15 +65,16 @@ struct TeasersView: View {
                 let insets = geo.safeAreaInsets
                 // The cards cover the safe areas too, so the fold moves down by the top inset in their coordinates.
                 let fold = FoldInfo.laptopFold(geo).map { LaptopFold(top: $0.top + insets.top, bottom: $0.bottom + insets.top) }
-                content(insets: insets, width: geo.size.width, fold: fold)
+                content(insets: insets, fold: fold)
                     .frame(width: geo.size.width + insets.leading + insets.trailing, height: geo.size.height + insets.top + insets.bottom)
                     .offset(x: -insets.leading, y: -insets.top)
             }
-            .onGeometryChange(for: Bool.self, of: { $0.size.width > $0.size.height }) { landscape = $0 }
             .background(Color.black)
+            .background(WindowInsetsProbe { windowBottom = $0 }.frame(width: 0, height: 0))
             .toolbar(.hidden, for: .navigationBar)
-            // The tab bar gives way in landscape.
-            .toolbarVisibility(landscape || (uiHidden && !zoomed) ? .hidden : .automatic, for: .tabBar)
+            // The tab bar stays in landscape too, or the tab could not be left. It only gives way while a pinch hides the interface
+            // (the eye button brings it back).
+            .toolbarVisibility(uiHidden && !zoomed ? .hidden : .automatic, for: .tabBar)
             .mediaDestinations()
         }
         .task { await model.loadIfNeeded() }
@@ -108,7 +116,7 @@ struct TeasersView: View {
 
     // MARK: Pages
 
-    @ViewBuilder private func content(insets: EdgeInsets, width: CGFloat, fold: LaptopFold?) -> some View {
+    @ViewBuilder private func content(insets: EdgeInsets, fold: LaptopFold?) -> some View {
         switch model.phase {
         case _ where model.items.isEmpty && !model.done && !model.placeholders.isEmpty && !model.phase.isFailed:
             placeholderPager(insets: insets)
@@ -119,7 +127,7 @@ struct TeasersView: View {
                       actionTitle: "common.retry") { Task { await model.load() } }
                 .background(Tokens.palette.bg)
         default:
-            pager(insets: insets, width: width, fold: fold)
+            pager(insets: insets, fold: fold)
         }
     }
 
@@ -145,8 +153,9 @@ struct TeasersView: View {
                             if let overview = item.overview { Text(verbatim: overview).font(.subheadline).lineLimit(3).foregroundStyle(.white.opacity(0.85)) }
                         }
                         .foregroundStyle(.white)
-                        .padding(.horizontal, Tokens.Spacing.lg)
-                        .padding(.bottom, max(insets.bottom, bottomInset) + Tokens.Spacing.xl + 24)
+                        .padding(.leading, Tokens.Spacing.lg + sidebarWidth)
+                        .padding(.trailing, Tokens.Spacing.lg)
+                        .padding(.bottom, insets.bottom + Tokens.Spacing.xl + 24)
                         .shadow(color: .black.opacity(0.5), radius: 4)
                     }
                     .containerRelativeFrame([.horizontal, .vertical])
@@ -166,13 +175,13 @@ struct TeasersView: View {
         }
     }
 
-    private func pager(insets: EdgeInsets, width: CGFloat, fold: LaptopFold?) -> some View {
+    private func pager(insets: EdgeInsets, fold: LaptopFold?) -> some View {
         ScrollView(.vertical) {
             LazyVStack(spacing: 0) {
                 ForEach(model.items) { teaser in
                     TeaserPage(
                         teaser: teaser, video: pool.video(for: teaser), isCurrent: current == teaser.id || (current == nil && teaser.id == model.items.first?.id),
-                        feedActive: feedActive, paused: tapPaused, muted: muted, uiHidden: uiHidden, bottomInset: max(insets.bottom, bottomInset), topInset: insets.top,
+                        feedActive: feedActive, paused: tapPaused, muted: muted, uiHidden: uiHidden, bottomInset: cardBottom(insets.bottom), topInset: insets.top,
                         leadingInset: insets.leading, trailingInset: insets.trailing, fold: fold, showsHint: model.items.first?.id == teaser.id,
                         onTap: { tapPaused.toggle() },
                         onZoom: { zoomed = $0; if $0 { uiHidden = true } },
@@ -210,9 +219,8 @@ struct TeasersView: View {
         .scrollPosition(id: $current)
         .scrollIndicators(.hidden)
         .scrollDisabled(zoomed)
-        // A phone-shaped column on wide windows (tablets), never on a phone turned sideways.
-        .frame(maxWidth: width > 700 && UIDevice.current.userInterfaceIdiom != .phone ? 520 : .infinity)
-        .frame(maxWidth: .infinity)
+        // Every page fills the window it lives in. The old phone-shaped column on wide windows left black
+        // bands beside it and pushed the info text against the side bar; the pages now adapt by size class.
         .task(id: waiting) {
             // Ask again every few seconds while the person looks at the waiting page.
             while waiting, !Task.isCancelled {
@@ -245,11 +253,11 @@ struct TeasersView: View {
     }
 
     private func open(_ route: MediaRoute) {
-        if let pane { pane.content = .media(route) } else { path.append(route) }
+        path.append(route)
     }
 
     private func open(_ teaser: Teaser) {
-        if let pane { pane.content = .media(teaser.item.route) } else { path.append(teaser.item.route) }
+        path.append(teaser.item.route)
     }
 
     /// Takes a card out and keeps the next one in view.
@@ -334,11 +342,23 @@ private struct TeaserPage: View {
     var onFileFailed: () -> Void
 
     @Environment(\.appContext) private var context
+    /// An iPhone turned sideways: too short for a column of five buttons above the tab bar.
+    @Environment(\.verticalSizeClass) private var verticalSizeClass
+    /// A wide window (tablet): room for the five buttons in a row at the bottom right.
+    @Environment(\.horizontalSizeClass) private var horizontalSizeClass
+    @Environment(\.sidebarWidth) private var sidebarWidth
+    /// Where the free part of the window starts: the safe area already holds the side bar when the system reports it
+    /// there (it moves with the bar, no delay); the measured bar covers the case where it does not. Not their sum,
+    /// which left a gap beside the bar.
+    private var leadEdge: CGFloat { max(leadingInset, sidebarWidth) }
     /// Hold on a side of the page: 2x speed.
     @State private var fast = false
     /// A finger is on the progress bar.
     @State private var scrubbing = false
     @State private var overviewOpen = false
+    /// Height of the whole description: the open block is exactly that tall, capped at 180 pt (then it scrolls).
+    @State private var overviewHeight: CGFloat = 0
+    private var phoneSideways: Bool { verticalSizeClass == .compact && fold == nil }
     /// Pinch scale while the fingers are down; it springs back to 1 on release.
     @GestureState private var live = Pinch()
 
@@ -363,6 +383,9 @@ private struct TeaserPage: View {
                 .blur(radius: 24)
             TeaserVideoView(video: video)
                 .id(ObjectIdentifier(video))
+                // Beside the side bar, not under it: the picture fits the part of the window the bar leaves free and
+                // follows the bar when it folds into a top bar. The blurred backdrop still fills the window.
+                .padding(.leading, sidebarWidth > 0 ? leadEdge : 0)
                 .scaleEffect(live.scale, anchor: live.anchor)
                 .animation(live.scale == 1 ? .spring(duration: 0.3) : nil, value: live.scale)
                 .ignoresSafeArea()
@@ -397,7 +420,12 @@ private struct TeaserPage: View {
                 } else {
                     VStack {
                         Spacer()
-                        scrubBar(video).padding(.bottom, bottomInset)
+                        // A dragged control stays clear of the corners: on a tablet the bar also stops short of the edges.
+                        scrubBar(video)
+                            .padding(.bottom, bottomInset)
+                            // On a tablet the bar also stops short of the side bar, which covers the window without being a safe area.
+                            .padding(.leading, horizontalSizeClass == .regular ? Tokens.Spacing.lg + leadEdge : 0)
+                            .padding(.trailing, horizontalSizeClass == .regular ? Tokens.Spacing.lg + trailingInset : 0)
                     }
                 }
             }
@@ -508,8 +536,11 @@ private struct TeaserPage: View {
                 info
                 actions
             }
-            .padding(.leading, Tokens.Spacing.lg + leadingInset)
-            .padding(.trailing, Tokens.Spacing.lg)
+            // A phone held sideways: the text sits one margin inside the picture (flush with its edge it looked cut),
+            // and the buttons hug the screen's right edge, outside the picture, as before the wide-screen work.
+            // Elsewhere both sides keep clear of the Dynamic Island and the home indicator.
+            .padding(.leading, Tokens.Spacing.lg + leadEdge + (phoneSideways ? Tokens.Spacing.lg : 0))
+            .padding(.trailing, Tokens.Spacing.lg + (phoneSideways ? 0 : trailingInset))
             .padding(.bottom, max(bottomInset, Tokens.Spacing.lg) + Tokens.Spacing.md + 24)
         }
         .environment(\.colorScheme, .dark)
@@ -522,7 +553,7 @@ private struct TeaserPage: View {
             actions
         }
         .padding(.top, fold.bottom + 28)
-        .padding(.leading, Tokens.Spacing.lg + leadingInset)
+        .padding(.leading, Tokens.Spacing.lg + leadEdge)
         .padding(.trailing, Tokens.Spacing.lg + trailingInset)
         .frame(maxHeight: .infinity, alignment: .top)
         .environment(\.colorScheme, .dark)
@@ -564,16 +595,30 @@ private struct TeaserPage: View {
         .shadow(color: .black.opacity(0.5), radius: 4)
     }
 
-    /// Two lines; a tap shows all of it (scrollable when long) and a second tap folds it back.
+    /// Two lines; a tap shows all of it (scrollable past 180 pt) and a second tap folds it back.
     @ViewBuilder private func overviewText(_ overview: String) -> some View {
         let text = Text(verbatim: overview).font(.subheadline).foregroundStyle(.white.opacity(0.85)).multilineTextAlignment(.leading)
         Group {
             if overviewOpen {
-                ScrollView { text.frame(maxWidth: .infinity, alignment: .leading) }
-                    .frame(maxHeight: 180)
-                    .scrollIndicators(.hidden)
+                // Exactly as tall as the text (capped): a scroll view, or a frame with a maximum height, takes all the
+                // room it is offered, so a few more lines pushed the block far up with space above and below.
+                ScrollView {
+                    text.frame(maxWidth: .infinity, alignment: .leading)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(height: min(overviewHeight, 180))
+                .scrollBounceBehavior(.basedOnSize)
+                .scrollIndicators(.hidden)
             } else {
                 text.lineLimit(2)
+                    // The full height, measured while folded: measured only once open, the first tap laid the block out
+                    // with a wrong height for a frame (the title jumped up, then back).
+                    .background(alignment: .top) {
+                        text.frame(maxWidth: .infinity, alignment: .leading)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .hidden()
+                            .onGeometryChange(for: CGFloat.self, of: { $0.size.height }) { overviewHeight = $0 }
+                    }
             }
         }
         .contentShape(.rect)
@@ -581,8 +626,10 @@ private struct TeaserPage: View {
     }
 
     private var actions: some View {
-        // A column on the right edge of the card; a row under the title in the laptop posture.
-        let layout = fold == nil ? AnyLayout(VStackLayout(spacing: Tokens.Spacing.lg)) : AnyLayout(HStackLayout(spacing: Tokens.Spacing.lg))
+        // A column on a phone, upright or sideways (the bar shrinks out of the way sideways); a row in the laptop
+        // posture and on a tablet. A large phone sideways is regular wide but compact high, so it is still a phone.
+        let column = fold == nil && (horizontalSizeClass == .compact || verticalSizeClass == .compact)
+        let layout = column ? AnyLayout(VStackLayout(spacing: Tokens.Spacing.lg)) : AnyLayout(HStackLayout(spacing: Tokens.Spacing.lg))
         return layout {
             if let state = teaser.item.state {
                 circle(state.symbol, label: state.title, tint: state.color) {}.disabled(true)
@@ -610,6 +657,20 @@ private struct TeaserPage: View {
     }
 }
 
+/// Width of the tab view's side bar when the bar sits on the side (iPad, the Duo): 0 while the bar is at the
+/// bottom of the phone. The feed's buttons and text stay clear of it, because the bar covers the window
+/// without being part of the safe area.
+private struct SidebarWidthKey: EnvironmentKey {
+    static let defaultValue: CGFloat = 0
+}
+
+extension EnvironmentValues {
+    var sidebarWidth: CGFloat {
+        get { self[SidebarWidthKey.self] }
+        set(newValue) { self[SidebarWidthKey.self] = newValue }
+    }
+}
+
 /// Keeps a layer of the card in the area above the fold (the whole card when there is none).
 private struct UpperArea: ViewModifier {
     let fold: LaptopFold?
@@ -619,6 +680,41 @@ private struct UpperArea: ViewModifier {
             content.frame(height: fold.top).frame(maxHeight: .infinity, alignment: .top)
         } else {
             content
+        }
+    }
+}
+
+/// Reports the window's bottom safe area (the home indicator), which bars inside the window do not change.
+private struct WindowInsetsProbe: UIViewRepresentable {
+    var onChange: (CGFloat) -> Void
+
+    func makeUIView(context: Context) -> Probe {
+        let probe = Probe()
+        probe.onChange = onChange
+        return probe
+    }
+    func updateUIView(_ probe: Probe, context: Context) { probe.onChange = onChange }
+
+    final class Probe: UIView {
+        var onChange: ((CGFloat) -> Void)?
+        private var last: CGFloat?
+
+        override func layoutSubviews() {
+            super.layoutSubviews()
+            report()
+        }
+        override func didMoveToWindow() {
+            super.didMoveToWindow()
+            report()
+        }
+        override func safeAreaInsetsDidChange() {
+            super.safeAreaInsetsDidChange()
+            report()
+        }
+        private func report() {
+            guard let bottom = window?.safeAreaInsets.bottom, bottom != last else { return }
+            last = bottom
+            DispatchQueue.main.async { [onChange] in onChange?(bottom) }
         }
     }
 }

@@ -50,19 +50,23 @@ struct DetailHeader: View {
 
     /// Pulling the page down stretches the image instead of showing the edge of the banner.
     private var backdrop: some View {
-        GeometryReader { proxy in
-            let pull = max(0, proxy.frame(in: .scrollView).minY)
-            RemoteImage(path: detail.backdropPath ?? detail.posterPath, size: .w780) {
-                Tokens.palette.muted
-            }
-            .frame(width: proxy.size.width, height: backdropHeight + pull)
-            .clipped()
-            .overlay {
-                LinearGradient(colors: [.clear, Tokens.palette.bg], startPoint: .center, endPoint: .bottom)
-            }
-            .offset(y: -pull)
+        let height = backdropHeight
+        return RemoteImage(path: detail.backdropPath ?? detail.posterPath, size: .w780) {
+            Tokens.palette.muted
         }
-        .frame(height: backdropHeight)
+        .frame(maxWidth: .infinity)
+        .frame(height: height)
+        .clipped()
+        .overlay {
+            LinearGradient(colors: [.clear, Tokens.palette.bg], startPoint: .center, endPoint: .bottom)
+        }
+        // A render effect, not a layout change: the banner keeps its frame and is scaled from its bottom edge by the pull, so
+        // its top stays on the top of the screen while the page is dragged down (or held down by pull-to-refresh). Resizing
+        // the frame with the pull made the image re-layout every frame and showed half of it.
+        .visualEffect { content, proxy in
+            let pull = max(0, proxy.frame(in: .scrollView(axis: .vertical)).minY)
+            return content.scaleEffect(1 + pull / height, anchor: .bottom)
+        }
         .accessibilityHidden(true)
     }
 

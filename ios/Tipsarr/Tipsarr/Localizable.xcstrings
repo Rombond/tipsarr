@@ -2002,13 +2002,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "This title already has an active request."
+            "value": "This title, or one of the chosen seasons, already has an active request."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ce titre a déjà une demande en cours."
+            "value": "Ce titre, ou une des saisons choisies, a déjà une demande en cours."
           }
         }
       }
@@ -5312,6 +5312,38 @@
         }
       }
     },
+    "m.detail.close": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer"
+          }
+        }
+      }
+    },
+    "m.detail.collapse": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to split view"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revenir à la vue séparée"
+          }
+        }
+      }
+    },
     "m.detail.declined": {
       "localizations": {
         "en": {
@@ -5324,6 +5356,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Refusé par un admin."
+          }
+        }
+      }
+    },
+    "m.detail.expand": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Expand to full screen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Agrandir en plein écran"
           }
         }
       }
@@ -5804,6 +5852,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Lit ce que chaque utilisateur a regardé, pour les suggestions « Parce que tu as regardé »."
+          }
+        }
+      }
+    },
+    "m.job.imdb-ratings": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "IMDb ratings"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notes IMDb"
+          }
+        }
+      }
+    },
+    "m.job.imdb-ratings.desc": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Imports IMDb ratings for your shows and episodes from the IMDb datasets. Each server downloads the daily files itself and keeps only the shows it knows."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Importe les notes IMDb de tes séries et épisodes depuis les données IMDb. Chaque serveur télécharge lui-même les fichiers quotidiens et ne garde que les séries qu’il connaît."
           }
         }
       }
@@ -13230,6 +13310,72 @@
         }
       }
     },
+    "srv.job.imdb.imported": {
+      "comment": "placeholders: shows, episodes, rated",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ shows, %2$@ episodes, %3$@ titles rated"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%1$@ séries, %2$@ épisodes, %3$@ titres notés"
+          }
+        }
+      }
+    },
+    "srv.job.imdb.no_ids": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no show has an IMDb id yet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aucune série n’a encore d’identifiant IMDb"
+          }
+        }
+      }
+    },
+    "srv.job.imdb.no_shows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "no shows to match yet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aucune série à associer pour l’instant"
+          }
+        }
+      }
+    },
+    "srv.job.imdb.uptodate": {
+      "comment": "placeholders: shows",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "up to date (%@ shows)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "à jour (%@ séries)"
+          }
+        }
+      }
+    },
     "srv.job.import.done": {
       "comment": "placeholders: count",
       "localizations": {
@@ -13376,6 +13522,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "aucune clé API Jellyfin enregistrée"
+          }
+        }
+      }
+    },
+    "srv.job.skip.no_tmdb_key": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TMDB API key is not configured"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "la clé API TMDB n’est pas configurée"
           }
         }
       }

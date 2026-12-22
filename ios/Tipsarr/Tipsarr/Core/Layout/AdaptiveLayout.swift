@@ -1,20 +1,5 @@
 import SwiftUI
 
-/// How the five tabs are shown. Decided from the size of the window, never from the device:
-/// iPhone, a narrow Split View or Stage Manager window use the system tab bar; a wide window
-/// uses a sidebar when it is landscape and a floating bar at the bottom when it is portrait.
-enum ShellStyle: Equatable {
-    case system, bottomBar, sidebar
-    /// Unfolded iPhone Duo: the list on the left of the hinge, the detail on the right.
-    case dualPane(Hinge)
-
-    static func style(size: CGSize, compact: Bool, hinge: Hinge?) -> ShellStyle {
-        if let hinge { return .dualPane(hinge) }
-        if compact { return .system }
-        return size.width > size.height ? .sidebar : .bottomBar
-    }
-}
-
 /// Layout kind of a screen's content area, from its own width (a screen can sit in a sidebar window,
 /// a split view column or a narrow window).
 enum ContentWidth {
@@ -25,35 +10,26 @@ enum ContentWidth {
     }
 }
 
-private struct PaneTrailingInsetKey: EnvironmentKey { static let defaultValue: CGFloat = 0 }
 
-extension EnvironmentValues {
-    /// Trailing safe area that navigation stacks in the Duo's left pane inherit from the window (clock strip) but must not use.
-    var paneTrailingInset: CGFloat {
-        get { self[PaneTrailingInsetKey.self] }
-        set { self[PaneTrailingInsetKey.self] = newValue }
-    }
-}
+/// Background level of a column of a split view: each column of a `NavigationSplitView` has its own, so the columns read
+/// as separate surfaces (primary for the content, secondary and tertiary for the columns before it).
+enum ColumnTier {
+    case primary, secondary, tertiary
 
-private struct PaneInset: ViewModifier {
-    @Environment(\.paneTrailingInset) private var inset
-    @ViewBuilder func body(content: Content) -> some View {
-        // Room between the end of the content and the tab bar.
-        let padded = content.contentMargins(.bottom, Tokens.Spacing.lg, for: .scrollContent)
-        if inset > 0 { padded.ignoresSafeArea(.container, edges: .trailing) } else { padded }
+    var color: Color {
+        switch self {
+        case .primary: Tokens.palette.bg
+        case .secondary: Color.dynamic(light: 0xF5F5F5FF, dark: 0x171717FF)
+        case .tertiary: Color.dynamic(light: 0xEBEBEBFF, dark: 0x262626FF)
+        }
     }
 }
 
 extension View {
-    /// Put on the root screen of a navigation stack so it uses the whole Duo pane.
-    func paneInset() -> some View { modifier(PaneInset()) }
-}
-
-extension Tokens.Palette {
-    /// Sidebar background of the iPad shell (Penpot: #F7F7F8 light, #101010 dark). Not in tokens.json yet.
-    static var sidebarColor: Color { Color.dynamic(light: 0xF7F7F8FF, dark: 0x101010FF) }
-}
-
-extension Tokens.Palette {
-    var sidebar: Color { Self.sidebarColor }
+    /// The background of a column, also under the bars: the container background keeps the navigation bar and the
+    /// system tab bar area the same colour as the column instead of the window's black.
+    func columnBackground(_ tier: ColumnTier) -> some View {
+        background(tier.color)
+            .containerBackground(tier.color, for: .navigation)
+    }
 }

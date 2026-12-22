@@ -331,7 +331,10 @@
     <string name="m_connect_subtitle">Saisis l’adresse de ton serveur Tipsarr.</string>
     <string name="m_connect_title">Connecte-toi à ton serveur</string>
     <string name="m_connect_unreachable">Impossible de joindre ce serveur. Vérifie l’adresse et ta connexion.</string>
+    <string name="m_detail_close">Fermer</string>
+    <string name="m_detail_collapse">Revenir à la vue séparée</string>
     <string name="m_detail_declined">Refusé par un admin.</string>
+    <string name="m_detail_expand">Agrandir en plein écran</string>
     <string name="m_detail_no_episodes">La liste des épisodes apparaîtra quand Sonarr suivra cette série.</string>
     <string name="m_detail_no_overview">Aucun résumé disponible.</string>
     <string name="m_detail_open_jellyfin">Ouvrir dans Jellyfin</string>
