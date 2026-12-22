@@ -49,6 +49,7 @@ import com.brebond.tipsarr.core.api.isReleased
 import com.brebond.tipsarr.core.images.RemoteImage
 import com.brebond.tipsarr.core.images.TmdbSize
 import com.brebond.tipsarr.core.support.LocalToast
+import com.brebond.tipsarr.core.support.ToastKind
 import com.brebond.tipsarr.core.support.plural
 import com.brebond.tipsarr.core.support.quotaText
 import com.brebond.tipsarr.design.Tokens
@@ -101,7 +102,7 @@ fun CollectionRequestSheet(model: CollectionModel, name: String, parts: List<Med
                     options?.let { o -> folder?.takeIf { f -> f != o.rootFolder && o.rootFolders.isNotEmpty() } },
                 )
                 if (result.requested.isNotEmpty()) toast?.show(context.plural("collection_toast_requested", result.requested.size))
-                else toast?.show(nothingText)
+                else toast?.show(nothingText, ToastKind.Error)
                 // Best effort and off the result's path: the limit text above the skipped list must not be the pre-request one.
                 scope.launch { model.refreshQuota() }
                 model.load()
