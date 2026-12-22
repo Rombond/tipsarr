@@ -20,6 +20,8 @@ import com.brebond.tipsarr.features.profile.ProfileModel
 import com.brebond.tipsarr.core.api.RequestRecord
 import com.brebond.tipsarr.core.api.TipsarrApi
 import com.brebond.tipsarr.core.api.requestCounts
+import com.brebond.tipsarr.features.collection.CollectionModel
+import com.brebond.tipsarr.features.collection.CollectionRoute
 import com.brebond.tipsarr.features.detail.MediaDetailModel
 import com.brebond.tipsarr.features.detail.MediaRoute
 import com.brebond.tipsarr.features.discover.DiscoverModel
@@ -37,6 +39,7 @@ import com.brebond.tipsarr.features.teasers.TeasersModel
 sealed interface Screen {
     class Title(val model: MediaDetailModel) : Screen
     class Person(val model: PersonModel) : Screen
+    class Collection(val model: CollectionModel) : Screen
     class Genre(val route: GenreRoute, val movies: MediaListModel?, val shows: MediaListModel?) : Screen
     data object Profile : Screen
     class Request(val record: RequestRecord) : Screen
@@ -111,6 +114,7 @@ class MainViewModel(
 
     fun openTitle(tab: AppTab, route: MediaRoute) = push(tab, Screen.Title(MediaDetailModel(route, api) { me }))
     fun openPerson(tab: AppTab, route: PersonRoute) = push(tab, Screen.Person(PersonModel(route, api)))
+    fun openCollection(tab: AppTab, route: CollectionRoute) = push(tab, Screen.Collection(CollectionModel(route, api) { me }))
     fun openGenre(tab: AppTab, genre: MergedGenre) = push(
         tab,
         Screen.Genre(

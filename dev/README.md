@@ -26,6 +26,7 @@ Things to know:
   show season by season, about 30 seconds each), then it is available. The availability alert is held until the library
   shows the title or 10 minutes pass.
 - Movie 50 is refused by the fake Radarr, so requesting it ends as a failed request.
+- Saga 3 (collection 703) is the saga to try requests on: movies 7 to 9 are in the library, 31 to 34 are missing from it and never requested, and 120 has no release date yet, so the request-missing sheet and the quota refusals can be tried.
 - The catalogue is made up: 120 movies, 40 shows, 15 people, with French titles when the language is French.
 - The fakes live in `backend/cmd/devenv`; the server finds them through `TIPSARR_TMDB_URL`, `TIPSARR_TMDB_IMAGE_URL`
   and `TIPSARR_BOXOFFICE_URL` (unset = the real services).

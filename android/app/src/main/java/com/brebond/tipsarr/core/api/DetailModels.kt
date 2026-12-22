@@ -53,6 +53,10 @@ data class MediaDetail(
     val watchUrl: String? = null,
     val trailerKey: String? = null,
     val imdbId: String? = null,
+    // Movies only: the saga the movie belongs to; absent for a standalone film.
+    val collectionId: Int? = null,
+    val collectionName: String? = null,
+    val collectionBackdropPath: String? = null,
 ) {
     val year: String? get() = releaseDate?.takeIf { it.length >= 4 }?.take(4)
     val requestOpen: Boolean get() = requestStatus != null
@@ -88,6 +92,46 @@ data class RequestOptions(
 
 @Serializable
 data class CreateRequestBody(val type: MediaType, val tmdbId: Int, val seasons: List<Int>? = null, val qualityProfileId: Int? = null, val rootFolder: String? = null, val seasonNumbering: String? = null)
+
+/** A movie collection (saga) with its parts, as the collection screen shows them. */
+@Serializable
+data class CollectionDetail(
+    val id: Int,
+    val name: String,
+    val overview: String? = null,
+    val posterPath: String? = null,
+    val backdropPath: String? = null,
+    val parts: List<MediaItem> = emptyList(),
+)
+
+/** Parts of a collection by state: in the library, asked for but not there yet, or still to request. */
+fun CollectionDetail.available(): List<MediaItem> = parts.filter { it.availability == Availability.Available }
+
+fun CollectionDetail.requested(): List<MediaItem> = parts.filter { it.availability != Availability.Available && it.requestStatus != null }
+
+fun CollectionDetail.missing(): List<MediaItem> = parts.filter { it.availability != Availability.Available && it.requestStatus == null }
+
+/** A part is out when its release date is known and not later than today; `yyyy-MM-dd` strings compare chronologically. */
+fun isReleased(releaseDate: String?, today: String): Boolean = !releaseDate.isNullOrEmpty() && releaseDate <= today
+
+/** One collection request: the tmdbIds to ask for, with optional profile and folder overrides. */
+@Serializable
+data class CollectionRequestBody(
+    val tmdbIds: List<Int>,
+    val qualityProfileId: Int? = null,
+    val rootFolder: String? = null,
+)
+
+/** A part the server declined, with the error code the app translates. */
+@Serializable
+data class CollectionSkip(val tmdbId: Int, val title: String, val code: String, val message: String)
+
+/** What one collection request produced: the parts now requested and the ones skipped. */
+@Serializable
+data class CollectionRequestResult(
+    val requested: List<RequestView> = emptyList(),
+    val skipped: List<CollectionSkip> = emptyList(),
+)
 
 @Serializable
 data class UserRef(val id: String = "", val name: String = "")

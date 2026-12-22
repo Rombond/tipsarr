@@ -105,7 +105,7 @@ func sortIDs(ids []int, by string) []int {
 func pastOnly(ids []int) []int {
 	out := []int{}
 	for _, id := range ids {
-		if releaseDate(id) <= today.Format("2006-01-02") {
+		if d := releaseDate(id); d != "" && d <= today.Format("2006-01-02") {
 			out = append(out, id)
 		}
 	}
@@ -179,7 +179,7 @@ func detail(id int, lang string) obj {
 		d["external_ids"] = obj{"imdb_id": imdbID(id)}
 		d["budget"], d["revenue"] = int64(20000000+id*100000), int64(60000000+id*900000)
 		if c := collectionOf(id); c != 0 {
-			d["belongs_to_collection"] = obj{"id": c, "name": "Saga " + strconv.Itoa(c-700), "backdrop_path": img("b", 1+(c-701)*3)}
+			d["belongs_to_collection"] = obj{"id": c, "name": "Saga " + strconv.Itoa(c-700), "backdrop_path": img("b", collectionParts(c)[0])}
 		}
 	}
 	return d
@@ -396,7 +396,7 @@ func newTMDB() http.Handler {
 		credits := []obj{}
 		for _, t := range append(allMovies(), allShows()...) {
 			for _, p := range castOf(t) {
-				if p == id && releaseDate(t) <= today.Format("2006-01-02") {
+				if p == id && t != undatedMovie && releaseDate(t) <= today.Format("2006-01-02") {
 					credits = append(credits, listItem(t, lang))
 				}
 			}
@@ -410,14 +410,15 @@ func newTMDB() http.Handler {
 	}))
 	mux.HandleFunc("/collection/{id}", hit(func(w http.ResponseWriter, r *http.Request) {
 		id, _ := strconv.Atoi(r.PathValue("id"))
-		if id < 701 || id > 703 {
+		parts := collectionParts(id)
+		if len(parts) == 0 {
 			w.WriteHeader(http.StatusNotFound)
 			return
 		}
 		lang := r.URL.Query().Get("language")
-		first := 1 + (id-701)*3
+		first := parts[0]
 		writeJSON(w, obj{"id": id, "name": "Saga " + strconv.Itoa(id-700), "overview": "A fake saga.", "poster_path": img("m", first), "backdrop_path": img("b", first),
-			"parts": listOf([]int{first, first + 1, first + 2}, lang, "movie")})
+			"parts": listOf(parts, lang, "movie")})
 	}))
 	return mux
 }

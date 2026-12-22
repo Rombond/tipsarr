@@ -107,7 +107,8 @@ private fun PosterGrid(items: List<MediaItem>, onOpenItem: (MediaItem) -> Unit) 
         Column(verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.lg)) {
             items.chunked(columns).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(gap)) {
-                    row.forEach { item -> MediaPoster(item, { onOpenItem(item) }, Modifier.weight(1f)) }
+                    // The weight must sit on the Row's direct child: MediaPoster's own root is a Box.
+                    row.forEach { item -> Box(Modifier.weight(1f)) { MediaPoster(item, { onOpenItem(item) }) } }
                     repeat(columns - row.size) { Box(Modifier.weight(1f)) }
                 }
             }
