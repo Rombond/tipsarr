@@ -1,0 +1,290 @@
+[
+ {
+  "id": "christmas",
+  "category": "winter"
+ },
+ {
+  "id": "christmas_tree",
+  "category": "winter"
+ },
+ {
+  "id": "gift",
+  "category": "winter"
+ },
+ {
+  "id": "gingerbread",
+  "category": "winter"
+ },
+ {
+  "id": "candy_cane",
+  "category": "winter"
+ },
+ {
+  "id": "ugly_sweater",
+  "category": "winter"
+ },
+ {
+  "id": "snow_globe",
+  "category": "winter"
+ },
+ {
+  "id": "new_year",
+  "category": "winter"
+ },
+ {
+  "id": "lunar_new_year",
+  "category": "winter"
+ },
+ {
+  "id": "epiphany",
+  "category": "winter"
+ },
+ {
+  "id": "valentine",
+  "category": "spring"
+ },
+ {
+  "id": "love_letter",
+  "category": "spring"
+ },
+ {
+  "id": "carnival",
+  "category": "spring"
+ },
+ {
+  "id": "st_patrick",
+  "category": "spring"
+ },
+ {
+  "id": "easter_bunny",
+  "category": "spring"
+ },
+ {
+  "id": "easter_egg",
+  "category": "spring"
+ },
+ {
+  "id": "april_fools",
+  "category": "spring"
+ },
+ {
+  "id": "cherry_blossom",
+  "category": "spring"
+ },
+ {
+  "id": "bastille_day",
+  "category": "spring"
+ },
+ {
+  "id": "pride",
+  "category": "spring"
+ },
+ {
+  "id": "pumpkin",
+  "category": "halloween"
+ },
+ {
+  "id": "ghost",
+  "category": "halloween"
+ },
+ {
+  "id": "full_moon",
+  "category": "halloween"
+ },
+ {
+  "id": "slime",
+  "category": "halloween"
+ },
+ {
+  "id": "dia_de_muertos",
+  "category": "halloween"
+ },
+ {
+  "id": "vampire",
+  "category": "halloween"
+ },
+ {
+  "id": "spider_web",
+  "category": "halloween"
+ },
+ {
+  "id": "hanukkah",
+  "category": "moments"
+ },
+ {
+  "id": "ramadan",
+  "category": "moments"
+ },
+ {
+  "id": "diwali",
+  "category": "moments"
+ },
+ {
+  "id": "birthday",
+  "category": "moments"
+ },
+ {
+  "id": "music_day",
+  "category": "moments"
+ },
+ {
+  "id": "back_to_school",
+  "category": "moments"
+ },
+ {
+  "id": "spring",
+  "category": "seasons"
+ },
+ {
+  "id": "summer",
+  "category": "seasons"
+ },
+ {
+  "id": "ice_cream",
+  "category": "seasons"
+ },
+ {
+  "id": "autumn",
+  "category": "seasons"
+ },
+ {
+  "id": "winter",
+  "category": "seasons"
+ },
+ {
+  "id": "forest",
+  "category": "seasons"
+ },
+ {
+  "id": "ocean",
+  "category": "seasons"
+ },
+ {
+  "id": "desert",
+  "category": "seasons"
+ },
+ {
+  "id": "northern_lights",
+  "category": "seasons"
+ },
+ {
+  "id": "tropical",
+  "category": "seasons"
+ },
+ {
+  "id": "rainy_day",
+  "category": "seasons"
+ },
+ {
+  "id": "neon",
+  "category": "styles"
+ },
+ {
+  "id": "acid_neon",
+  "category": "styles"
+ },
+ {
+  "id": "neon_sign",
+  "category": "styles"
+ },
+ {
+  "id": "synthwave",
+  "category": "styles"
+ },
+ {
+  "id": "cyberpunk",
+  "category": "styles"
+ },
+ {
+  "id": "glitch",
+  "category": "styles"
+ },
+ {
+  "id": "pixel",
+  "category": "styles"
+ },
+ {
+  "id": "terminal",
+  "category": "styles"
+ },
+ {
+  "id": "gold",
+  "category": "styles"
+ },
+ {
+  "id": "holographic",
+  "category": "styles"
+ },
+ {
+  "id": "galaxy",
+  "category": "styles"
+ },
+ {
+  "id": "blueprint",
+  "category": "styles"
+ },
+ {
+  "id": "pop_art",
+  "category": "styles"
+ },
+ {
+  "id": "bauhaus",
+  "category": "styles"
+ },
+ {
+  "id": "art_deco",
+  "category": "styles"
+ },
+ {
+  "id": "paper_cut",
+  "category": "styles"
+ },
+ {
+  "id": "candy",
+  "category": "styles"
+ },
+ {
+  "id": "lava",
+  "category": "styles"
+ },
+ {
+  "id": "popcorn",
+  "category": "cinema"
+ },
+ {
+  "id": "film_strip",
+  "category": "cinema"
+ },
+ {
+  "id": "vhs_tape",
+  "category": "cinema"
+ },
+ {
+  "id": "clapperboard",
+  "category": "cinema"
+ },
+ {
+  "id": "red_curtain",
+  "category": "cinema"
+ },
+ {
+  "id": "ticket",
+  "category": "cinema"
+ },
+ {
+  "id": "flying_saucer",
+  "category": "cinema"
+ },
+ {
+  "id": "film_noir",
+  "category": "cinema"
+ },
+ {
+  "id": "cinema_3d",
+  "category": "cinema"
+ },
+ {
+  "id": "western",
+  "category": "cinema"
+ }
+]
