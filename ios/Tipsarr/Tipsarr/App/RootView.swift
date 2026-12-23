@@ -5,6 +5,10 @@ struct RootView: View {
     @State private var session = SessionManager()
     @State private var push = PushManager.shared
 
+    private var isReady: Bool {
+        if case .ready = session.phase { true } else { false }
+    }
+
     var body: some View {
         Group {
             switch session.phase {
@@ -31,8 +35,15 @@ struct RootView: View {
         .animation(.easeOut(duration: Tokens.Motion.normal), value: session.phase)
         .task { await session.start() }
         .onChange(of: scenePhase) { _, phase in
-            if phase == .active { Task { await session.restoreAccounts() } }
+            if phase == .active {
+                Task {
+                    await session.restoreAccounts()
+                    if isReady { await AppIconManager.shared.refresh() }
+                }
+            }
         }
+        // The automatic app icon, once the app is on screen (never over the sign-in).
+        .task(id: isReady) { if isReady { await AppIconManager.shared.refresh() } }
         // A tapped alert opens its request or issue (also when the tap launched the app).
         .task(id: push.tap) {
             guard let tap = push.tap else { return }

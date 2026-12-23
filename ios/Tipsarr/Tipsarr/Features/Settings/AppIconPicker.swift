@@ -52,6 +52,14 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
     /// Name of the alternate icon set.
     var iconName: String { "AppIcon" + assetSuffix }
 
+    /// From a theme's id in `design/icon/themes` (`christmas_tree` is `.christmasTree`).
+    init?(themeID: String) {
+        let parts = themeID.split(separator: "_")
+        guard let first = parts.first else { return nil }
+        let rest = parts.dropFirst().map { $0.prefix(1).uppercased() + $0.dropFirst() }
+        self.init(rawValue: String(first) + rest.joined())
+    }
+
     var preview: String { "IconPreview" + assetSuffix }
 
     var title: LText {
@@ -136,18 +144,19 @@ enum AppIconChoice: String, CaseIterable, Identifiable {
 }
 
 struct AppIconPicker: View {
-    @State private var current = AppIconChoice.allCases.first { $0.iconName == UIApplication.shared.alternateIconName } ?? .light
+    @State private var icons = AppIconManager.shared
     @Environment(ToastCenter.self) private var toast
 
     var body: some View {
         ScrollView {
+            automatic
             LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: Tokens.Spacing.md, alignment: .top)], alignment: .leading, spacing: Tokens.Spacing.lg) {
                 ForEach(AppIconCategory.allCases) { category in
                     Section {
                         ForEach(category.icons) { choice in
                             Button { Task { await select(choice) } } label: { cell(choice) }
                                 .buttonStyle(.plain)
-                                .accessibilityAddTraits(current == choice ? .isSelected : [])
+                                .accessibilityAddTraits(icons.current == choice ? .isSelected : [])
                         }
                     } header: {
                         Text(category.title)
@@ -159,17 +168,30 @@ struct AppIconPicker: View {
                     }
                 }
             }
-            Text("m.icon.footer")
-                .font(.footnote)
-                .foregroundStyle(Tokens.palette.mutedFg)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.top, Tokens.Spacing.lg)
         }
         .contentMargins(Tokens.Spacing.lg, for: .scrollContent)
         .readableColumn()
         .background(Tokens.palette.bg)
         .navigationTitle("m.settings.app_icon")
         .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private var automatic: some View {
+        VStack(alignment: .leading, spacing: Tokens.Spacing.sm) {
+            Toggle(isOn: Binding(get: { icons.isAutomatic }, set: { on in Task { await setAutomatic(on) } })) {
+                Text("m.icon.default").foregroundStyle(Tokens.palette.fg)
+            }
+            .padding(Tokens.Spacing.md)
+            .background(Tokens.palette.card, in: .rect(cornerRadius: Tokens.Radius.md))
+            Group {
+                Text("m.icon.footer")
+                Text("m.icon.footer_ios")
+            }
+            .font(.footnote)
+            .foregroundStyle(Tokens.palette.mutedFg)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(.bottom, Tokens.Spacing.sm)
     }
 
     private func cell(_ choice: AppIconChoice) -> some View {
@@ -183,13 +205,13 @@ struct AppIconPicker: View {
                 .overlay { shape.strokeBorder(Tokens.palette.border) }
                 .padding(4)
                 .overlay {
-                    if current == choice {
+                    if icons.current == choice {
                         RoundedRectangle(cornerRadius: 19, style: .continuous).strokeBorder(Tokens.palette.fg, lineWidth: 2)
                     }
                 }
             Text(choice.title)
                 .font(.caption)
-                .foregroundStyle(current == choice ? Tokens.palette.fg : Tokens.palette.mutedFg)
+                .foregroundStyle(icons.current == choice ? Tokens.palette.fg : Tokens.palette.mutedFg)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
         }
@@ -198,10 +220,16 @@ struct AppIconPicker: View {
     }
 
     private func select(_ choice: AppIconChoice) async {
-        guard choice != current else { return }
         do {
-            try await UIApplication.shared.setAlternateIconName(choice.iconName)
-            current = choice
+            try await icons.select(choice)
+        } catch {
+            toast.show(error.localizedDescription, kind: .error)
+        }
+    }
+
+    private func setAutomatic(_ on: Bool) async {
+        do {
+            try await icons.setAutomatic(on)
         } catch {
             toast.show(error.localizedDescription, kind: .error)
         }
