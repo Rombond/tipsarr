@@ -45,6 +45,7 @@ import android.text.format.DateFormat
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.material.icons.outlined.Celebration
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import com.brebond.tipsarr.core.support.stringByName
 import java.time.LocalDate
@@ -376,9 +377,10 @@ fun AppIconEventScreen(eventId: String, onBack: () -> Unit) {
 @Composable
 private fun eventTitle(id: String): String = LocalContext.current.stringByName("m_icon_event_$id") ?: id
 
+/** Columns widen with the text size, or the names are cut. */
 @Composable
 private fun AppIconGrid(content: LazyGridScope.() -> Unit) = LazyVerticalGrid(
-    GridCells.Adaptive(88.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(Tokens.Spacing.lg),
+    GridCells.Adaptive(88.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.7f)), Modifier.fillMaxSize(), contentPadding = PaddingValues(Tokens.Spacing.lg),
     horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm), verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm), content = content,
 )
 
@@ -416,7 +418,7 @@ private fun AppIconCell(choice: AppIconChoice?, title: String, selected: Boolean
         Box(Modifier.border(BorderStroke(2.dp, if (selected) Tokens.palette.fg else Color.Transparent), RoundedCornerShape(19.dp)).padding(4.dp)) { AppIconImage(choice, 64.dp) }
         Text(
             title, fontSize = Tokens.FontSize.footnote, color = if (selected) Tokens.palette.fg else Tokens.palette.mutedFg,
-            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+            textAlign = TextAlign.Center, maxLines = if (LocalDensity.current.fontScale > 1.3f) 3 else 2, overflow = TextOverflow.Ellipsis,
         )
     }
 }
