@@ -164,7 +164,7 @@ fun SettingsScreen(
                         value = stringResource(themes.first { it.first == settings.theme }.second),
                         choices = themes.map { stringResource(it.second) to it.first.name },
                     ) { name -> AppTheme.entries.firstOrNull { it.name == name }?.let(settings::updateTheme) }
-                    NavRow(Icons.Outlined.Apps, stringResource(R.string.m_settings_app_icon), highlighted = selected == Screen.AppIcon, highlightColor = highlightColor, onClick = onOpenAppIcon)
+                    NavRow(Icons.Outlined.Apps, stringResource(R.string.m_settings_app_icon), highlighted = selected == Screen.AppIcon || selected == Screen.AppIconEvents || selected is Screen.AppIconEvent, highlightColor = highlightColor, onClick = onOpenAppIcon)
                 }
                 if (pushAvailable) NotificationsSection(profile)
                 Group(stringResource(R.string.m_settings_security)) {

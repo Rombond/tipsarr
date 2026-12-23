@@ -108,6 +108,8 @@ import com.brebond.tipsarr.core.support.LocalRatings
 import com.brebond.tipsarr.features.profile.PictureSheet
 import com.brebond.tipsarr.features.profile.ProfileScreen
 import com.brebond.tipsarr.features.settings.AccountsScreen
+import com.brebond.tipsarr.features.settings.AppIconEventScreen
+import com.brebond.tipsarr.features.settings.AppIconEventsScreen
 import com.brebond.tipsarr.features.settings.AppIconScreen
 import com.brebond.tipsarr.features.settings.RatingSourceScreen
 import com.brebond.tipsarr.features.settings.RegionScreen
@@ -366,7 +368,9 @@ fun MainTabs(account: Account, profile: Profile, serverVersion: String?, session
                 Screen.RatingSourcePicker -> RatingSourceScreen(RatingSource.from(profile.ratingSource), onBack = { model.back(tab) }, onPick = { source ->
                     savePreferences(R.string.profile_saved) { model.api.updatePreferences(ratingSource = source) }
                 })
-                Screen.AppIcon -> AppIconScreen(onBack = { model.back(tab) })
+                Screen.AppIcon -> AppIconScreen(onOpenEvents = { model.open(tab, Screen.AppIconEvents) }, onBack = { model.back(tab) })
+                Screen.AppIconEvents -> AppIconEventsScreen(onOpen = { model.open(tab, Screen.AppIconEvent(it)) }, onBack = { model.back(tab) })
+                is Screen.AppIconEvent -> AppIconEventScreen(top.id, onBack = { model.back(tab) })
                 Screen.Devices -> DevicesScreen(model.api, onBack = { model.back(tab) })
                 Screen.Watchlist -> WatchlistScreen(model.api, onBack = { model.back(tab) }, onOpen = pushTitle)
                 Screen.Hidden -> HiddenScreen(model.api, onBack = { model.back(tab) }, onOpen = pushTitle)

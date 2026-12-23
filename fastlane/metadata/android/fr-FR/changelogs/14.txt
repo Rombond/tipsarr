@@ -1,7 +1,0 @@
-• Les notifications affichent le poster, le titre et qui a fait la demande. « Nouvelle demande » disparaît une fois traitée.
-• La page d'un film affiche sa collection : demande d'un coup les films manquants.
-• Demande les saisons manquantes d'une série demandée en partie.
-• Nouvel affichage sur tablette, pliable et téléphone à l'horizontale.
-• Des corrections.
-
-Certaines nouveautés demandent un serveur Tipsarr à jour.

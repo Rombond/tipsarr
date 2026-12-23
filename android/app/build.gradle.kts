@@ -28,7 +28,7 @@ android {
         applicationId = "com.brebond.tipsarr"
         minSdk = 26
         targetSdk = 36
-        versionCode = 14
+        versionCode = 15
         versionName = appVersion
         buildConfigField("String", "APP_VERSION", "\"$appVersion\"")
     }
