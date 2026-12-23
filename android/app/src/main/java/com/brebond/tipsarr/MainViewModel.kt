@@ -51,6 +51,8 @@ sealed interface Screen {
     data object Region : Screen
     data object RatingSourcePicker : Screen
     data object AppIcon : Screen
+    data object AppIconEvents : Screen
+    class AppIconEvent(val id: String) : Screen
     data object TeasersHistory : Screen
     data object Issues : Screen
     class Issue(val id: String) : Screen

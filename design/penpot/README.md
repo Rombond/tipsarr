@@ -7,4 +7,4 @@ The mobile screens (iPhone, iPad, foldable; light and dark) live in the self-hos
 - Load into the plugin: serve this folder at `http://127.0.0.1:8765/boot/` with `recv.py` (also receives SVG snapshots) and eval each file with `new Function('storage','penpot','penpotUtils', code)`.
 - Preview without Penpot's export service: `generateMarkup` → POST to `recv.py` → `render.sh` / `view.sh` (Chromium) after `clean.py` removes Penpot's duplicated flat shape list.
 - Icons come from Lucide (ISC), the same set as the web.
-- App icon sources: `../icon/`.
+- App icon sources: `../icon/`. The themed icons (`../icon/themes/`, page **12 App icons (themes)**) are built into both apps by `../icon/build-themes.py`.

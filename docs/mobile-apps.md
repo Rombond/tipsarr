@@ -25,6 +25,23 @@ The apps show titles and descriptions in the phone's language. The iOS app also 
 dates, box office) until you pick one in Settings > Region: after you change the phone's language and region, the
 next launch uses the new ones. A region you picked (in the app, on the web or on Android) is kept.
 
+## App icon
+
+Settings > App icon changes the icon on the home screen: the classic light, dark and monochrome ones, and 72 themed ones
+(holidays, seasons, styles, cinema).
+
+**Automatic**, on by default, keeps the usual icon all year and shows a themed one on the big days of the phone's
+region: New Year's Day, Valentine's Day, Easter, the first day of each season, Bastille Day in France, Halloween... It
+lasts that day only, except in December, which is themed from the 1st to the 31st. **Icon of each day** lists those days
+and lets you give each one another icon (the vampire on 31 October, say), or the usual one to skip it, while Automatic
+stays on. Turn it off to keep the current icon, or pick any icon: it
+then stays until you change it. An icon picked in an earlier version of the app is kept.
+
+iOS only lets an app change its icon while it is open, and shows a message each time: a themed icon appears if you open
+the app that day, and goes away the next time you open it. The first change waits for the second launch. Android changes
+it by itself within a few hours, or when you leave the app; some launchers remove the app's shortcut from the home
+screen when that happens.
+
 ## Notifications
 
 See [push notifications](push-notifications.md). The admin turns push on for the server; each person then allows
