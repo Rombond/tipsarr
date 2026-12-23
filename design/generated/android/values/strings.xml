@@ -366,7 +366,8 @@
     <string name="m_icon_category_winter">Winter holidays</string>
     <string name="m_icon_dark">Dark</string>
     <string name="m_icon_default">Automatic</string>
-    <string name="m_icon_footer">Automatic follows the light, dark and tinted looks of your home screen.</string>
+    <string name="m_icon_footer">Automatic follows the seasons and the holidays of your region. Turn it off to keep the current icon, or pick the one you want: it then stays.</string>
+    <string name="m_icon_footer_ios">iOS shows a message each time the icon changes, when you open the app.</string>
     <string name="m_icon_light">Light</string>
     <string name="m_icon_mono">Monochrome</string>
     <string name="m_icon_theme_acid_neon">Acid neon</string>
