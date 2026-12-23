@@ -30,13 +30,15 @@ next launch uses the new ones. A region you picked (in the app, on the web or on
 Settings > App icon changes the icon on the home screen: the classic light, dark and monochrome ones, and 72 themed ones
 (holidays, seasons, styles, cinema).
 
-**Automatic**, on by default, follows the calendar: the holidays of the phone's region (Christmas, Easter, Halloween,
-Bastille Day in France...), and the season in between. Turn it off to keep the current icon, or pick any icon: it then
-stays until you change it. An icon picked in an earlier version of the app is kept.
+**Automatic**, on by default, keeps the usual icon all year and shows a themed one on the big days of the phone's
+region: New Year's Day, Valentine's Day, Easter, the first day of each season, Bastille Day in France, Halloween... It
+lasts that day only, except Christmas (22 to 25 December). Turn it off to keep the current icon, or pick any icon: it
+then stays until you change it. An icon picked in an earlier version of the app is kept.
 
-The icon changes when the app is used, not in the background. On iOS that is when you open it, and the system shows a
-message each time; the first change waits for the second launch. On Android it is when you leave it; the launcher may
-take a few seconds to show the new icon, and some launchers remove the app's shortcut from the home screen.
+iOS only lets an app change its icon while it is open, and shows a message each time: a themed icon appears if you open
+the app that day, and goes away the next time you open it. The first change waits for the second launch. Android changes
+it by itself within a few hours, or when you leave the app; some launchers remove the app's shortcut from the home
+screen when that happens.
 
 ## Notifications
 

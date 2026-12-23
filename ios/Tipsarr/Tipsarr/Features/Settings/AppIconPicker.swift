@@ -156,7 +156,7 @@ struct AppIconPicker: View {
                         ForEach(category.icons) { choice in
                             Button { Task { await select(choice) } } label: { cell(choice) }
                                 .buttonStyle(.plain)
-                                .accessibilityAddTraits(icons.current == choice ? .isSelected : [])
+                                .accessibilityAddTraits(shown == choice ? .isSelected : [])
                         }
                     } header: {
                         Text(category.title)
@@ -175,6 +175,9 @@ struct AppIconPicker: View {
         .navigationTitle("m.settings.app_icon")
         .navigationBarTitleDisplayMode(.inline)
     }
+
+    /// The standard icon looks like the light one.
+    private var shown: AppIconChoice { icons.current ?? .light }
 
     private var automatic: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.sm) {
@@ -205,13 +208,13 @@ struct AppIconPicker: View {
                 .overlay { shape.strokeBorder(Tokens.palette.border) }
                 .padding(4)
                 .overlay {
-                    if icons.current == choice {
+                    if shown == choice {
                         RoundedRectangle(cornerRadius: 19, style: .continuous).strokeBorder(Tokens.palette.fg, lineWidth: 2)
                     }
                 }
             Text(choice.title)
                 .font(.caption)
-                .foregroundStyle(icons.current == choice ? Tokens.palette.fg : Tokens.palette.mutedFg)
+                .foregroundStyle(shown == choice ? Tokens.palette.fg : Tokens.palette.mutedFg)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
         }

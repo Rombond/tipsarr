@@ -124,7 +124,7 @@
   "m.icon.light": "Light",
   "m.icon.dark": "Dark",
   "m.icon.mono": "Monochrome",
-  "m.icon.footer": "Automatic follows the seasons and the holidays of your region. Turn it off to keep the current icon, or pick the one you want: it then stays.",
+  "m.icon.footer": "Automatic shows the usual icon, and a themed one on the big days of your region (Christmas, Valentine’s Day, first day of summer...). Turn it off to keep the current icon, or pick the one you want: it then stays.",
   "m.icon.footer_ios": "iOS shows a message each time the icon changes, when you open the app.",
   "m.icon.category.classic": "Classic",
   "m.icon.category.winter": "Winter holidays",

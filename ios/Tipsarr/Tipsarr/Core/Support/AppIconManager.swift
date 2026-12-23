@@ -11,6 +11,7 @@ final class AppIconManager {
     private static let automaticKey = "appIconAutomatic"
 
     private(set) var isAutomatic: Bool
+    /// nil: the standard icon, which follows the light, dark and tinted looks of the home screen.
     private(set) var current: AppIconChoice?
 
     /// No automatic change during the first session: a new user would get the system's message before seeing the app.
@@ -49,13 +50,14 @@ final class AppIconManager {
     }
 
     private func apply(_ choice: AppIconChoice?) async throws {
-        guard let choice, choice != current, !isChanging else { return }
+        guard choice != current, !isChanging else { return }
         isChanging = true
         defer { isChanging = false }
-        try await UIApplication.shared.setAlternateIconName(choice.iconName)
+        try await UIApplication.shared.setAlternateIconName(choice?.iconName)
         current = choice
     }
 
+    /// nil on an ordinary day.
     private static func iconOfTheDay() -> AppIconChoice? {
         guard let id = AppIconCalendar.load()?.icon(region: Locale.current.region?.identifier) else { return nil }
         return AppIconChoice(themeID: id)

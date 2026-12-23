@@ -366,7 +366,7 @@
     <string name="m_icon_category_winter">Fêtes d’hiver</string>
     <string name="m_icon_dark">Sombre</string>
     <string name="m_icon_default">Automatique</string>
-    <string name="m_icon_footer">Automatique suit les saisons et les fêtes de ta région. Désactive-le pour garder l’icône actuelle, ou choisis celle que tu veux : elle ne changera plus.</string>
+    <string name="m_icon_footer">Automatique affiche l’icône habituelle, et une icône à thème les grands jours de ta région (Noël, Saint-Valentin, premier jour de l’été...). Désactive-le pour garder l’icône actuelle, ou choisis celle que tu veux : elle ne changera plus.</string>
     <string name="m_icon_footer_ios">iOS affiche un message à chaque changement d’icône, à l’ouverture de l’app.</string>
     <string name="m_icon_light">Clair</string>
     <string name="m_icon_mono">Monochrome</string>

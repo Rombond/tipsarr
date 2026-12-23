@@ -1,15 +1,26 @@
 package com.brebond.tipsarr.features.settings
 
+import android.app.job.JobInfo
+import android.app.job.JobParameters
+import android.app.job.JobScheduler
+import android.app.job.JobService
+import android.content.ComponentName
 import android.content.Context
 import android.content.res.Resources
 import com.brebond.tipsarr.R
 import com.brebond.tipsarr.core.support.AppIconCalendar
 import java.time.LocalDate
+import kotlin.concurrent.thread
 
 /** The app icon's mode: automatic (follows `AppIconCalendar`, the default) or the icon the person picked, which never changes by itself. */
 object AppIconSettings {
     private const val PREFS = "app_icon"
     private const val AUTOMATIC = "automatic"
+    private const val JOB = 4201
+    private const val JOB_PERIOD_MS = 3 * 60 * 60 * 1000L
+
+    /** While the app is on screen its icon waits for the person to leave. */
+    @Volatile var appVisible = false
 
     private fun prefs(context: Context) = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
@@ -32,6 +43,13 @@ object AppIconSettings {
         AppIconChoice.select(context, choice)
     }
 
+    /** Most themed icons last one day: a light periodic job brings them, and the standard one back, without opening the app. */
+    fun schedule(context: Context) {
+        val jobs = context.getSystemService(JobScheduler::class.java) ?: return
+        if (jobs.getPendingJob(JOB) != null) return
+        jobs.schedule(JobInfo.Builder(JOB, ComponentName(context, AppIconJob::class.java)).setPeriodic(JOB_PERIOD_MS).build())
+    }
+
     /** Follows the calendar if the person left it automatic. */
     @Synchronized
     fun refresh(context: Context) {
@@ -39,7 +57,20 @@ object AppIconSettings {
         val calendar = AppIconCalendar.parse(context.resources.openRawResource(R.raw.icon_calendar).bufferedReader().use { it.readText() })
         // The phone's own region: the app's resources may be set to a language picked in Settings, without one.
         val region = Resources.getSystem().configuration.locales[0].country.uppercase()
-        val choice = AppIconChoice.ofTheme(calendar.icon(LocalDate.now(), region)) ?: return
+        val choice = calendar.icon(LocalDate.now(), region)?.let(AppIconChoice::ofTheme) ?: AppIconChoice.Light
         if (choice != AppIconChoice.current(context)) AppIconChoice.select(context, choice)
     }
+}
+
+class AppIconJob : JobService() {
+    override fun onStartJob(params: JobParameters): Boolean {
+        if (AppIconSettings.appVisible) return false
+        thread(name = "app-icon") {
+            runCatching { AppIconSettings.refresh(applicationContext) }
+            jobFinished(params, false)
+        }
+        return true
+    }
+
+    override fun onStopJob(params: JobParameters): Boolean = false
 }
