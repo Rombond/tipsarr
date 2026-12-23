@@ -222,11 +222,11 @@ private struct AppIconEventsView: View {
                             AppIconImage(preview: icons.icon(for: item.event)?.preview, size: 44)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(item.event.title).foregroundStyle(Tokens.palette.fg)
-                                HStack(spacing: 4) {
-                                    Text(item.first, format: .dateTime.day().month(.wide))
-                                    if item.last != item.first {
-                                        Text(verbatim: "–")
-                                        Text(item.last, format: .dateTime.day().month(.wide))
+                                Group {
+                                    if item.last == item.first {
+                                        Text(item.first, format: .dateTime.day().month(.wide))
+                                    } else {
+                                        Text(item.first..<item.last, format: .interval.day().month(.wide))
                                     }
                                 }
                                 .font(.footnote)
@@ -289,9 +289,10 @@ private extension AppIconCalendar.Event {
 
 private struct AppIconGrid<Content: View>: View {
     @ViewBuilder let content: Content
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: Tokens.Spacing.md, alignment: .top)], alignment: .leading, spacing: Tokens.Spacing.lg) {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: textSize.isAccessibilitySize ? 150 : 84), spacing: Tokens.Spacing.md, alignment: .top)], alignment: .leading, spacing: Tokens.Spacing.lg) {
             content
         }
     }
@@ -350,6 +351,7 @@ private struct AppIconCell: View {
     let title: LText
     let isSelected: Bool
     let action: @MainActor () -> Void
+    @Environment(\.dynamicTypeSize) private var textSize
 
     var body: some View {
         Button(action: action) {
@@ -365,7 +367,7 @@ private struct AppIconCell: View {
                     .font(.caption)
                     .foregroundStyle(isSelected ? Tokens.palette.fg : Tokens.palette.mutedFg)
                     .multilineTextAlignment(.center)
-                    .lineLimit(2)
+                    .lineLimit(textSize.isAccessibilitySize ? nil : 2)
             }
             .frame(maxWidth: .infinity)
             .contentShape(.rect)
