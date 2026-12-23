@@ -29,6 +29,17 @@ import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -136,11 +147,99 @@ fun RatingSourceScreen(selection: RatingSource, onPick: (RatingSource) -> Unit, 
     }
 }
 
-/** App icons the person can choose from: one launcher alias of the manifest each. */
-enum class AppIconChoice(val alias: String, val preview: Int, val title: Int) {
-    Light("IconLight", R.drawable.ic_icon_light, R.string.m_icon_light),
-    Dark("IconDark", R.drawable.ic_icon_dark, R.string.m_icon_dark),
-    Mono("IconMono", R.drawable.ic_icon_mono, R.string.m_icon_mono);
+/** Groups of the icon picker, in display order. */
+enum class AppIconCategory(val title: Int) {
+    Classic(R.string.m_icon_category_classic),
+    Winter(R.string.m_icon_category_winter),
+    Spring(R.string.m_icon_category_spring),
+    Halloween(R.string.m_icon_category_halloween),
+    Moments(R.string.m_icon_category_moments),
+    Seasons(R.string.m_icon_category_seasons),
+    Styles(R.string.m_icon_category_styles),
+    Cinema(R.string.m_icon_category_cinema),
+}
+
+/**
+ * App icons the person can choose from: one launcher alias of the manifest each.
+ * The themed ones are built from `design/icon/themes` by `design/icon/build-themes.py`.
+ * Never remove an alias once shipped: a phone using it would lose the app from its launcher.
+ */
+enum class AppIconChoice(val alias: String, val preview: Int, val title: Int, val category: AppIconCategory) {
+    Light("IconLight", R.drawable.ic_icon_light, R.string.m_icon_light, AppIconCategory.Classic),
+    Dark("IconDark", R.drawable.ic_icon_dark, R.string.m_icon_dark, AppIconCategory.Classic),
+    Mono("IconMono", R.drawable.ic_icon_mono, R.string.m_icon_mono, AppIconCategory.Classic),
+    Christmas("IconChristmas", R.drawable.ic_iconpreview_christmas, R.string.m_icon_theme_christmas, AppIconCategory.Winter),
+    ChristmasTree("IconChristmasTree", R.drawable.ic_iconpreview_christmas_tree, R.string.m_icon_theme_christmas_tree, AppIconCategory.Winter),
+    Gift("IconGift", R.drawable.ic_iconpreview_gift, R.string.m_icon_theme_gift, AppIconCategory.Winter),
+    Gingerbread("IconGingerbread", R.drawable.ic_iconpreview_gingerbread, R.string.m_icon_theme_gingerbread, AppIconCategory.Winter),
+    CandyCane("IconCandyCane", R.drawable.ic_iconpreview_candy_cane, R.string.m_icon_theme_candy_cane, AppIconCategory.Winter),
+    UglySweater("IconUglySweater", R.drawable.ic_iconpreview_ugly_sweater, R.string.m_icon_theme_ugly_sweater, AppIconCategory.Winter),
+    SnowGlobe("IconSnowGlobe", R.drawable.ic_iconpreview_snow_globe, R.string.m_icon_theme_snow_globe, AppIconCategory.Winter),
+    NewYear("IconNewYear", R.drawable.ic_iconpreview_new_year, R.string.m_icon_theme_new_year, AppIconCategory.Winter),
+    LunarNewYear("IconLunarNewYear", R.drawable.ic_iconpreview_lunar_new_year, R.string.m_icon_theme_lunar_new_year, AppIconCategory.Winter),
+    Epiphany("IconEpiphany", R.drawable.ic_iconpreview_epiphany, R.string.m_icon_theme_epiphany, AppIconCategory.Winter),
+    Valentine("IconValentine", R.drawable.ic_iconpreview_valentine, R.string.m_icon_theme_valentine, AppIconCategory.Spring),
+    LoveLetter("IconLoveLetter", R.drawable.ic_iconpreview_love_letter, R.string.m_icon_theme_love_letter, AppIconCategory.Spring),
+    Carnival("IconCarnival", R.drawable.ic_iconpreview_carnival, R.string.m_icon_theme_carnival, AppIconCategory.Spring),
+    StPatrick("IconStPatrick", R.drawable.ic_iconpreview_st_patrick, R.string.m_icon_theme_st_patrick, AppIconCategory.Spring),
+    EasterBunny("IconEasterBunny", R.drawable.ic_iconpreview_easter_bunny, R.string.m_icon_theme_easter_bunny, AppIconCategory.Spring),
+    EasterEgg("IconEasterEgg", R.drawable.ic_iconpreview_easter_egg, R.string.m_icon_theme_easter_egg, AppIconCategory.Spring),
+    AprilFools("IconAprilFools", R.drawable.ic_iconpreview_april_fools, R.string.m_icon_theme_april_fools, AppIconCategory.Spring),
+    CherryBlossom("IconCherryBlossom", R.drawable.ic_iconpreview_cherry_blossom, R.string.m_icon_theme_cherry_blossom, AppIconCategory.Spring),
+    BastilleDay("IconBastilleDay", R.drawable.ic_iconpreview_bastille_day, R.string.m_icon_theme_bastille_day, AppIconCategory.Spring),
+    Pride("IconPride", R.drawable.ic_iconpreview_pride, R.string.m_icon_theme_pride, AppIconCategory.Spring),
+    Pumpkin("IconPumpkin", R.drawable.ic_iconpreview_pumpkin, R.string.m_icon_theme_pumpkin, AppIconCategory.Halloween),
+    Ghost("IconGhost", R.drawable.ic_iconpreview_ghost, R.string.m_icon_theme_ghost, AppIconCategory.Halloween),
+    FullMoon("IconFullMoon", R.drawable.ic_iconpreview_full_moon, R.string.m_icon_theme_full_moon, AppIconCategory.Halloween),
+    Slime("IconSlime", R.drawable.ic_iconpreview_slime, R.string.m_icon_theme_slime, AppIconCategory.Halloween),
+    DiaDeMuertos("IconDiaDeMuertos", R.drawable.ic_iconpreview_dia_de_muertos, R.string.m_icon_theme_dia_de_muertos, AppIconCategory.Halloween),
+    Vampire("IconVampire", R.drawable.ic_iconpreview_vampire, R.string.m_icon_theme_vampire, AppIconCategory.Halloween),
+    SpiderWeb("IconSpiderWeb", R.drawable.ic_iconpreview_spider_web, R.string.m_icon_theme_spider_web, AppIconCategory.Halloween),
+    Hanukkah("IconHanukkah", R.drawable.ic_iconpreview_hanukkah, R.string.m_icon_theme_hanukkah, AppIconCategory.Moments),
+    Ramadan("IconRamadan", R.drawable.ic_iconpreview_ramadan, R.string.m_icon_theme_ramadan, AppIconCategory.Moments),
+    Diwali("IconDiwali", R.drawable.ic_iconpreview_diwali, R.string.m_icon_theme_diwali, AppIconCategory.Moments),
+    Birthday("IconBirthday", R.drawable.ic_iconpreview_birthday, R.string.m_icon_theme_birthday, AppIconCategory.Moments),
+    MusicDay("IconMusicDay", R.drawable.ic_iconpreview_music_day, R.string.m_icon_theme_music_day, AppIconCategory.Moments),
+    BackToSchool("IconBackToSchool", R.drawable.ic_iconpreview_back_to_school, R.string.m_icon_theme_back_to_school, AppIconCategory.Moments),
+    Spring("IconSpring", R.drawable.ic_iconpreview_spring, R.string.m_icon_theme_spring, AppIconCategory.Seasons),
+    Summer("IconSummer", R.drawable.ic_iconpreview_summer, R.string.m_icon_theme_summer, AppIconCategory.Seasons),
+    IceCream("IconIceCream", R.drawable.ic_iconpreview_ice_cream, R.string.m_icon_theme_ice_cream, AppIconCategory.Seasons),
+    Autumn("IconAutumn", R.drawable.ic_iconpreview_autumn, R.string.m_icon_theme_autumn, AppIconCategory.Seasons),
+    Winter("IconWinter", R.drawable.ic_iconpreview_winter, R.string.m_icon_theme_winter, AppIconCategory.Seasons),
+    Forest("IconForest", R.drawable.ic_iconpreview_forest, R.string.m_icon_theme_forest, AppIconCategory.Seasons),
+    Ocean("IconOcean", R.drawable.ic_iconpreview_ocean, R.string.m_icon_theme_ocean, AppIconCategory.Seasons),
+    Desert("IconDesert", R.drawable.ic_iconpreview_desert, R.string.m_icon_theme_desert, AppIconCategory.Seasons),
+    NorthernLights("IconNorthernLights", R.drawable.ic_iconpreview_northern_lights, R.string.m_icon_theme_northern_lights, AppIconCategory.Seasons),
+    Tropical("IconTropical", R.drawable.ic_iconpreview_tropical, R.string.m_icon_theme_tropical, AppIconCategory.Seasons),
+    RainyDay("IconRainyDay", R.drawable.ic_iconpreview_rainy_day, R.string.m_icon_theme_rainy_day, AppIconCategory.Seasons),
+    Neon("IconNeon", R.drawable.ic_iconpreview_neon, R.string.m_icon_theme_neon, AppIconCategory.Styles),
+    AcidNeon("IconAcidNeon", R.drawable.ic_iconpreview_acid_neon, R.string.m_icon_theme_acid_neon, AppIconCategory.Styles),
+    NeonSign("IconNeonSign", R.drawable.ic_iconpreview_neon_sign, R.string.m_icon_theme_neon_sign, AppIconCategory.Styles),
+    Synthwave("IconSynthwave", R.drawable.ic_iconpreview_synthwave, R.string.m_icon_theme_synthwave, AppIconCategory.Styles),
+    Cyberpunk("IconCyberpunk", R.drawable.ic_iconpreview_cyberpunk, R.string.m_icon_theme_cyberpunk, AppIconCategory.Styles),
+    Glitch("IconGlitch", R.drawable.ic_iconpreview_glitch, R.string.m_icon_theme_glitch, AppIconCategory.Styles),
+    Pixel("IconPixel", R.drawable.ic_iconpreview_pixel, R.string.m_icon_theme_pixel, AppIconCategory.Styles),
+    Terminal("IconTerminal", R.drawable.ic_iconpreview_terminal, R.string.m_icon_theme_terminal, AppIconCategory.Styles),
+    Gold("IconGold", R.drawable.ic_iconpreview_gold, R.string.m_icon_theme_gold, AppIconCategory.Styles),
+    Holographic("IconHolographic", R.drawable.ic_iconpreview_holographic, R.string.m_icon_theme_holographic, AppIconCategory.Styles),
+    Galaxy("IconGalaxy", R.drawable.ic_iconpreview_galaxy, R.string.m_icon_theme_galaxy, AppIconCategory.Styles),
+    Blueprint("IconBlueprint", R.drawable.ic_iconpreview_blueprint, R.string.m_icon_theme_blueprint, AppIconCategory.Styles),
+    PopArt("IconPopArt", R.drawable.ic_iconpreview_pop_art, R.string.m_icon_theme_pop_art, AppIconCategory.Styles),
+    Bauhaus("IconBauhaus", R.drawable.ic_iconpreview_bauhaus, R.string.m_icon_theme_bauhaus, AppIconCategory.Styles),
+    ArtDeco("IconArtDeco", R.drawable.ic_iconpreview_art_deco, R.string.m_icon_theme_art_deco, AppIconCategory.Styles),
+    PaperCut("IconPaperCut", R.drawable.ic_iconpreview_paper_cut, R.string.m_icon_theme_paper_cut, AppIconCategory.Styles),
+    Candy("IconCandy", R.drawable.ic_iconpreview_candy, R.string.m_icon_theme_candy, AppIconCategory.Styles),
+    Lava("IconLava", R.drawable.ic_iconpreview_lava, R.string.m_icon_theme_lava, AppIconCategory.Styles),
+    Popcorn("IconPopcorn", R.drawable.ic_iconpreview_popcorn, R.string.m_icon_theme_popcorn, AppIconCategory.Cinema),
+    FilmStrip("IconFilmStrip", R.drawable.ic_iconpreview_film_strip, R.string.m_icon_theme_film_strip, AppIconCategory.Cinema),
+    VhsTape("IconVhsTape", R.drawable.ic_iconpreview_vhs_tape, R.string.m_icon_theme_vhs_tape, AppIconCategory.Cinema),
+    Clapperboard("IconClapperboard", R.drawable.ic_iconpreview_clapperboard, R.string.m_icon_theme_clapperboard, AppIconCategory.Cinema),
+    RedCurtain("IconRedCurtain", R.drawable.ic_iconpreview_red_curtain, R.string.m_icon_theme_red_curtain, AppIconCategory.Cinema),
+    Ticket("IconTicket", R.drawable.ic_iconpreview_ticket, R.string.m_icon_theme_ticket, AppIconCategory.Cinema),
+    FlyingSaucer("IconFlyingSaucer", R.drawable.ic_iconpreview_flying_saucer, R.string.m_icon_theme_flying_saucer, AppIconCategory.Cinema),
+    FilmNoir("IconFilmNoir", R.drawable.ic_iconpreview_film_noir, R.string.m_icon_theme_film_noir, AppIconCategory.Cinema),
+    Cinema3d("IconCinema3d", R.drawable.ic_iconpreview_cinema_3d, R.string.m_icon_theme_cinema_3d, AppIconCategory.Cinema),
+    Western("IconWestern", R.drawable.ic_iconpreview_western, R.string.m_icon_theme_western, AppIconCategory.Cinema);
 
     companion object {
         private fun component(context: Context, choice: AppIconChoice) = ComponentName(context.packageName, "${context.packageName}.${choice.alias}")
@@ -150,12 +249,14 @@ enum class AppIconChoice(val alias: String, val preview: Int, val title: Int) {
             state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || (state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && it == Light)
         } ?: Light
 
-        /** Enables the new alias first so the launcher never has none. */
+        /** Enables the new alias first so the launcher never has none; only touches the aliases that are not already off. */
         fun select(context: Context, choice: AppIconChoice) {
             val pm = context.packageManager
             pm.setComponentEnabledSetting(component(context, choice), PackageManager.COMPONENT_ENABLED_STATE_ENABLED, PackageManager.DONT_KILL_APP)
             entries.filter { it != choice }.forEach {
-                pm.setComponentEnabledSetting(component(context, it), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
+                val state = pm.getComponentEnabledSetting(component(context, it))
+                val on = state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || (state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && it == Light)
+                if (on) pm.setComponentEnabledSetting(component(context, it), PackageManager.COMPONENT_ENABLED_STATE_DISABLED, PackageManager.DONT_KILL_APP)
             }
         }
     }
@@ -166,24 +267,45 @@ fun AppIconScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var current by remember { mutableStateOf(AppIconChoice.current(context)) }
     TopBarScaffold(stringResource(R.string.m_settings_app_icon), onBack) {
-        Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(Tokens.Spacing.lg), verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm)) {
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.Radius.md)).background(Tokens.palette.card)) {
-                AppIconChoice.entries.forEach { choice ->
-                    Row(
-                        Modifier.fillMaxWidth().defaultMinSize(minHeight = 64.dp).clickable {
-                            if (choice != current) { AppIconChoice.select(context, choice); current = choice }
-                        }.padding(horizontal = Tokens.Spacing.md, vertical = Tokens.Spacing.sm),
-                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.md),
-                    ) {
-                        Box(Modifier.size(48.dp).clip(RoundedCornerShape(11.dp)).background(Tokens.palette.bg).border(BorderStroke(1.dp, Tokens.palette.border), RoundedCornerShape(11.dp))) {
-                            Image(painterResource(choice.preview), null, Modifier.fillMaxSize())
-                        }
-                        Text(stringResource(choice.title), fontSize = Tokens.FontSize.body, color = Tokens.palette.fg, modifier = Modifier.weight(1f))
-                        if (current == choice) CheckMark()
+        LazyVerticalGrid(
+            GridCells.Adaptive(88.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(Tokens.Spacing.lg),
+            horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm), verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm),
+        ) {
+            AppIconCategory.entries.forEach { category ->
+                item(key = category.name, span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
+                    Text(
+                        stringResource(category.title), fontSize = Tokens.FontSize.headline, fontWeight = FontWeight.SemiBold, color = Tokens.palette.fg,
+                        modifier = Modifier.padding(top = Tokens.Spacing.sm).semantics { heading() },
+                    )
+                }
+                items(AppIconChoice.entries.filter { it.category == category }, key = { it.alias }, contentType = { "icon" }) { choice ->
+                    AppIconCell(choice, choice == current) {
+                        if (choice != current) { AppIconChoice.select(context, choice); current = choice }
                     }
                 }
             }
-            Text(stringResource(R.string.m_icon_footer), fontSize = Tokens.FontSize.footnote, color = Tokens.palette.mutedFg, textAlign = TextAlign.Start, modifier = Modifier.padding(horizontal = Tokens.Spacing.xs))
+            item(key = "footer", span = { GridItemSpan(maxLineSpan) }, contentType = "footer") {
+                Text(stringResource(R.string.m_icon_footer), fontSize = Tokens.FontSize.footnote, color = Tokens.palette.mutedFg, modifier = Modifier.padding(top = Tokens.Spacing.sm))
+            }
         }
+    }
+}
+
+@Composable
+private fun AppIconCell(choice: AppIconChoice, selected: Boolean, onClick: () -> Unit) {
+    Column(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.Radius.md)).selectable(selected, role = Role.RadioButton, onClick = onClick).padding(vertical = Tokens.Spacing.sm),
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.xs),
+    ) {
+        Box(Modifier.border(BorderStroke(2.dp, if (selected) Tokens.palette.fg else Color.Transparent), RoundedCornerShape(19.dp)).padding(4.dp)) {
+            Image(
+                painterResource(choice.preview), null,
+                Modifier.size(64.dp).clip(RoundedCornerShape(15.dp)).border(BorderStroke(1.dp, Tokens.palette.border), RoundedCornerShape(15.dp)),
+            )
+        }
+        Text(
+            stringResource(choice.title), fontSize = Tokens.FontSize.footnote, color = if (selected) Tokens.palette.fg else Tokens.palette.mutedFg,
+            textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
+        )
     }
 }
