@@ -129,7 +129,7 @@
         },
       ],
       "build-settings": {
-        "ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES": "AppIconLight AppIconDark AppIconMono",
+        "ASSETCATALOG_COMPILER_ALTERNATE_APPICON_NAMES": "AppIconLight AppIconDark AppIconMono AppIconChristmas AppIconChristmasTree AppIconGift AppIconGingerbread AppIconCandyCane AppIconUglySweater AppIconSnowGlobe AppIconNewYear AppIconLunarNewYear AppIconEpiphany AppIconValentine AppIconLoveLetter AppIconCarnival AppIconStPatrick AppIconEasterBunny AppIconEasterEgg AppIconAprilFools AppIconCherryBlossom AppIconBastilleDay AppIconPride AppIconPumpkin AppIconGhost AppIconFullMoon AppIconSlime AppIconDiaDeMuertos AppIconVampire AppIconSpiderWeb AppIconHanukkah AppIconRamadan AppIconDiwali AppIconBirthday AppIconMusicDay AppIconBackToSchool AppIconSpring AppIconSummer AppIconIceCream AppIconAutumn AppIconWinter AppIconForest AppIconOcean AppIconDesert AppIconNorthernLights AppIconTropical AppIconRainyDay AppIconNeon AppIconAcidNeon AppIconNeonSign AppIconSynthwave AppIconCyberpunk AppIconGlitch AppIconPixel AppIconTerminal AppIconGold AppIconHolographic AppIconGalaxy AppIconBlueprint AppIconPopArt AppIconBauhaus AppIconArtDeco AppIconPaperCut AppIconCandy AppIconLava AppIconPopcorn AppIconFilmStrip AppIconVhsTape AppIconClapperboard AppIconRedCurtain AppIconTicket AppIconFlyingSaucer AppIconFilmNoir AppIconCinema3d AppIconWestern",
         "ASSETCATALOG_COMPILER_APPICON_NAME": "AppIcon",
         "CODE_SIGN_ENTITLEMENTS": "Tipsarr/Tipsarr.entitlements",
         "CODE_SIGN_STYLE": "Automatic",
