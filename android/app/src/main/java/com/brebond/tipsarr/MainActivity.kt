@@ -14,6 +14,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import com.brebond.tipsarr.core.support.AppSettings
 import com.brebond.tipsarr.core.support.AppTheme
 import com.brebond.tipsarr.design.TipsarrTheme
+import com.brebond.tipsarr.features.settings.AppIconSettings
+import kotlin.concurrent.thread
 
 class MainActivity : ComponentActivity() {
     private val viewModel: SessionViewModel by viewModels()
@@ -37,6 +39,14 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         intent.data?.let(viewModel::handle)
         handlePush(intent)
+    }
+
+    /** The automatic app icon changes once the app is left: the launcher redraws then, and nothing moves under the person. */
+    override fun onStop() {
+        super.onStop()
+        if (isChangingConfigurations) return
+        val app = applicationContext
+        thread(name = "app-icon") { runCatching { AppIconSettings.refresh(app) } }
     }
 
     override fun onDestroy() {

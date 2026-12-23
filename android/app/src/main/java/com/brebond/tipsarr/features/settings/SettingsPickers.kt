@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.Event
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -249,6 +250,17 @@ enum class AppIconChoice(val alias: String, val preview: Int, val title: Int, va
             state == PackageManager.COMPONENT_ENABLED_STATE_ENABLED || (state == PackageManager.COMPONENT_ENABLED_STATE_DEFAULT && it == Light)
         } ?: Light
 
+        /** From a theme's id in `design/icon/themes` (`christmas_tree` is `ChristmasTree`). */
+        fun ofTheme(id: String): AppIconChoice? {
+            val name = id.split('_').joinToString("") { part -> part.replaceFirstChar { it.uppercaseChar() } }
+            return entries.firstOrNull { it.name == name }
+        }
+
+        /** Whether an icon was ever set: until then every alias is as the manifest declares it. */
+        fun wasPicked(context: Context): Boolean = entries.any {
+            context.packageManager.getComponentEnabledSetting(component(context, it)) == PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+        }
+
         /** Enables the new alias first so the launcher never has none; only touches the aliases that are not already off. */
         fun select(context: Context, choice: AppIconChoice) {
             val pm = context.packageManager
@@ -266,11 +278,23 @@ enum class AppIconChoice(val alias: String, val preview: Int, val title: Int, va
 fun AppIconScreen(onBack: () -> Unit) {
     val context = LocalContext.current
     var current by remember { mutableStateOf(AppIconChoice.current(context)) }
+    var automatic by remember { mutableStateOf(AppIconSettings.isAutomatic(context)) }
     TopBarScaffold(stringResource(R.string.m_settings_app_icon), onBack) {
         LazyVerticalGrid(
             GridCells.Adaptive(88.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(Tokens.Spacing.lg),
             horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm), verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm),
         ) {
+            item(key = "automatic", span = { GridItemSpan(maxLineSpan) }, contentType = "automatic") {
+                Column(verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm)) {
+                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.Radius.md)).background(Tokens.palette.card)) {
+                        SwitchRow(Icons.Outlined.Event, stringResource(R.string.m_icon_default), automatic) {
+                            automatic = it
+                            current = AppIconSettings.setAutomatic(context, it)
+                        }
+                    }
+                    Text(stringResource(R.string.m_icon_footer), fontSize = Tokens.FontSize.footnote, color = Tokens.palette.mutedFg, modifier = Modifier.padding(horizontal = Tokens.Spacing.xs))
+                }
+            }
             AppIconCategory.entries.forEach { category ->
                 item(key = category.name, span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
                     Text(
@@ -280,12 +304,11 @@ fun AppIconScreen(onBack: () -> Unit) {
                 }
                 items(AppIconChoice.entries.filter { it.category == category }, key = { it.alias }, contentType = { "icon" }) { choice ->
                     AppIconCell(choice, choice == current) {
-                        if (choice != current) { AppIconChoice.select(context, choice); current = choice }
+                        AppIconSettings.pick(context, choice)
+                        automatic = false
+                        current = choice
                     }
                 }
-            }
-            item(key = "footer", span = { GridItemSpan(maxLineSpan) }, contentType = "footer") {
-                Text(stringResource(R.string.m_icon_footer), fontSize = Tokens.FontSize.footnote, color = Tokens.palette.mutedFg, modifier = Modifier.padding(top = Tokens.Spacing.sm))
             }
         }
     }
