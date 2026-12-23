@@ -1,3 +1,4 @@
+• 72 themed app icons, automatic on holidays, or pick your own.
 • Notifications show the poster, the title and who made the request, and "New request" ones go away once handled.
 • A movie's page shows its collection: request the missing movies at once.
 • Request the missing seasons of a partly requested show.
