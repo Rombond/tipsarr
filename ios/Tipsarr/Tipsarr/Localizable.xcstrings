@@ -5856,18 +5856,418 @@
         }
       }
     },
-    "m.icon.footer": {
+    "m.icon.event.advent": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automatic shows the usual icon, and a themed one on the big days of your region (Christmas, Valentine’s Day, first day of summer...). Turn it off to keep the current icon, or pick the one you want: it then stays."
+            "value": "Early December"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Automatique affiche l’icône habituelle, et une icône à thème les grands jours de ta région (Noël, Saint-Valentin, premier jour de l’été...). Désactive-le pour garder l’icône actuelle, ou choisis celle que tu veux : elle ne changera plus."
+            "value": "Début décembre"
+          }
+        }
+      }
+    },
+    "m.icon.event.april_fools": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "April Fools’ Day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poisson d’avril"
+          }
+        }
+      }
+    },
+    "m.icon.event.autumn": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First day of autumn"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premier jour de l’automne"
+          }
+        }
+      }
+    },
+    "m.icon.event.back_to_school": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Back to school"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rentrée"
+          }
+        }
+      }
+    },
+    "m.icon.event.bastille_day": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bastille Day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "14 Juillet"
+          }
+        }
+      }
+    },
+    "m.icon.event.carnival": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mardi Gras"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mardi gras"
+          }
+        }
+      }
+    },
+    "m.icon.event.christmas": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Christmas"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noël"
+          }
+        }
+      }
+    },
+    "m.icon.event.dia_de_muertos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día de Muertos"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Día de Muertos"
+          }
+        }
+      }
+    },
+    "m.icon.event.diwali": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diwali"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diwali"
+          }
+        }
+      }
+    },
+    "m.icon.event.easter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Easter"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pâques"
+          }
+        }
+      }
+    },
+    "m.icon.event.epiphany": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Epiphany"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Épiphanie"
+          }
+        }
+      }
+    },
+    "m.icon.event.halloween": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halloween"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Halloween"
+          }
+        }
+      }
+    },
+    "m.icon.event.hanukkah": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hanukkah"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hanoukka"
+          }
+        }
+      }
+    },
+    "m.icon.event.lunar_new_year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lunar New Year"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nouvel An lunaire"
+          }
+        }
+      }
+    },
+    "m.icon.event.new_year": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New Year’s Day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jour de l’An"
+          }
+        }
+      }
+    },
+    "m.icon.event.pride": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pride"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fierté"
+          }
+        }
+      }
+    },
+    "m.icon.event.ramadan": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start of Ramadan"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Début du Ramadan"
+          }
+        }
+      }
+    },
+    "m.icon.event.spring": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First day of spring"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premier jour du printemps"
+          }
+        }
+      }
+    },
+    "m.icon.event.st_patrick": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "St. Patrick’s Day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saint-Patrick"
+          }
+        }
+      }
+    },
+    "m.icon.event.summer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First day of summer"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premier jour de l’été"
+          }
+        }
+      }
+    },
+    "m.icon.event.valentine": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Valentine’s Day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Saint-Valentin"
+          }
+        }
+      }
+    },
+    "m.icon.event.winter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First day of winter"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Premier jour de l’hiver"
+          }
+        }
+      }
+    },
+    "m.icon.events": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icon of each day"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icône de chaque fête"
+          }
+        }
+      }
+    },
+    "m.icon.events_footer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choose the icon each day gets. Automatic stays on."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisis l’icône de chaque fête. Le mode automatique reste actif."
+          }
+        }
+      }
+    },
+    "m.icon.fixed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Always the same icon"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toujours la même icône"
+          }
+        }
+      }
+    },
+    "m.icon.footer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatic shows the usual icon, and a themed one on the big days of your region (December, Valentine’s Day, first day of summer...). Turn it off to keep the current icon, or pick one below: it then stays."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Automatique affiche l’icône habituelle, et une icône à thème les grands jours de ta région (décembre, Saint-Valentin, premier jour de l’été...). Désactive-le pour garder l’icône actuelle, ou choisis-en une ci-dessous : elle ne changera plus."
           }
         }
       }
@@ -5916,6 +6316,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Monochrome"
+          }
+        }
+      }
+    },
+    "m.icon.suggested": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggestions"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suggestions"
           }
         }
       }
@@ -7068,6 +7484,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Hiver"
+          }
+        }
+      }
+    },
+    "m.icon.usual": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Usual icon"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Icône habituelle"
           }
         }
       }

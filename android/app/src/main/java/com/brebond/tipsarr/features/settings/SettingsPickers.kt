@@ -41,6 +41,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
+import android.text.format.DateFormat
+import androidx.compose.foundation.lazy.grid.LazyGridScope
+import androidx.compose.material.icons.outlined.Celebration
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.unit.Dp
+import com.brebond.tipsarr.core.support.stringByName
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -275,38 +283,66 @@ enum class AppIconChoice(val alias: String, val preview: Int, val title: Int, va
 }
 
 @Composable
-fun AppIconScreen(onBack: () -> Unit) {
+fun AppIconScreen(onOpenEvents: () -> Unit, onBack: () -> Unit) {
     val context = LocalContext.current
     var current by remember { mutableStateOf(AppIconChoice.current(context)) }
     var automatic by remember { mutableStateOf(AppIconSettings.isAutomatic(context)) }
     TopBarScaffold(stringResource(R.string.m_settings_app_icon), onBack) {
-        LazyVerticalGrid(
-            GridCells.Adaptive(88.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(Tokens.Spacing.lg),
-            horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm), verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm),
-        ) {
-            item(key = "automatic", span = { GridItemSpan(maxLineSpan) }, contentType = "automatic") {
+        AppIconGrid {
+            fullWidth("automatic") {
                 Column(verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm)) {
-                    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.Radius.md)).background(Tokens.palette.card)) {
+                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.Radius.md)).background(Tokens.palette.card)) {
                         SwitchRow(Icons.Outlined.Event, stringResource(R.string.m_icon_default), automatic) {
                             automatic = it
                             current = AppIconSettings.setAutomatic(context, it)
                         }
+                        if (automatic) NavRow(Icons.Outlined.Celebration, stringResource(R.string.m_icon_events), onClick = onOpenEvents)
                     }
                     Text(stringResource(R.string.m_icon_footer), fontSize = Tokens.FontSize.footnote, color = Tokens.palette.mutedFg, modifier = Modifier.padding(horizontal = Tokens.Spacing.xs))
                 }
             }
-            AppIconCategory.entries.forEach { category ->
-                item(key = category.name, span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
-                    Text(
-                        stringResource(category.title), fontSize = Tokens.FontSize.headline, fontWeight = FontWeight.SemiBold, color = Tokens.palette.fg,
-                        modifier = Modifier.padding(top = Tokens.Spacing.sm).semantics { heading() },
-                    )
-                }
-                items(AppIconChoice.entries.filter { it.category == category }, key = { it.alias }, contentType = { "icon" }) { choice ->
-                    AppIconCell(choice, choice == current) {
-                        AppIconSettings.pick(context, choice)
-                        automatic = false
-                        current = choice
+            fullWidth("fixed") {
+                Text(
+                    stringResource(R.string.m_icon_fixed), fontSize = Tokens.FontSize.title3, fontWeight = FontWeight.SemiBold, color = Tokens.palette.fg,
+                    modifier = Modifier.padding(top = Tokens.Spacing.md).semantics { heading() },
+                )
+            }
+            allIcons(current) { choice ->
+                AppIconSettings.pick(context, choice)
+                automatic = false
+                current = choice
+            }
+        }
+    }
+}
+
+/** The days of the automatic mode, soonest first, each with the icon it gets. */
+@Composable
+fun AppIconEventsScreen(onOpen: (String) -> Unit, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val events = remember { AppIconSettings.calendar(context).upcoming(LocalDate.now(), AppIconSettings.region) }
+    val locale = LocalConfiguration.current.locales[0]
+    val format = remember(locale) { DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, "dMMMM"), locale) }
+    TopBarScaffold(stringResource(R.string.m_icon_events), onBack) {
+        LazyColumn(Modifier.fillMaxSize()) {
+            item {
+                Text(
+                    stringResource(R.string.m_icon_events_footer), fontSize = Tokens.FontSize.footnote, color = Tokens.palette.mutedFg,
+                    modifier = Modifier.padding(horizontal = Tokens.Spacing.lg, vertical = Tokens.Spacing.sm),
+                )
+            }
+            items(events, key = { it.event.id }) { (event, first, last) ->
+                Row(
+                    Modifier.fillMaxWidth().clickable { onOpen(event.id) }.padding(horizontal = Tokens.Spacing.lg, vertical = Tokens.Spacing.sm),
+                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.md),
+                ) {
+                    AppIconImage(AppIconSettings.iconFor(context, event), 48.dp)
+                    Column(Modifier.weight(1f)) {
+                        Text(eventTitle(event.id), fontSize = Tokens.FontSize.body, color = Tokens.palette.fg)
+                        Text(
+                            if (first == last) first.format(format) else "${first.format(format)} – ${last.format(format)}",
+                            fontSize = Tokens.FontSize.footnote, color = Tokens.palette.mutedFg,
+                        )
                     }
                 }
             }
@@ -314,20 +350,72 @@ fun AppIconScreen(onBack: () -> Unit) {
     }
 }
 
+/** The icon of one day: the suggested ones and the usual icon first, then all of them. */
 @Composable
-private fun AppIconCell(choice: AppIconChoice, selected: Boolean, onClick: () -> Unit) {
+fun AppIconEventScreen(eventId: String, onBack: () -> Unit) {
+    val context = LocalContext.current
+    val event = remember(eventId) { AppIconSettings.calendar(context).upcoming(LocalDate.now(), AppIconSettings.region).firstOrNull { it.event.id == eventId }?.event }
+    var selection by remember(eventId) { mutableStateOf(event?.let { AppIconSettings.iconFor(context, it) }) }
+    TopBarScaffold(eventTitle(eventId), onBack) {
+        if (event == null) return@TopBarScaffold
+        val pick = { choice: AppIconChoice? ->
+            AppIconSettings.setIconFor(context, event, choice)
+            selection = choice
+        }
+        AppIconGrid {
+            sectionTitle("suggested", R.string.m_icon_suggested)
+            items(event.icons.mapNotNull { AppIconChoice.ofTheme(it) }, key = { "suggested ${it.alias}" }, contentType = { "icon" }) { choice ->
+                AppIconCell(choice, stringResource(choice.title), choice == selection) { pick(choice) }
+            }
+            item(key = "usual", contentType = "icon") { AppIconCell(null, stringResource(R.string.m_icon_usual), selection == null) { pick(null) } }
+            allIcons(selection, pick)
+        }
+    }
+}
+
+@Composable
+private fun eventTitle(id: String): String = LocalContext.current.stringByName("m_icon_event_$id") ?: id
+
+@Composable
+private fun AppIconGrid(content: LazyGridScope.() -> Unit) = LazyVerticalGrid(
+    GridCells.Adaptive(88.dp), Modifier.fillMaxSize(), contentPadding = PaddingValues(Tokens.Spacing.lg),
+    horizontalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm), verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.sm), content = content,
+)
+
+private fun LazyGridScope.fullWidth(key: String, content: @Composable () -> Unit) =
+    item(key = key, span = { GridItemSpan(maxLineSpan) }, contentType = key) { content() }
+
+private fun LazyGridScope.sectionTitle(key: String, title: Int) = item(key = key, span = { GridItemSpan(maxLineSpan) }, contentType = "header") {
+    Text(
+        stringResource(title), fontSize = Tokens.FontSize.headline, fontWeight = FontWeight.SemiBold, color = Tokens.palette.fg,
+        modifier = Modifier.padding(top = Tokens.Spacing.sm).semantics { heading() },
+    )
+}
+
+/** Every icon, by category. */
+private fun LazyGridScope.allIcons(selection: AppIconChoice?, onPick: (AppIconChoice) -> Unit) = AppIconCategory.entries.forEach { category ->
+    sectionTitle(category.name, category.title)
+    items(AppIconChoice.entries.filter { it.category == category }, key = { it.alias }, contentType = { "icon" }) { choice ->
+        AppIconCell(choice, stringResource(choice.title), choice == selection) { onPick(choice) }
+    }
+}
+
+/** An icon as on the home screen; without a choice, the standard one. */
+@Composable
+private fun AppIconImage(choice: AppIconChoice?, size: Dp) {
+    val shape = RoundedCornerShape(size * 0.23f)
+    Image(painterResource((choice ?: AppIconChoice.Light).preview), null, Modifier.size(size).clip(shape).border(BorderStroke(1.dp, Tokens.palette.border), shape))
+}
+
+@Composable
+private fun AppIconCell(choice: AppIconChoice?, title: String, selected: Boolean, onClick: () -> Unit) {
     Column(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(Tokens.Radius.md)).selectable(selected, role = Role.RadioButton, onClick = onClick).padding(vertical = Tokens.Spacing.sm),
         horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(Tokens.Spacing.xs),
     ) {
-        Box(Modifier.border(BorderStroke(2.dp, if (selected) Tokens.palette.fg else Color.Transparent), RoundedCornerShape(19.dp)).padding(4.dp)) {
-            Image(
-                painterResource(choice.preview), null,
-                Modifier.size(64.dp).clip(RoundedCornerShape(15.dp)).border(BorderStroke(1.dp, Tokens.palette.border), RoundedCornerShape(15.dp)),
-            )
-        }
+        Box(Modifier.border(BorderStroke(2.dp, if (selected) Tokens.palette.fg else Color.Transparent), RoundedCornerShape(19.dp)).padding(4.dp)) { AppIconImage(choice, 64.dp) }
         Text(
-            stringResource(choice.title), fontSize = Tokens.FontSize.footnote, color = if (selected) Tokens.palette.fg else Tokens.palette.mutedFg,
+            title, fontSize = Tokens.FontSize.footnote, color = if (selected) Tokens.palette.fg else Tokens.palette.mutedFg,
             textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis,
         )
     }

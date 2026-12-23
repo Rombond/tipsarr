@@ -150,24 +150,13 @@ struct AppIconPicker: View {
     var body: some View {
         ScrollView {
             automatic
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: Tokens.Spacing.md, alignment: .top)], alignment: .leading, spacing: Tokens.Spacing.lg) {
-                ForEach(AppIconCategory.allCases) { category in
-                    Section {
-                        ForEach(category.icons) { choice in
-                            Button { Task { await select(choice) } } label: { cell(choice) }
-                                .buttonStyle(.plain)
-                                .accessibilityAddTraits(shown == choice ? .isSelected : [])
-                        }
-                    } header: {
-                        Text(category.title)
-                            .font(.headline)
-                            .foregroundStyle(Tokens.palette.fg)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.top, Tokens.Spacing.sm)
-                            .accessibilityAddTraits(.isHeader)
-                    }
-                }
-            }
+            Text("m.icon.fixed")
+                .font(.title3.weight(.semibold))
+                .foregroundStyle(Tokens.palette.fg)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+            // The standard icon looks like the light one.
+            AppIconGrid { AppIconSections(selection: icons.current ?? .light, onPick: select) }
         }
         .contentMargins(Tokens.Spacing.lg, for: .scrollContent)
         .readableColumn()
@@ -176,15 +165,27 @@ struct AppIconPicker: View {
         .navigationBarTitleDisplayMode(.inline)
     }
 
-    /// The standard icon looks like the light one.
-    private var shown: AppIconChoice { icons.current ?? .light }
-
     private var automatic: some View {
         VStack(alignment: .leading, spacing: Tokens.Spacing.sm) {
-            Toggle(isOn: Binding(get: { icons.isAutomatic }, set: { on in Task { await setAutomatic(on) } })) {
-                Text("m.icon.default").foregroundStyle(Tokens.palette.fg)
+            VStack(spacing: 0) {
+                Toggle(isOn: Binding(get: { icons.isAutomatic }, set: { on in Task { await setAutomatic(on) } })) {
+                    Text("m.icon.default").foregroundStyle(Tokens.palette.fg)
+                }
+                .padding(Tokens.Spacing.md)
+                if icons.isAutomatic {
+                    Divider().padding(.leading, Tokens.Spacing.md)
+                    NavigationLink { AppIconEventsView() } label: {
+                        HStack {
+                            Text("m.icon.events").foregroundStyle(Tokens.palette.fg)
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right").font(.footnote.weight(.semibold)).foregroundStyle(Tokens.palette.mutedFg)
+                        }
+                        .padding(Tokens.Spacing.md)
+                        .contentShape(.rect)
+                    }
+                    .buttonStyle(.plain)
+                }
             }
-            .padding(Tokens.Spacing.md)
             .background(Tokens.palette.card, in: .rect(cornerRadius: Tokens.Radius.md))
             Group {
                 Text("m.icon.footer")
@@ -194,47 +195,182 @@ struct AppIconPicker: View {
             .foregroundStyle(Tokens.palette.mutedFg)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding(.bottom, Tokens.Spacing.sm)
+        .padding(.bottom, Tokens.Spacing.lg)
     }
 
-    private func cell(_ choice: AppIconChoice) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 15, style: .continuous)
-        return VStack(spacing: Tokens.Spacing.sm) {
-            Image(choice.preview)
-                .resizable()
-                .scaledToFit()
-                .frame(width: 64, height: 64)
-                .clipShape(shape)
-                .overlay { shape.strokeBorder(Tokens.palette.border) }
-                .padding(4)
-                .overlay {
-                    if shown == choice {
-                        RoundedRectangle(cornerRadius: 19, style: .continuous).strokeBorder(Tokens.palette.fg, lineWidth: 2)
-                    }
-                }
-            Text(choice.title)
-                .font(.caption)
-                .foregroundStyle(shown == choice ? Tokens.palette.fg : Tokens.palette.mutedFg)
-                .multilineTextAlignment(.center)
-                .lineLimit(2)
-        }
-        .frame(maxWidth: .infinity)
-        .contentShape(.rect)
-    }
-
-    private func select(_ choice: AppIconChoice) async {
-        do {
-            try await icons.select(choice)
-        } catch {
-            toast.show(error.localizedDescription, kind: .error)
+    private func select(_ choice: AppIconChoice) {
+        Task {
+            do { try await icons.select(choice) } catch { toast.show(error.localizedDescription, kind: .error) }
         }
     }
 
     private func setAutomatic(_ on: Bool) async {
-        do {
-            try await icons.setAutomatic(on)
-        } catch {
-            toast.show(error.localizedDescription, kind: .error)
+        do { try await icons.setAutomatic(on) } catch { toast.show(error.localizedDescription, kind: .error) }
+    }
+}
+
+/// The days of the automatic mode, soonest first, each with the icon it gets.
+private struct AppIconEventsView: View {
+    @State private var icons = AppIconManager.shared
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(icons.calendar?.upcoming(region: icons.region) ?? []) { item in
+                    NavigationLink { AppIconEventPicker(event: item.event) } label: {
+                        HStack(spacing: Tokens.Spacing.md) {
+                            AppIconImage(preview: icons.icon(for: item.event)?.preview, size: 44)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.event.title).foregroundStyle(Tokens.palette.fg)
+                                HStack(spacing: 4) {
+                                    Text(item.first, format: .dateTime.day().month(.wide))
+                                    if item.last != item.first {
+                                        Text(verbatim: "–")
+                                        Text(item.last, format: .dateTime.day().month(.wide))
+                                    }
+                                }
+                                .font(.footnote)
+                                .foregroundStyle(Tokens.palette.mutedFg)
+                            }
+                        }
+                    }
+                }
+            } footer: {
+                Text("m.icon.events_footer")
+            }
         }
+        .scrollContentBackground(.hidden)
+        .readableColumn()
+        .background(Tokens.palette.bg)
+        .navigationTitle("m.icon.events")
+        .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// The icon of one day: the suggested ones and the usual icon first, then all of them.
+private struct AppIconEventPicker: View {
+    let event: AppIconCalendar.Event
+
+    @State private var icons = AppIconManager.shared
+    @Environment(ToastCenter.self) private var toast
+
+    var body: some View {
+        let selection = icons.icon(for: event)
+        ScrollView {
+            AppIconGrid {
+                Section {
+                    ForEach(event.icons.compactMap(AppIconChoice.init(themeID:))) { choice in
+                        AppIconCell(preview: choice.preview, title: choice.title, isSelected: selection == choice) { pick(choice) }
+                    }
+                    AppIconCell(preview: nil, title: "m.icon.usual", isSelected: selection == nil) { pick(nil) }
+                } header: {
+                    AppIconHeader(title: "m.icon.suggested")
+                }
+                AppIconSections(selection: selection, onPick: pick)
+            }
+        }
+        .contentMargins(Tokens.Spacing.lg, for: .scrollContent)
+        .readableColumn()
+        .background(Tokens.palette.bg)
+        .navigationTitle(Text(event.title))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func pick(_ choice: AppIconChoice?) {
+        Task {
+            do { try await icons.setIcon(choice, for: event) } catch { toast.show(error.localizedDescription, kind: .error) }
+        }
+    }
+}
+
+private extension AppIconCalendar.Event {
+    var title: LText { LText(stringLiteral: "m.icon.event.\(id)") }
+}
+
+private struct AppIconGrid<Content: View>: View {
+    @ViewBuilder let content: Content
+
+    var body: some View {
+        LazyVGrid(columns: [GridItem(.adaptive(minimum: 84), spacing: Tokens.Spacing.md, alignment: .top)], alignment: .leading, spacing: Tokens.Spacing.lg) {
+            content
+        }
+    }
+}
+
+/// Every icon, by category.
+private struct AppIconSections: View {
+    let selection: AppIconChoice?
+    let onPick: @MainActor (AppIconChoice) -> Void
+
+    var body: some View {
+        ForEach(AppIconCategory.allCases) { category in
+            Section {
+                ForEach(category.icons) { choice in
+                    AppIconCell(preview: choice.preview, title: choice.title, isSelected: selection == choice) { onPick(choice) }
+                }
+            } header: {
+                AppIconHeader(title: category.title)
+            }
+        }
+    }
+}
+
+private struct AppIconHeader: View {
+    let title: LText
+
+    var body: some View {
+        Text(title)
+            .font(.headline)
+            .foregroundStyle(Tokens.palette.fg)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.top, Tokens.Spacing.sm)
+            .accessibilityAddTraits(.isHeader)
+    }
+}
+
+/// An icon as on the home screen; without a preview, the standard one.
+private struct AppIconImage: View {
+    let preview: String?
+    let size: CGFloat
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.23, style: .continuous)
+        Image(preview ?? "IconPreviewDefault")
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .clipShape(shape)
+            .overlay { shape.strokeBorder(Tokens.palette.border) }
+            .accessibilityHidden(true)
+    }
+}
+
+private struct AppIconCell: View {
+    let preview: String?
+    let title: LText
+    let isSelected: Bool
+    let action: @MainActor () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(spacing: Tokens.Spacing.sm) {
+                AppIconImage(preview: preview, size: 64)
+                    .padding(4)
+                    .overlay {
+                        if isSelected {
+                            RoundedRectangle(cornerRadius: 19, style: .continuous).strokeBorder(Tokens.palette.fg, lineWidth: 2)
+                        }
+                    }
+                Text(title)
+                    .font(.caption)
+                    .foregroundStyle(isSelected ? Tokens.palette.fg : Tokens.palette.mutedFg)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+            }
+            .frame(maxWidth: .infinity)
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
     }
 }

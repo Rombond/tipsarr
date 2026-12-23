@@ -16,6 +16,10 @@ import kotlin.concurrent.thread
 object AppIconSettings {
     private const val PREFS = "app_icon"
     private const val AUTOMATIC = "automatic"
+    /** Prefix of the icon given to an event, followed by its id. */
+    private const val EVENT = "event_"
+    /** Saved for an event that keeps the standard icon. */
+    private const val USUAL = "usual"
     private const val JOB = 4201
     private const val JOB_PERIOD_MS = 3 * 60 * 60 * 1000L
 
@@ -50,14 +54,31 @@ object AppIconSettings {
         jobs.schedule(JobInfo.Builder(JOB, ComponentName(context, AppIconJob::class.java)).setPeriodic(JOB_PERIOD_MS).build())
     }
 
+    @Volatile private var loaded: AppIconCalendar? = null
+
+    fun calendar(context: Context): AppIconCalendar = loaded
+        ?: AppIconCalendar.parse(context.resources.openRawResource(R.raw.icon_calendar).bufferedReader().use { it.readText() }).also { loaded = it }
+
+    /** The phone's own region: the app's resources may be set to a language picked in Settings, without one. */
+    val region: String get() = Resources.getSystem().configuration.locales[0].country.uppercase()
+
+    /** The icon an event shows in automatic mode, null for the standard one. */
+    fun iconFor(context: Context, event: AppIconCalendar.Event): AppIconChoice? {
+        val saved = prefs(context).getString(EVENT + event.id, null)
+        if (saved == USUAL) return null
+        return AppIconChoice.entries.firstOrNull { it.name == saved } ?: AppIconChoice.ofTheme(event.icons.first())
+    }
+
+    /** Gives an event its icon (null: the standard one). The mode does not change; the icon does, if the event is on, once the app is left. */
+    fun setIconFor(context: Context, event: AppIconCalendar.Event, choice: AppIconChoice?) {
+        prefs(context).edit().putString(EVENT + event.id, choice?.name ?: USUAL).apply()
+    }
+
     /** Follows the calendar if the person left it automatic. */
     @Synchronized
     fun refresh(context: Context) {
         if (!isAutomatic(context)) return
-        val calendar = AppIconCalendar.parse(context.resources.openRawResource(R.raw.icon_calendar).bufferedReader().use { it.readText() })
-        // The phone's own region: the app's resources may be set to a language picked in Settings, without one.
-        val region = Resources.getSystem().configuration.locales[0].country.uppercase()
-        val choice = calendar.icon(LocalDate.now(), region)?.let(AppIconChoice::ofTheme) ?: AppIconChoice.Light
+        val choice = calendar(context).event(LocalDate.now(), region)?.let { iconFor(context, it) } ?: AppIconChoice.Light
         if (choice != AppIconChoice.current(context)) AppIconChoice.select(context, choice)
     }
 }

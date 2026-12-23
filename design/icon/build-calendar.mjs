@@ -1,5 +1,7 @@
 // Builds icon-calendar.json, the dates of the automatic app icon, for both apps: node design/icon/build-calendar.mjs
-// The standard icon stays all year; a themed one shows on its day only (Christmas: a few days).
+// The standard icon stays all year; a themed one shows on its day only (all of December for Christmas).
+// `icons`: the default first, then the ones suggested for that day; the person can give a day any other icon.
+// `id`: kept in the choices people make and in the strings (m.icon.event.<id>), never change one.
 // The apps take the first event whose dates hold today and whose regions hold the phone's region, else the standard icon.
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -58,43 +60,50 @@ function sunAt(y, longitude) {
 }
 const on = (month, day) => (y) => [[utc(y, month, day), utc(y, month, day)]];
 const day = (date) => (y) => around([date(y)], 0, 0);
+const SEASONS = {
+	spring: ['spring', 'cherry_blossom', 'easter_egg', 'rainy_day'],
+	summer: ['summer', 'music_day', 'ice_cream', 'tropical', 'ocean', 'desert'],
+	autumn: ['autumn', 'forest', 'rainy_day'],
+	winter: ['winter', 'northern_lights', 'snow_globe', 'ugly_sweater'],
+};
 const season = (longitude, north, south) => [
-	{ icon: north, notIn: SOUTHERN, dates: day((y) => sunAt(y, longitude)) },
-	{ icon: south, in: SOUTHERN, dates: day((y) => sunAt(y, longitude)) },
+	{ id: north, icons: SEASONS[north], notIn: SOUTHERN, dates: day((y) => sunAt(y, longitude)) },
+	{ id: south, icons: SEASONS[south], in: SOUTHERN, dates: day((y) => sunAt(y, longitude)) },
 ];
 
 const EVENTS = [
-	{ icon: 'new_year', notIn: ['IL', 'SA'], dates: on(1, 1) },
-	{ icon: 'epiphany', in: [...FRENCH, 'ES', 'IT', 'PT', 'MX'], dates: on(1, 6) },
-	{ icon: 'lunar_new_year', in: ['CN', 'HK', 'MO', 'TW', 'SG', 'VN', 'KR'], dates: day((y) => utc(y, ...LUNAR[y])) },
-	{ icon: 'valentine', notIn: NOT_CHRISTIAN, dates: on(2, 14) },
-	{ icon: 'carnival', in: [...FRENCH, 'BR', 'DE', 'ES', 'IT', 'PT'], dates: day((y) => shift(easter(y), -47)) },
-	{ icon: 'st_patrick', in: ['IE', 'GB', 'US', 'CA', 'AU', 'NZ'], dates: on(3, 17) },
-	{ icon: 'easter_bunny', notIn: NOT_CHRISTIAN, dates: day(easter) },
-	{ icon: 'april_fools', in: [...FRENCH, 'IT', 'CA'], dates: on(4, 1) },
-	{ icon: 'pride', in: PRIDE, dates: on(6, 28) },
-	{ icon: 'bastille_day', in: ['FR'], dates: on(7, 14) },
-	{ icon: 'back_to_school', in: FRENCH, dates: on(9, 1) },
-	{ icon: 'pumpkin', notIn: NOT_CHRISTIAN, dates: on(10, 31) },
-	{ icon: 'dia_de_muertos', in: ['MX'], dates: on(11, 2) },
-	{ icon: 'diwali', in: ['IN', 'NP', 'LK', 'SG', 'MU', 'FJ', 'TT', 'GY', 'SR'], dates: day((y) => utc(y, ...DIWALI[y])) },
+	{ id: 'new_year', icons: ['new_year', 'gold', 'synthwave', 'galaxy'], notIn: ['IL', 'SA'], dates: on(1, 1) },
+	{ id: 'epiphany', icons: ['epiphany', 'gold'], in: [...FRENCH, 'ES', 'IT', 'PT', 'MX'], dates: on(1, 6) },
+	{ id: 'lunar_new_year', icons: ['lunar_new_year', 'gold'], in: ['CN', 'HK', 'MO', 'TW', 'SG', 'VN', 'KR'], dates: day((y) => utc(y, ...LUNAR[y])) },
+	{ id: 'valentine', icons: ['valentine', 'love_letter', 'candy'], notIn: NOT_CHRISTIAN, dates: on(2, 14) },
+	{ id: 'carnival', icons: ['carnival', 'candy', 'pop_art'], in: [...FRENCH, 'BR', 'DE', 'ES', 'IT', 'PT'], dates: day((y) => shift(easter(y), -47)) },
+	{ id: 'st_patrick', icons: ['st_patrick', 'forest', 'gold'], in: ['IE', 'GB', 'US', 'CA', 'AU', 'NZ'], dates: on(3, 17) },
+	{ id: 'easter', icons: ['easter_bunny', 'easter_egg', 'spring'], notIn: NOT_CHRISTIAN, dates: day(easter) },
+	{ id: 'april_fools', icons: ['april_fools', 'glitch', 'ocean'], in: [...FRENCH, 'IT', 'CA'], dates: on(4, 1) },
+	{ id: 'pride', icons: ['pride', 'holographic', 'candy'], in: PRIDE, dates: on(6, 28) },
+	{ id: 'bastille_day', icons: ['bastille_day', 'summer'], in: ['FR'], dates: on(7, 14) },
+	{ id: 'back_to_school', icons: ['back_to_school', 'blueprint'], in: FRENCH, dates: on(9, 1) },
+	{ id: 'halloween', icons: ['pumpkin', 'ghost', 'vampire', 'full_moon', 'slime', 'spider_web'], notIn: NOT_CHRISTIAN, dates: on(10, 31) },
+	{ id: 'dia_de_muertos', icons: ['dia_de_muertos', 'pumpkin'], in: ['MX'], dates: on(11, 2) },
+	{ id: 'diwali', icons: ['diwali', 'gold'], in: ['IN', 'NP', 'LK', 'SG', 'MU', 'FJ', 'TT', 'GY', 'SR'], dates: day((y) => utc(y, ...DIWALI[y])) },
 	// The first day.
-	{ icon: 'hanukkah', in: ['IL'], dates: (y) => around(daysIn(y, 'hebrew', (m, d) => m === 'Kislev' && d === 25), 0, 0) },
-	{ icon: 'ramadan', in: MUSLIM, dates: (y) => around(daysIn(y, 'islamic-umalqura', (m, d) => m === 'Ramadan' && d === 1), 0, 0) },
+	{ id: 'hanukkah', icons: ['hanukkah', 'gold'], in: ['IL'], dates: (y) => around(daysIn(y, 'hebrew', (m, d) => m === 'Kislev' && d === 25), 0, 0) },
+	{ id: 'ramadan', icons: ['ramadan', 'gold', 'desert'], in: MUSLIM, dates: (y) => around(daysIn(y, 'islamic-umalqura', (m, d) => m === 'Ramadan' && d === 1), 0, 0) },
 	...season(0, 'spring', 'autumn'),
 	...season(90, 'summer', 'winter'),
 	...season(180, 'autumn', 'spring'),
 	...season(270, 'winter', 'summer'),
-	{ icon: 'christmas', notIn: NOT_CHRISTIAN, dates: (y) => [[utc(y, 12, 22), utc(y, 12, 25)]] },
+	{ id: 'advent', icons: ['christmas_tree', 'gingerbread', 'candy_cane', 'snow_globe', 'ugly_sweater', 'gift', 'christmas'], notIn: NOT_CHRISTIAN, dates: (y) => [[utc(y, 12, 1), utc(y, 12, 14)]] },
+	{ id: 'christmas', icons: ['christmas', 'christmas_tree', 'gift', 'snow_globe', 'gingerbread', 'candy_cane', 'ugly_sweater'], notIn: NOT_CHRISTIAN, dates: (y) => [[utc(y, 12, 15), utc(y, 12, 31)]] },
 ];
 
-const events = EVENTS.map(({ icon, dates, ...regions }) => {
+const events = EVENTS.map(({ id, icons, dates, ...regions }) => {
 	const ranges = [];
 	for (let y = FROM; y <= TO; y++) {
 		for (const [from, to] of dates(y)) ranges.push([iso(from), iso(to)]);
 	}
-	if (ranges.length < TO - FROM + 1) throw new Error(`${icon}: only ${ranges.length} ranges`);
-	return { icon, ...regions, dates: ranges };
+	if (ranges.length < TO - FROM + 1) throw new Error(`${id}: only ${ranges.length} ranges`);
+	return { id, icons, ...regions, dates: ranges };
 });
 
 const json = '{"events": [\n' + events.map((e) => JSON.stringify(e)).join(',\n') + '\n]}\n';
