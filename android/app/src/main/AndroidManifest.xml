@@ -27,6 +27,13 @@
                 <data android:scheme="tipsarr" />
             </intent-filter>
         </activity>
+        <!-- Opened by the launcher icons below, in a task of its own that goes away at once: see the class. -->
+        <activity
+            android:name=".LauncherActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:taskAffinity=""
+            android:theme="@android:style/Theme.NoDisplay" />
         <service
             android:name=".core.push.TipsarrMessagingService"
             android:exported="false">
@@ -48,7 +55,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_light"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -60,7 +67,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_dark"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -72,7 +79,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_mono"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -84,7 +91,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_christmas"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -96,7 +103,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_christmas_tree"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -108,7 +115,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_gift"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -120,7 +127,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_gingerbread"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -132,7 +139,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_candy_cane"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -144,7 +151,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_ugly_sweater"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -156,7 +163,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_snow_globe"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -168,7 +175,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_new_year"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -180,7 +187,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_lunar_new_year"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -192,7 +199,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_epiphany"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -204,7 +211,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_valentine"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -216,7 +223,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_love_letter"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -228,7 +235,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_carnival"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -240,7 +247,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_st_patrick"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -252,7 +259,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_easter_bunny"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -264,7 +271,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_easter_egg"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -276,7 +283,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_april_fools"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -288,7 +295,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_cherry_blossom"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -300,7 +307,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_bastille_day"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -312,7 +319,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_pride"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -324,7 +331,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_pumpkin"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -336,7 +343,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_ghost"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -348,7 +355,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_full_moon"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -360,7 +367,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_slime"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -372,7 +379,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_dia_de_muertos"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -384,7 +391,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_vampire"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -396,7 +403,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_spider_web"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -408,7 +415,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_hanukkah"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -420,7 +427,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_ramadan"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -432,7 +439,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_diwali"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -444,7 +451,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_birthday"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -456,7 +463,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_music_day"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -468,7 +475,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_back_to_school"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -480,7 +487,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_spring"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -492,7 +499,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_summer"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -504,7 +511,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_ice_cream"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -516,7 +523,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_autumn"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -528,7 +535,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_winter"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -540,7 +547,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_forest"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -552,7 +559,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_ocean"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -564,7 +571,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_desert"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -576,7 +583,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_northern_lights"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -588,7 +595,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_tropical"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -600,7 +607,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_rainy_day"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -612,7 +619,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_neon"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -624,7 +631,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_acid_neon"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -636,7 +643,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_neon_sign"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -648,7 +655,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_synthwave"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -660,7 +667,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_cyberpunk"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -672,7 +679,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_glitch"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -684,7 +691,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_pixel"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -696,7 +703,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_terminal"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -708,7 +715,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_gold"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -720,7 +727,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_holographic"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -732,7 +739,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_galaxy"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -744,7 +751,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_blueprint"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -756,7 +763,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_pop_art"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -768,7 +775,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_bauhaus"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -780,7 +787,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_art_deco"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -792,7 +799,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_paper_cut"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -804,7 +811,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_candy"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -816,7 +823,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_lava"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -828,7 +835,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_popcorn"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -840,7 +847,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_film_strip"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -852,7 +859,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_vhs_tape"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -864,7 +871,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_clapperboard"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -876,7 +883,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_red_curtain"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -888,7 +895,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_ticket"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -900,7 +907,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_flying_saucer"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -912,7 +919,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_film_noir"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -924,7 +931,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_cinema_3d"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -936,7 +943,7 @@
             android:exported="true"
             android:icon="@mipmap/ic_launcher_western"
             android:label="Tipsarr"
-            android:targetActivity=".MainActivity">
+            android:targetActivity=".LauncherActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
