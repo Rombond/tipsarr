@@ -30,14 +30,22 @@ struct AppIconCalendar: Decodable, Sendable {
         return try? JSONDecoder().decode(AppIconCalendar.self, from: data)
     }
 
+    /// Now; `-iconDate 2026-10-31` on the command line (debug builds) plays another day.
+    static var today: Date {
+        #if DEBUG
+        if let date = UserDefaults.standard.string(forKey: "iconDate").flatMap(day) { return date }
+        #endif
+        return .now
+    }
+
     /// The event of the day, nil on an ordinary day (standard icon).
-    func event(on date: Date = .now, region: String?) -> Event? {
+    func event(on date: Date = today, region: String?) -> Event? {
         let today = Self.iso(date)
         return events(in: region).first { $0.dates.contains { $0.count == 2 && $0[0] <= today && today <= $0[1] } }
     }
 
     /// The region's events with their next dates, soonest first.
-    func upcoming(from date: Date = .now, region: String?) -> [Upcoming] {
+    func upcoming(from date: Date = today, region: String?) -> [Upcoming] {
         let today = Self.iso(date)
         return events(in: region).compactMap { event in
             guard let next = event.dates.first(where: { $0.count == 2 && today <= $0[1] }),
