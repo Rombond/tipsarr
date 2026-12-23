@@ -25,6 +25,12 @@ The apps show titles and descriptions in the phone's language. The iOS app also 
 dates, box office) until you pick one in Settings > Region: after you change the phone's language and region, the
 next launch uses the new ones. A region you picked (in the app, on the web or on Android) is kept.
 
+## App icon
+
+Settings > App icon changes the icon on the home screen: the classic light, dark and monochrome ones, and 72 themed ones
+(holidays, seasons, styles, cinema). Nothing changes by itself: the icon you pick stays until you pick another. On
+Android, the launcher may take a few seconds to show it and may move it on the home screen.
+
 ## Notifications
 
 See [push notifications](push-notifications.md). The admin turns push on for the server; each person then allows
