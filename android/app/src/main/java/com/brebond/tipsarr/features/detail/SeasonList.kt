@@ -32,20 +32,23 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.brebond.tipsarr.R
 import com.brebond.tipsarr.core.api.ApiError
 import com.brebond.tipsarr.core.api.Episode
+import com.brebond.tipsarr.core.api.SeasonDetail
 import com.brebond.tipsarr.core.api.SeasonInfo
 import com.brebond.tipsarr.core.api.TipsarrApi
-import com.brebond.tipsarr.core.api.episodes
+import com.brebond.tipsarr.core.api.season
 import com.brebond.tipsarr.core.images.RemoteImage
 import com.brebond.tipsarr.core.images.TmdbSize
 import com.brebond.tipsarr.core.support.formatDate
@@ -62,7 +65,7 @@ import java.util.Locale
 fun SeasonList(api: TipsarrApi, tmdbId: Int, seasons: List<SeasonInfo>, covered: Set<Int>, state: RequestState, numberingDiffers: Boolean = false) {
     val context = LocalContext.current
     var open by remember { mutableStateOf<Int?>(null) }
-    val episodes = remember { mutableStateMapOf<Int, List<Episode>>() }
+    val episodes = remember { mutableStateMapOf<Int, SeasonDetail>() }
     val failed = remember { mutableStateMapOf<Int, String>() }
     var loading by remember { mutableStateOf<Int?>(null) }
     val scope = rememberCoroutineScope()
@@ -74,7 +77,7 @@ fun SeasonList(api: TipsarrApi, tmdbId: Int, seasons: List<SeasonInfo>, covered:
         loading = number
         failed.remove(number)
         scope.launch {
-            try { episodes[number] = api.episodes(tmdbId, number) } catch (e: ApiError) { failed[number] = e.message(context) }
+            try { episodes[number] = api.season(tmdbId, number) } catch (e: ApiError) { failed[number] = e.message(context) }
             loading = null
         }
     }
@@ -117,14 +120,28 @@ fun SeasonList(api: TipsarrApi, tmdbId: Int, seasons: List<SeasonInfo>, covered:
                         when {
                             loading == season.number -> Text(stringResource(R.string.seasons_loading), fontSize = Tokens.FontSize.footnote, color = Tokens.palette.mutedFg)
                             message != null -> Text(message, fontSize = Tokens.FontSize.footnote, color = Tokens.palette.mutedFg)
-                            episodes[season.number]?.isEmpty() == true -> Text(stringResource(R.string.seasons_no_episodes), fontSize = Tokens.FontSize.footnote, color = Tokens.palette.mutedFg)
-                            else -> episodes[season.number].orEmpty().forEach { EpisodeRow(it) }
+                            episodes[season.number]?.episodes?.isEmpty() == true -> Text(stringResource(R.string.seasons_no_episodes), fontSize = Tokens.FontSize.footnote, color = Tokens.palette.mutedFg)
+                            else -> episodes[season.number]?.let { detail ->
+                                detail.episodes.forEach { EpisodeRow(it) }
+                                if (detail.fromTvdb) TvdbCredit()
+                            }
                         }
                     }
                 }
             }
         }
     }
+}
+
+/** The credit TheTVDB asks for under its data, with a direct link. */
+@Composable
+private fun TvdbCredit() {
+    val links = LocalUriHandler.current
+    Text(
+        stringResource(R.string.seasons_tvdb_credit), fontSize = Tokens.FontSize.footnote, color = Tokens.palette.mutedFg,
+        textDecoration = TextDecoration.Underline,
+        modifier = Modifier.clickable(role = Role.Button) { runCatching { links.openUri("https://thetvdb.com") } }.padding(vertical = Tokens.Spacing.sm),
+    )
 }
 
 @Composable

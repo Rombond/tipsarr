@@ -11,8 +11,8 @@ suspend fun TipsarrApi.collection(id: Int): CollectionDetail = get("/collection/
 suspend fun TipsarrApi.requestCollection(id: Int, tmdbIds: List<Int>, profileId: Int? = null, folder: String? = null): CollectionRequestResult =
     post("/collection/$id/request", CollectionRequestBody(tmdbIds, profileId, folder), CollectionRequestBody.serializer(), CollectionRequestResult.serializer())
 
-suspend fun TipsarrApi.episodes(tmdbId: Int, season: Int): List<Episode> =
-    get("/media/tv/$tmdbId/seasons/$season", SeasonDetail.serializer()).episodes
+suspend fun TipsarrApi.season(tmdbId: Int, season: Int): SeasonDetail =
+    get("/media/tv/$tmdbId/seasons/$season", SeasonDetail.serializer())
 
 /** Movie scores from IMDb, Rotten Tomatoes and Metacritic. */
 suspend fun TipsarrApi.movieScores(id: Int): RatingsSummary {

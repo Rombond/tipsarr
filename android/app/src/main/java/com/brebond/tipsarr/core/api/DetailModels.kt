@@ -252,7 +252,15 @@ data class Episode(
 }
 
 @Serializable
-data class SeasonDetail(val number: Int, val name: String, val episodes: List<Episode>)
+data class SeasonDetail(
+    val number: Int,
+    val name: String,
+    val episodes: List<Episode>,
+    /** "tvdb" when TheTVDB lists the episodes: its terms ask for a credit with a link. */
+    val source: String? = null,
+) {
+    val fromTvdb: Boolean get() = source == "tvdb"
+}
 
 @Serializable
 data class WatchFlagBody(val tmdbId: Int, val type: MediaType)
