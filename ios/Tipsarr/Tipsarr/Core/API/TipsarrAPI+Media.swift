@@ -9,14 +9,16 @@ extension TipsarrAPI {
         }
     }
 
-    func episodes(tmdbId: Int, season: Int) async throws -> [EpisodeInfo] {
+    func season(tmdbId: Int, season: Int) async throws -> SeasonEpisodes {
         try await load { client in
             guard case .ok(let ok) = try await client.tvSeason(path: .init(id: Int64(tmdbId), season: Int64(season))) else { throw APIError.unexpected }
-            return try ok.body.json.episodes.map {
+            let detail = try ok.body.json
+            let episodes = detail.episodes.map {
                 EpisodeInfo(number: Int($0.number), name: $0.name, overview: $0.overview.flatMap { $0.isEmpty ? nil : $0 },
                             airDate: $0.airDate.flatMap { $0.isEmpty ? nil : $0 }, runtimeMinutes: $0.runtimeMinutes.map(Int.init),
                             stillPath: $0.stillPath, voteAverage: $0.voteAverage, state: $0.state?.rawValue)
             }
+            return SeasonEpisodes(episodes: episodes, fromTVDB: detail.source == "tvdb")
         }
     }
 

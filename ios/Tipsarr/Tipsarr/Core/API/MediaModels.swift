@@ -27,6 +27,12 @@ struct SeasonInfo: Sendable, Hashable, Identifiable {
     var id: Int { number }
 }
 
+struct SeasonEpisodes: Sendable, Hashable {
+    var episodes: [EpisodeInfo]
+    /// TheTVDB lists the episodes: its terms ask for a credit with a link.
+    var fromTVDB = false
+}
+
 struct EpisodeInfo: Sendable, Hashable, Identifiable {
     var number: Int
     var name: String

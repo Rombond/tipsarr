@@ -12,7 +12,7 @@ struct SeasonList: View {
 
     @Environment(\.appContext) private var context
     @State private var open: Int?
-    @State private var episodes: [Int: [EpisodeInfo]] = [:]
+    @State private var episodes: [Int: SeasonEpisodes] = [:]
     @State private var loading: Int?
     @State private var failed: [Int: String] = [:]
 
@@ -64,10 +64,15 @@ struct SeasonList: View {
                 Text("seasons.loading").font(.footnote).foregroundStyle(Tokens.palette.mutedFg)
             } else if let message = failed[number] {
                 Text(verbatim: message).font(.footnote).foregroundStyle(Tokens.palette.mutedFg)
-            } else if let list = episodes[number], list.isEmpty {
+            } else if let list = episodes[number], list.episodes.isEmpty {
                 Text("m.detail.no_episodes").font(.footnote).foregroundStyle(Tokens.palette.mutedFg)
             } else {
-                ForEach(episodes[number] ?? []) { episode in EpisodeRow(episode: episode) }
+                ForEach(episodes[number]?.episodes ?? []) { episode in EpisodeRow(episode: episode) }
+                if episodes[number]?.fromTVDB == true, let site = URL(string: "https://thetvdb.com") {
+                    Link(destination: site) { Text("seasons.tvdb_credit").underline() }
+                        .font(.footnote)
+                        .foregroundStyle(Tokens.palette.mutedFg)
+                }
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -89,7 +94,7 @@ struct SeasonList: View {
         loading = number
         failed[number] = nil
         defer { loading = nil }
-        do { episodes[number] = try await api.episodes(tmdbId: tmdbId, season: number) } catch { failed[number] = APIError.from(error).localizedMessage }
+        do { episodes[number] = try await api.season(tmdbId: tmdbId, season: number) } catch { failed[number] = APIError.from(error).localizedMessage }
     }
 }
 
