@@ -100,9 +100,10 @@ stored in the database.
 | `TIPSARR_TRAILERS_DIR` | `<config>/trailers` | Folder shared with the optional `trailer-resolver` sidecar (Teasers), mounted read-only |
 | `TIPSARR_IMDB_RATINGS` | `true` | `false` (or `0`) turns off the daily import of IMDb ratings for shows and episodes |
 | `TIPSARR_IMDB_URL` | `https://datasets.imdbws.com/` | Where the daily IMDb dataset files are downloaded from |
+| `TIPSARR_TVDB_API_KEY` | (empty) | Optional [TheTVDB key](configuration.md#thetvdb-optional), used while none is saved in the settings |
 | `PUID` / `PGID` | `65532` | User and group the container runs as |
 
-Variables used only for development and the demo (`TIPSARR_TMDB_URL`, `TIPSARR_TMDB_IMAGE_URL`, `TIPSARR_BOXOFFICE_URL`,
+Variables used only for development and the demo (`TIPSARR_TMDB_URL`, `TIPSARR_TMDB_IMAGE_URL`, `TIPSARR_TVDB_URL`, `TIPSARR_TVDB_IMAGE_URL`, `TIPSARR_BOXOFFICE_URL`,
 `TIPSARR_FAKE_TRAILER`, `TIPSARR_DEMO_*`, `TIPSARR_TEST_*`) are described in [`dev/README.md`](../dev/README.md) and
 [demo.md](demo.md); leave them unset in production.
 

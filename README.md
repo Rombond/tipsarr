@@ -170,6 +170,7 @@ see [SECURITY.md](SECURITY.md), please do not open a public issue.
 - Box-office figures come from [Box Office Mojo](https://www.boxofficemojo.com).
 
 Movie and show data comes from [TMDB](https://www.themoviedb.org). **This product uses the TMDB API but is not endorsed or certified by TMDB.**
+With an optional key, season and episode metadata is provided by [TheTVDB](https://thetvdb.com). Please consider adding missing information or subscribing.
 
 ## License
 

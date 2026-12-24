@@ -12,6 +12,18 @@ are never shown again.
 5. Optional: [webhooks](notifications.md), [push notifications](push-notifications.md),
    [single sign-on](authentication.md), Jellyfin webhook, LDAP profile pictures, read-only [API key](api.md).
 
+## TheTVDB (optional)
+
+Sonarr and TMDB number the seasons of some shows differently, and Sonarr only lists the episodes of shows it tracks:
+without TheTVDB, such a season stays empty until then. With a key, Tipsarr reads the seasons and episodes of every show
+from [TheTVDB](https://thetvdb.com) first, in the numbering Sonarr uses, tracked or not.
+
+- Each server needs its own key: request it from [TheTVDB](https://www.thetvdb.com/api-information) (its terms apply),
+  then save it in **Settings → Connections → TheTVDB**, or set `TIPSARR_TVDB_API_KEY`. A key saved in the settings wins.
+- Titles and synopses are in your language, then in English, then in the show's original language.
+- "Available" and "monitored" still come from Sonarr. TMDB and IMDb scores stay on seasons that match TMDB's.
+- Answers are kept for 24 hours. Without a key, or while TheTVDB does not answer, Tipsarr uses Sonarr and TMDB.
+
 ## Users
 
 People appear when they first sign in, or all at once with Users → Import from Jellyfin. A Jellyfin administrator is
