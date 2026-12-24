@@ -2877,6 +2877,22 @@
         }
       }
     },
+    "error.tvdb_key_invalid": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TheTVDB refused this API key. Check it and try again."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TheTVDB a refusé cette clé API. Vérifie-la et réessaie."
+          }
+        }
+      }
+    },
     "error.unknown_event": {
       "localizations": {
         "en": {
@@ -15029,6 +15045,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saisons"
+          }
+        }
+      }
+    },
+    "seasons.tvdb_credit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Metadata provided by TheTVDB"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Métadonnées fournies par TheTVDB"
           }
         }
       }

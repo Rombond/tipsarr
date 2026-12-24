@@ -180,6 +180,7 @@
     <string name="error_tmdb_failed">TMDB did not answer. Try again in a moment.</string>
     <string name="error_tmdb_not_configured">The TMDB key is not configured. An administrator can add it in Settings.</string>
     <string name="error_too_many_attempts">Too many failed sign-in attempts. Try again in a few minutes.</string>
+    <string name="error_tvdb_key_invalid">TheTVDB refused this API key. Check it and try again.</string>
     <string name="error_unknown_event">Unknown event.</string>
     <string name="error_url_invalid">The address must start with http:// or https://.</string>
     <string name="fact_budget">Budget</string>
@@ -936,6 +937,7 @@
     <string name="seasons_numbering_note">Seasons follow Sonarr’s numbering (TVDB), which splits this show differently from TMDB.</string>
     <string name="seasons_season">Season %1$s</string>
     <string name="seasons_title">Seasons</string>
+    <string name="seasons_tvdb_credit">Metadata provided by TheTVDB</string>
     <string name="srv_job_boxoffice_stored">%1$s charts stored</string>
     <string name="srv_job_boxoffice_stored_failed">%1$s charts stored, %2$s failed</string>
     <string name="srv_job_boxoffice_stored_matched">%1$s charts stored, %2$s titles matched in older charts</string>

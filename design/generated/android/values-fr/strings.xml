@@ -180,6 +180,7 @@
     <string name="error_tmdb_failed">TMDB n’a pas répondu. Réessaie dans un instant.</string>
     <string name="error_tmdb_not_configured">La clé TMDB n’est pas configurée. Un administrateur peut l’ajouter dans les Réglages.</string>
     <string name="error_too_many_attempts">Trop de tentatives de connexion échouées. Réessaie dans quelques minutes.</string>
+    <string name="error_tvdb_key_invalid">TheTVDB a refusé cette clé API. Vérifie-la et réessaie.</string>
     <string name="error_unknown_event">Événement inconnu.</string>
     <string name="error_url_invalid">L’adresse doit commencer par http:// ou https://.</string>
     <string name="fact_budget">Budget</string>
@@ -936,6 +937,7 @@
     <string name="seasons_numbering_note">Les saisons suivent la numérotation de Sonarr (TVDB), qui découpe cette série autrement que TMDB.</string>
     <string name="seasons_season">Saison %1$s</string>
     <string name="seasons_title">Saisons</string>
+    <string name="seasons_tvdb_credit">Métadonnées fournies par TheTVDB</string>
     <string name="srv_job_boxoffice_stored">%1$s classements enregistrés</string>
     <string name="srv_job_boxoffice_stored_failed">%1$s classements enregistrés, %2$s en échec</string>
     <string name="srv_job_boxoffice_stored_matched">%1$s classements enregistrés, %2$s titres associés dans d’anciens classements</string>

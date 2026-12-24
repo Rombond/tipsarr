@@ -19,6 +19,8 @@
 
 	let openSeason = $state<number | null>(null);
 	let episodes = $state<Record<number, Schemas['Episode'][]>>({});
+	/** Seasons listed by TheTVDB: its terms ask for a credit with a link. */
+	let fromTvdb = $state<Record<number, boolean>>({});
 	let loading = $state<number | null>(null);
 	let error = $state<string | null>(null);
 
@@ -34,6 +36,7 @@
 		try {
 			const s = await unwrap(api.GET('/media/tv/{id}/seasons/{season}', { params: { path: { id: tmdbId, season: n } } }));
 			episodes = { ...episodes, [n]: s.episodes };
+			fromTvdb = { ...fromTvdb, [n]: s.source === 'tvdb' };
 		} catch (e) {
 			error = errorText(e);
 		} finally {
@@ -100,6 +103,11 @@
 								</li>
 							{/each}
 						</ol>
+						{#if fromTvdb[s.number]}
+							<p class="mt-3 text-xs text-muted-foreground">
+								<a class="underline hover:text-foreground" href="https://thetvdb.com" target="_blank" rel="noreferrer">{t('seasons.tvdb_credit')}</a>
+							</p>
+						{/if}
 					{/if}
 				</div>
 			{/if}

@@ -8,6 +8,7 @@
 	import { Button } from '$lib/components/ui/button';
 	import { Badge } from '$lib/components/ui/badge';
 	import TrailerFilesCard from '$lib/components/admin/trailer-files-card.svelte';
+	import TvdbCard from '$lib/components/admin/tvdb-card.svelte';
 	import ApiKeyCard from '$lib/components/admin/api-key-card.svelte';
 
 	const settings = $derived(admin.settings);
@@ -95,6 +96,8 @@
 			</form>
 		</CardContent>
 	</Card>
+
+	<TvdbCard />
 
 	<Card>
 		<CardHeader>
