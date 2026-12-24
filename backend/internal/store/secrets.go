@@ -36,6 +36,7 @@ const (
 var secretSettings = map[string]bool{
 	"jellyfin.api_key":      true,
 	"tmdb.api_key":          true,
+	"tvdb.api_key":          true,
 	"oidc.client_secret":    true,
 	"ldap.bind_password":    true,
 	"push.relay_key":        true,

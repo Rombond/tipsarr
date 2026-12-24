@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/Rombond/tipsarr/backend/internal/clients/tmdb"
+	"github.com/Rombond/tipsarr/backend/internal/clients/tvdb"
 )
 
 var (
@@ -52,8 +53,8 @@ func rememberMiss(key string) {
 	misses[key] = time.Now()
 }
 
-// imageHandler serves TMDB images through a disk cache so the browser only ever talks to
-// Tipsarr (same origin) and TMDB is hit once per image. Requires a logged-in user.
+// imageHandler serves TMDB images (and TheTVDB episode images, see tvdb.ImageFile) through a disk cache so the
+// browser only ever talks to Tipsarr (same origin) and each image is fetched once. Requires a logged-in user.
 func imageHandler(d Deps) http.HandlerFunc {
 	base := d.ImageBaseURL
 	if base == "" {
@@ -78,7 +79,11 @@ func imageHandler(d Deps) http.HandlerFunc {
 			http.NotFound(w, r)
 			return
 		}
-		resp, err := imageClient.Get(base + "/" + size + "/" + file)
+		address := base + "/" + size + "/" + file
+		if a, ok := tvdb.ImageURL(d.TVDBImageURL, file); ok {
+			address = a // TheTVDB has a single size
+		}
+		resp, err := imageClient.Get(address)
 		if err != nil {
 			http.Error(w, "image fetch failed", http.StatusBadGateway)
 			return

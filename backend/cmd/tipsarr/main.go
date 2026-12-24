@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 
@@ -19,6 +20,7 @@ import (
 	"github.com/Rombond/tipsarr/backend/internal/avatars"
 	"github.com/Rombond/tipsarr/backend/internal/boxoffice"
 	"github.com/Rombond/tipsarr/backend/internal/clientip"
+	"github.com/Rombond/tipsarr/backend/internal/clients/tvdb"
 	"github.com/Rombond/tipsarr/backend/internal/config"
 	"github.com/Rombond/tipsarr/backend/internal/demo"
 	"github.com/Rombond/tipsarr/backend/internal/events"
@@ -167,6 +169,9 @@ func run(cfg config.Config) error {
 	reqSvc := requests.New(st, mediaSvc, hub, notifier, cfg.DryRun)
 	reqSvc.SetLibrary(lib)
 	reqSvc.SetIMDB(imdbSvc)
+	if !dm.Enabled {
+		reqSvc.SetTVDB(tvdb.New(os.Getenv("TIPSARR_TVDB_URL")), strings.TrimSpace(os.Getenv("TIPSARR_TVDB_API_KEY")))
+	}
 	var followSvc *follow.Service
 	if !dm.Enabled { // a demo sandbox never pushes
 		followSvc = follow.New(st, pusher)
@@ -223,7 +228,7 @@ func run(cfg config.Config) error {
 	authSvc.SetRecheckGrace(cfg.RecheckGrace)
 	handler, _ := server.New(api.Deps{
 		Store: st, Stats: stats.New(st), Ratings: ratings.New(st), Auth: authSvc, ClientIP: trusted, Media: mediaSvc, Library: lib, Jobs: jm, Requests: reqSvc, Issues: issueSvc, Avatars: avatars.New(cfg.ConfigDir, st), Suggestions: sugg, Teasers: teaserSvc, Trailers: trailerFiles, BoxOffice: box, IMDB: imdbSvc, Marks: marks.New(st, mediaSvc), LoginLimiter: auth.NewLimiter(st), SetupToken: setupToken, SecureCookies: cfg.SecureCookies, Hub: hub, Notify: notifier, Push: pusher, Follow: followSvc,
-		DryRun: cfg.DryRun, Demo: dm.Enabled, ConfigDir: cfg.ConfigDir, ImageBaseURL: os.Getenv("TIPSARR_TMDB_IMAGE_URL"),
+		DryRun: cfg.DryRun, Demo: dm.Enabled, ConfigDir: cfg.ConfigDir, ImageBaseURL: os.Getenv("TIPSARR_TMDB_IMAGE_URL"), TVDBImageURL: os.Getenv("TIPSARR_TVDB_IMAGE_URL"),
 	})
 	if cfg.DryRun {
 		slog.Warn("DRY-RUN is ON: nothing will be sent to Radarr/Sonarr (set TIPSARR_DRY_RUN=false to disable)")

@@ -2872,6 +2872,8 @@ export interface components {
             number: number;
             overview?: string;
             posterPath?: string;
+            /** @description "tvdb" when the episodes come from TheTVDB: show its credit with a link to thetvdb.com */
+            source?: string;
         };
         SeasonProgress: {
             /** @description The season still has episodes to air; the request stays open until they are on disk */
@@ -2983,6 +2985,8 @@ export interface components {
             teasersFilesUrl: string;
             /** @description Secrets are write-only; this only says whether a key is saved */
             tmdbConfigured: boolean;
+            /** @description There is an optional TheTVDB key, saved here or from TIPSARR_TVDB_API_KEY */
+            tvdbConfigured: boolean;
             /**
              * Format: int64
              * @description When the last Jellyfin webhook with a valid token arrived (Unix seconds); 0 = never
@@ -3320,6 +3324,8 @@ export interface components {
             teasersFilesUrl?: string;
             /** @description Set or replace the TMDB key (empty string clears it) */
             tmdbApiKey?: string;
+            /** @description Optional TheTVDB v4 key, requested by whoever hosts this server; checked with TheTVDB before it is saved (empty string clears it) */
+            tvdbApiKey?: string;
         };
         UpdateUserRequest: {
             /** @description Discord user id, empty to clear */

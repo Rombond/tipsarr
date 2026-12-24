@@ -5,6 +5,7 @@ const (
 	SettingJellyfinURL    = "jellyfin.url"
 	SettingJellyfinAPIKey = "jellyfin.api_key"
 	SettingTMDBKey        = "tmdb.api_key"
+	SettingTVDBKey        = "tvdb.api_key" // optional, each host requests their own
 
 	// Single sign-on through an OpenID Connect provider (Authelia...).
 	SettingOIDCIssuer       = "oidc.issuer"

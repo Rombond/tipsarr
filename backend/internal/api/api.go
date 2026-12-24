@@ -79,6 +79,8 @@ type Deps struct {
 	Demo bool
 	// ImageBaseURL overrides the TMDB image host (tests).
 	ImageBaseURL string
+	// TVDBImageURL overrides TheTVDB's image host (tests).
+	TVDBImageURL string
 }
 
 type userCtxKey struct{}

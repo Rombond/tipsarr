@@ -71,7 +71,7 @@ func (src sonarrSeasons) TVDBSeasons(ctx context.Context, tvdbID int) ([]media.T
 	}
 	inst, err := s.store.DefaultServarr(ctx, servarr.KindSonarr)
 	if err != nil {
-		return nil, false, false
+		return s.tvdbSeasons(ctx, tvdbID)
 	}
 	c := s.newServarr(inst)
 	key := fmt.Sprintf("sonarr:seasons:%s:%d", inst.ID, tvdbID)
@@ -80,7 +80,14 @@ func (src sonarrSeasons) TVDBSeasons(ctx context.Context, tvdbID int) ([]media.T
 	sr, err := c.SeriesByTVDB(sctx, tvdbID)
 	cancel()
 	if err != nil {
-		return s.staleSeasons(ctx, key, err)
+		// A show Sonarr tracked keeps its last list: it also says what is monitored.
+		seasons, inSonarr, ok := s.staleSeasons(ctx, key, err)
+		if !ok || !inSonarr {
+			if tv, _, tvOK := s.tvdbSeasons(ctx, tvdbID); tvOK {
+				return tv, false, true
+			}
+		}
+		return seasons, inSonarr, ok
 	}
 	if sr != nil {
 		out := make([]media.TVDBSeason, 0, len(sr.Seasons))
@@ -96,7 +103,12 @@ func (src sonarrSeasons) TVDBSeasons(ctx context.Context, tvdbID int) ([]media.T
 		return out, true, len(out) > 0
 	}
 
-	// Sonarr does not track it: its metadata lookup still knows the TVDB season list (without sizes).
+	// Sonarr does not track it: TheTVDB, when the host saved a key, knows the same seasons with their size.
+	if tv, _, ok := s.tvdbSeasons(ctx, tvdbID); ok {
+		return tv, false, true
+	}
+
+	// Without it, Sonarr's metadata lookup still knows the TVDB season list (without sizes).
 	if body, ok, _ := s.store.GetCache(ctx, key); ok {
 		var cs cachedSeasons
 		if json.Unmarshal(body, &cs) == nil && !cs.InSonarr && len(cs.Seasons) > 0 {
@@ -180,8 +192,8 @@ func sortTVDB(list []media.TVDBSeason) {
 // ---- season detail ----------------------------------------------------------------------------
 
 // SeasonDetail lists the episodes of season n of a show, n in the numbering of the show's Detail (TVDB when
-// Sonarr can tell). It takes TMDB's episodes when a TMDB season matches, Sonarr's otherwise, and marks what
-// Sonarr already has. A season nobody can list yet comes back with no episodes.
+// Sonarr can tell). TheTVDB's episodes come first when the host saved a key; else TMDB's when a TMDB season matches,
+// Sonarr's otherwise. What Sonarr already has is marked. A season nobody can list yet comes back with no episodes.
 func (s *Service) SeasonDetail(ctx context.Context, o media.Opts, tmdbID, n int) (*media.SeasonDetail, error) {
 	o.Seasons = true
 	d, err := s.media.Detail(ctx, o, "tv", tmdbID)
@@ -207,6 +219,9 @@ func (s *Service) SeasonDetail(ctx context.Context, o media.Opts, tmdbID, n int)
 	}
 	if sn == nil {
 		return nil, media.ErrNotFound
+	}
+	if sd := s.tvdbSeason(ctx, o, d, sn); sd != nil {
+		return sd, nil
 	}
 	if sn.TMDBNumber > 0 || (n == 0 && !d.SeasonNumberingDiffers) {
 		tn := sn.TMDBNumber

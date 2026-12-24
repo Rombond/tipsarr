@@ -2334,6 +2334,9 @@ components:
           type: string
         posterPath:
           type: string
+        source:
+          description: "\"tvdb\" when the episodes come from TheTVDB: show its credit with a link to thetvdb.com"
+          type: string
       required:
         - number
         - name
@@ -2515,6 +2518,9 @@ components:
         tmdbConfigured:
           description: Secrets are write-only; this only says whether a key is saved
           type: boolean
+        tvdbConfigured:
+          description: There is an optional TheTVDB key, saved here or from TIPSARR_TVDB_API_KEY
+          type: boolean
         webhookLastAt:
           description: When the last Jellyfin webhook with a valid token arrived (Unix seconds); 0 = never
           format: int64
@@ -2529,6 +2535,7 @@ components:
         - jellyfinUrl
         - jellyfinPublicUrl
         - tmdbConfigured
+        - tvdbConfigured
         - jellyfinApiKeyConfigured
         - boxofficeRegions
         - webhookPath
@@ -3205,6 +3212,9 @@ components:
           type: string
         tmdbApiKey:
           description: Set or replace the TMDB key (empty string clears it)
+          type: string
+        tvdbApiKey:
+          description: Optional TheTVDB v4 key, requested by whoever hosts this server; checked with TheTVDB before it is saved (empty string clears it)
           type: string
       type: object
     UpdateUserRequest:

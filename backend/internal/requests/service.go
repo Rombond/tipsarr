@@ -18,9 +18,11 @@ import (
 	"sort"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"github.com/Rombond/tipsarr/backend/internal/clients/servarr"
+	"github.com/Rombond/tipsarr/backend/internal/clients/tvdb"
 	"github.com/Rombond/tipsarr/backend/internal/events"
 	"github.com/Rombond/tipsarr/backend/internal/imdb"
 	"github.com/Rombond/tipsarr/backend/internal/media"
@@ -50,6 +52,10 @@ type Service struct {
 	dryRun bool
 	// imdb serves the IMDb ratings of episodes (internal/imdb); nil = the feature is off.
 	imdb *imdb.Service
+	// tvdb lists the seasons only TheTVDB knows, with the host's own key; nil = the feature is off.
+	tvdb       *tvdb.Client
+	tvdbEnvKey string
+	tvdbRetry  atomic.Int64 // unix time before which a failing TheTVDB is left alone
 	// newServarr builds a client for an instance; swapped in tests.
 	newServarr func(in *store.ServarrInstance) *servarr.Client
 

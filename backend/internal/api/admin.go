@@ -19,6 +19,7 @@ import (
 	"github.com/Rombond/tipsarr/backend/internal/auth"
 	"github.com/Rombond/tipsarr/backend/internal/avatars"
 	"github.com/Rombond/tipsarr/backend/internal/boxoffice"
+	"github.com/Rombond/tipsarr/backend/internal/clients/tvdb"
 	"github.com/Rombond/tipsarr/backend/internal/library"
 	"github.com/Rombond/tipsarr/backend/internal/media"
 	"github.com/Rombond/tipsarr/backend/internal/netguard"
@@ -33,6 +34,7 @@ type settingsBody struct {
 	JellyfinURL              string `json:"jellyfinUrl"`
 	JellyfinPublicURL        string `json:"jellyfinPublicUrl" doc:"Address browsers use to open Jellyfin (Play buttons); empty = same as jellyfinUrl"`
 	TMDBConfigured           bool   `json:"tmdbConfigured" doc:"Secrets are write-only; this only says whether a key is saved"`
+	TVDBConfigured           bool   `json:"tvdbConfigured" doc:"There is an optional TheTVDB key, saved here or from TIPSARR_TVDB_API_KEY"`
 	JellyfinAPIKeyConfigured bool   `json:"jellyfinApiKeyConfigured" doc:"Needed for library and history sync"`
 	BoxOfficeRegions         string `json:"boxofficeRegions" doc:"Comma-separated box-office region codes, e.g. US,GB,FR"`
 	WebhookPath              string `json:"webhookPath" doc:"Path for the Jellyfin webhook plugin to call, with the secret in the X-Tipsarr-Token header (read it with POST /admin/secrets/jellyfin_webhook/reveal)"`
@@ -72,6 +74,7 @@ type settingsOutput struct{ Body settingsBody }
 type updateSettingsInput struct {
 	Body struct {
 		TMDBKey               *string `json:"tmdbApiKey,omitempty" doc:"Set or replace the TMDB key (empty string clears it)"`
+		TVDBKey               *string `json:"tvdbApiKey,omitempty" doc:"Optional TheTVDB v4 key, requested by whoever hosts this server; checked with TheTVDB before it is saved (empty string clears it)"`
 		BoxOfficeRegions      *string `json:"boxofficeRegions,omitempty" doc:"Comma-separated region codes; empty resets to US"`
 		JellyfinPublicURL     *string `json:"jellyfinPublicUrl,omitempty" doc:"Empty string clears it"`
 		JellyfinAPIKey        *string `json:"jellyfinApiKey,omitempty" doc:"Jellyfin API key (Dashboard > API Keys); empty string clears it"`
@@ -151,7 +154,7 @@ func registerAdmin(api huma.API, d Deps) {
 			TeasersFilesEnabled: tfOn == "true", TeasersFilesURL: tfURL, TeasersFilesKeySet: tfKey != "", TeasersFilesMaxHeight: tfHeight,
 			PushEnabled: pushOn == "true", PushText: pushText == "true", PushRelayURL: pushURL, PushRelayKeyConfigured: pushKey != "",
 			PushKeyPublic: pushPublic == "true" && pushKey != "", PushDailyQuota: quota, PushPausedUntil: paused, PushDefaultRelayURL: push.DefaultRelayURL,
-			JellyfinURL: url, JellyfinPublicURL: publicURL, TMDBConfigured: key != "", DryRun: d.DryRun,
+			JellyfinURL: url, JellyfinPublicURL: publicURL, TMDBConfigured: key != "", TVDBConfigured: d.Requests.TVDBConfigured(ctx), DryRun: d.DryRun,
 			JellyfinAPIKeyConfigured: jfKey != "", BoxOfficeRegions: regions, WebhookPath: "/api/v1/hooks/jellyfin", WebhookTokenConfigured: secret != "", WebhookLastAt: webhookLastAt(ctx, d), ServarrAutoImport: autoImport != "false", DefaultLanguage: ldapGet(ctx, d, media.SettingDefaultLanguage), AppPublicURL: ldapGet(ctx, d, notify.SettingPublicURL),
 			LDAPURL: ldapGet(ctx, d, avatars.SettingLDAPURL), LDAPBindDN: ldapGet(ctx, d, avatars.SettingLDAPBindDN), LDAPBaseDN: ldapGet(ctx, d, avatars.SettingLDAPBaseDN), LDAPPasswordSet: ldapGet(ctx, d, avatars.SettingLDAPPassword) != "",
 			OIDCIssuer: oc.Issuer, OIDCClientID: oc.ClientID, OIDCClientSecretSet: oc.ClientSecret != "", OIDCAdminGroup: oc.AdminGroup, OIDCGroupsClaim: oc.GroupsClaim, OIDCUsernameClaim: oc.UsernameClaim,
@@ -187,6 +190,16 @@ func registerAdmin(api huma.API, d Deps) {
 		}
 		if d.Demo {
 			if err := demoSettings(in); err != nil {
+				return nil, err
+			}
+		}
+		if in.Body.TVDBKey != nil {
+			key := strings.TrimSpace(*in.Body.TVDBKey)
+			// Only a refused key is an error: when TheTVDB cannot be reached the key is saved as it is.
+			if key != "" && errors.Is(d.Requests.CheckTVDBKey(ctx, key), tvdb.ErrInvalidKey) {
+				return nil, fail(422, "tvdb_key_invalid", "TheTVDB refused this API key")
+			}
+			if err := d.Store.SetSetting(ctx, auth.SettingTVDBKey, key); err != nil {
 				return nil, err
 			}
 		}
@@ -456,7 +469,7 @@ func webhookSecret(ctx context.Context, d Deps) (string, error) {
 // are locked (silently kept), and turning on anything that would contact another service is refused.
 func demoSettings(in *updateSettingsInput) error {
 	b := &in.Body
-	b.TMDBKey, b.AppPublicURL, b.JellyfinAPIKey = nil, nil, nil
+	b.TMDBKey, b.TVDBKey, b.AppPublicURL, b.JellyfinAPIKey = nil, nil, nil, nil
 	on := func(p *bool) bool { return p != nil && *p }
 	set := func(p *string) bool { return p != nil && strings.TrimSpace(*p) != "" }
 	if on(b.PushEnabled) || on(b.TeasersFilesEnabled) || set(b.LDAPURL) || set(b.OIDCIssuer) {

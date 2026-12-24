@@ -163,6 +163,7 @@ type SeasonDetail struct {
 	AirDate    string    `json:"airDate,omitempty"`
 	PosterPath string    `json:"posterPath,omitempty"`
 	Episodes   []Episode `json:"episodes"`
+	Source     string    `json:"source,omitempty" doc:"\"tvdb\" when the episodes come from TheTVDB: show its credit with a link to thetvdb.com"`
 }
 
 type PersonDetail struct {
