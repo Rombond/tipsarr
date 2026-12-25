@@ -37,6 +37,17 @@ func (s *Store) ReplaceSuggestions(ctx context.Context, userID string, rows []Su
 
 // SuggestionRows returns a user's rows (ordered) and their items grouped by row id (ordered).
 func (s *Store) SuggestionRows(ctx context.Context, userID string) ([]SuggestionRow, map[string][]SuggestionItem, error) {
+	// Rows and items are two reads. ReplaceSuggestions swaps both at once and gives new ids, so rows without a single
+	// item mean it ran in between: read again.
+	for try := 1; ; try++ {
+		rows, items, err := s.suggestionRows(ctx, userID)
+		if err != nil || len(rows) == 0 || len(items) > 0 || try == 10 {
+			return rows, items, err
+		}
+	}
+}
+
+func (s *Store) suggestionRows(ctx context.Context, userID string) ([]SuggestionRow, map[string][]SuggestionItem, error) {
 	var rows []SuggestionRow
 	if err := s.DB.NewSelect().Model(&rows).Where("user_id = ?", userID).Order("position").Scan(ctx); err != nil {
 		return nil, nil, err
