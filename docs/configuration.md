@@ -23,9 +23,9 @@ tracked or not. Nothing to set up: Tipsarr comes with its project key.
   stay on episodes that match TMDB's.
 - Answers are kept for 24 hours. When TheTVDB does not answer, Tipsarr uses what it kept, then Sonarr and TMDB, and tries
   again after 5 minutes.
-- **Settings → Connections → TheTVDB** shows its state. "Key refused" means TheTVDB blocked the key: people see no error,
-  only Sonarr's and TMDB's data. Update Tipsarr, or enter another project key there (or in `TIPSARR_TVDB_API_KEY`). A
-  refused key is tried again every 6 hours.
+- **Settings → Connections → API keys** says when TheTVDB refuses the key (blocked or expired): people see no error,
+  only Sonarr's and TMDB's data. Update Tipsarr, or enter another project key there (or in `TIPSARR_TVDB_API_KEY`).
+  A refused key is tried again every 6 hours.
 - `TIPSARR_TVDB=false` turns it off: this server then never contacts TheTVDB.
 
 ## Users
