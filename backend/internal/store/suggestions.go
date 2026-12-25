@@ -35,37 +35,41 @@ func (s *Store) ReplaceSuggestions(ctx context.Context, userID string, rows []Su
 	})
 }
 
-// SuggestionRows returns a user's rows (ordered) and their items grouped by row id (ordered).
+// SuggestionRows returns a user's rows (ordered) and their items grouped by row id (ordered). It is one query on
+// purpose: ReplaceSuggestions gives new ids, so with two a rebuild in between left rows without items.
 func (s *Store) SuggestionRows(ctx context.Context, userID string) ([]SuggestionRow, map[string][]SuggestionItem, error) {
-	// Rows and items are two reads. ReplaceSuggestions swaps both at once and gives new ids, so rows without a single
-	// item mean it ran in between: read again.
-	for try := 1; ; try++ {
-		rows, items, err := s.suggestionRows(ctx, userID)
-		if err != nil || len(rows) == 0 || len(items) > 0 || try == 10 {
-			return rows, items, err
-		}
-	}
-}
+	var all []struct {
+		SuggestionRow `bun:",extend"`
 
-func (s *Store) suggestionRows(ctx context.Context, userID string) ([]SuggestionRow, map[string][]SuggestionItem, error) {
+		ItemPos     int    `bun:"item_pos"` // -1: the row has no item
+		MediaType   string `bun:"media_type"`
+		TMDBID      int64  `bun:"tmdb_id"`
+		Title       string `bun:"title"`
+		PosterPath  string `bun:"poster_path"`
+		ReleaseDate string `bun:"release_date"`
+		VoteTenths  int    `bun:"vote_tenths"`
+		Overview    string `bun:"overview"`
+	}
+	err := s.DB.NewSelect().TableExpr("suggestion_rows AS r").
+		Join("LEFT JOIN suggestion_items AS i ON i.row_id = r.id").
+		ColumnExpr("r.*").
+		ColumnExpr("COALESCE(i.pos, -1) AS item_pos, COALESCE(i.media_type, '') AS media_type, COALESCE(i.tmdb_id, 0) AS tmdb_id").
+		ColumnExpr("COALESCE(i.title, '') AS title, COALESCE(i.poster_path, '') AS poster_path, COALESCE(i.release_date, '') AS release_date").
+		ColumnExpr("COALESCE(i.vote_tenths, 0) AS vote_tenths, COALESCE(i.overview, '') AS overview").
+		Where("r.user_id = ?", userID).OrderExpr("r.position, r.id, i.pos").Scan(ctx, &all)
+	if err != nil {
+		return nil, nil, err
+	}
 	var rows []SuggestionRow
-	if err := s.DB.NewSelect().Model(&rows).Where("user_id = ?", userID).Order("position").Scan(ctx); err != nil {
-		return nil, nil, err
-	}
 	items := map[string][]SuggestionItem{}
-	if len(rows) == 0 {
-		return rows, items, nil
-	}
-	ids := make([]string, len(rows))
-	for i, r := range rows {
-		ids[i] = r.ID
-	}
-	var all []SuggestionItem
-	if err := s.DB.NewSelect().Model(&all).Where("row_id IN (?)", bun.In(ids)).Order("row_id", "pos").Scan(ctx); err != nil {
-		return nil, nil, err
-	}
-	for _, it := range all {
-		items[it.RowID] = append(items[it.RowID], it)
+	for _, a := range all {
+		if len(rows) == 0 || rows[len(rows)-1].ID != a.ID {
+			rows = append(rows, a.SuggestionRow)
+		}
+		if a.ItemPos >= 0 {
+			items[a.ID] = append(items[a.ID], SuggestionItem{RowID: a.ID, Pos: a.ItemPos, MediaType: a.MediaType, TMDBID: a.TMDBID,
+				Title: a.Title, PosterPath: a.PosterPath, ReleaseDate: a.ReleaseDate, VoteTenths: a.VoteTenths, Overview: a.Overview})
+		}
 	}
 	return rows, items, nil
 }
