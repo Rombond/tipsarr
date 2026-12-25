@@ -169,7 +169,7 @@ func run(cfg config.Config) error {
 	reqSvc := requests.New(st, mediaSvc, hub, notifier, cfg.DryRun)
 	reqSvc.SetLibrary(lib)
 	reqSvc.SetIMDB(imdbSvc)
-	if !dm.Enabled {
+	if v := os.Getenv("TIPSARR_TVDB"); !dm.Enabled && v != "false" && v != "0" {
 		reqSvc.SetTVDB(tvdb.New(os.Getenv("TIPSARR_TVDB_URL")), strings.TrimSpace(os.Getenv("TIPSARR_TVDB_API_KEY")))
 	}
 	var followSvc *follow.Service

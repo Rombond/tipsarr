@@ -11,10 +11,10 @@ Save a Jellyfin API key, then run `library-sync` on the Jobs page. Add the Jelly
 **A show has more (or fewer) seasons than on TMDB.**
 Seasons follow Sonarr's numbering (TVDB), the one Sonarr and your Jellyfin folders use. Some shows are split
 differently on TMDB: Bleach is 2 seasons on TMDB and 17 on TVDB. Tipsarr takes the season list from Sonarr and keeps
-TMDB for posters, synopsis and cast; a season with a TMDB match keeps its TMDB name and poster. A season that
-appears only on TVDB shows its episodes once Sonarr tracks the show, or at once when an optional
-[TheTVDB key](configuration.md#thetvdb-optional) is saved. When Sonarr is unreachable or the show has no
-TVDB id, Tipsarr falls back to the TMDB seasons. An episode count of 0 in the API means unknown.
+TMDB for posters, synopsis and cast; a season with a TMDB match keeps its TMDB name and poster. Episodes come from
+[TheTVDB](configuration.md#thetvdb) first. While TheTVDB cannot be used, a season that appears only on TVDB shows its
+episodes once Sonarr tracks the show. When neither Sonarr nor TheTVDB answers, or the show has no TVDB id, Tipsarr
+falls back to the TMDB seasons. An episode count of 0 in the API means unknown.
 
 **A show was requested for some seasons: how do I get the others?**
 Request the show again. A request covers only its own seasons, so the Request button stays available while some

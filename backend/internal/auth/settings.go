@@ -5,7 +5,7 @@ const (
 	SettingJellyfinURL    = "jellyfin.url"
 	SettingJellyfinAPIKey = "jellyfin.api_key"
 	SettingTMDBKey        = "tmdb.api_key"
-	SettingTVDBKey        = "tvdb.api_key" // optional, each host requests their own
+	SettingTVDBKey        = "tvdb.api_key" // optional, replaces the key Tipsarr ships
 
 	// Single sign-on through an OpenID Connect provider (Authelia...).
 	SettingOIDCIssuer       = "oidc.issuer"

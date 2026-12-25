@@ -52,10 +52,12 @@ type Service struct {
 	dryRun bool
 	// imdb serves the IMDb ratings of episodes (internal/imdb); nil = the feature is off.
 	imdb *imdb.Service
-	// tvdb lists the seasons only TheTVDB knows, with the host's own key; nil = the feature is off.
-	tvdb       *tvdb.Client
-	tvdbEnvKey string
-	tvdbRetry  atomic.Int64 // unix time before which a failing TheTVDB is left alone
+	// tvdb lists seasons and episodes from TheTVDB; nil = the feature is off.
+	tvdb        *tvdb.Client
+	tvdbEnvKey  string
+	tvdbRetry   atomic.Int64 // unix time before which a failing TheTVDB is left alone
+	tvdbMu      sync.Mutex
+	tvdbRefused map[string]time.Time // key -> when to try it again
 	// newServarr builds a client for an instance; swapped in tests.
 	newServarr func(in *store.ServarrInstance) *servarr.Client
 

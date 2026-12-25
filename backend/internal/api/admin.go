@@ -34,7 +34,8 @@ type settingsBody struct {
 	JellyfinURL              string `json:"jellyfinUrl"`
 	JellyfinPublicURL        string `json:"jellyfinPublicUrl" doc:"Address browsers use to open Jellyfin (Play buttons); empty = same as jellyfinUrl"`
 	TMDBConfigured           bool   `json:"tmdbConfigured" doc:"Secrets are write-only; this only says whether a key is saved"`
-	TVDBConfigured           bool   `json:"tvdbConfigured" doc:"There is an optional TheTVDB key, saved here or from TIPSARR_TVDB_API_KEY"`
+	TVDBKeyConfigured        bool   `json:"tvdbKeyConfigured" doc:"This server uses its own TheTVDB key (saved here or TIPSARR_TVDB_API_KEY) before the one Tipsarr ships"`
+	TVDBStatus               string `json:"tvdbStatus" doc:"TheTVDB: ok, refused (it refuses the key), unreachable (failed a moment ago) or off. Unless ok, seasons and episodes come from Sonarr and TMDB"`
 	JellyfinAPIKeyConfigured bool   `json:"jellyfinApiKeyConfigured" doc:"Needed for library and history sync"`
 	BoxOfficeRegions         string `json:"boxofficeRegions" doc:"Comma-separated box-office region codes, e.g. US,GB,FR"`
 	WebhookPath              string `json:"webhookPath" doc:"Path for the Jellyfin webhook plugin to call, with the secret in the X-Tipsarr-Token header (read it with POST /admin/secrets/jellyfin_webhook/reveal)"`
@@ -74,7 +75,7 @@ type settingsOutput struct{ Body settingsBody }
 type updateSettingsInput struct {
 	Body struct {
 		TMDBKey               *string `json:"tmdbApiKey,omitempty" doc:"Set or replace the TMDB key (empty string clears it)"`
-		TVDBKey               *string `json:"tvdbApiKey,omitempty" doc:"Optional TheTVDB v4 key, requested by whoever hosts this server; checked with TheTVDB before it is saved (empty string clears it)"`
+		TVDBKey               *string `json:"tvdbApiKey,omitempty" doc:"TheTVDB v4 key to use instead of the one Tipsarr ships; checked with TheTVDB before it is saved (empty string clears it)"`
 		BoxOfficeRegions      *string `json:"boxofficeRegions,omitempty" doc:"Comma-separated region codes; empty resets to US"`
 		JellyfinPublicURL     *string `json:"jellyfinPublicUrl,omitempty" doc:"Empty string clears it"`
 		JellyfinAPIKey        *string `json:"jellyfinApiKey,omitempty" doc:"Jellyfin API key (Dashboard > API Keys); empty string clears it"`
@@ -126,6 +127,7 @@ func registerAdmin(api huma.API, d Deps) {
 		}
 		regions := strings.Join(d.BoxOffice.Regions(ctx), ",")
 		publicURL, _ := d.Store.GetSetting(ctx, media.SettingJellyfinPublicURL)
+		tvdbStatus, tvdbOwn := d.Requests.TVDBStatus(ctx)
 		autoImport, _ := d.Store.GetSetting(ctx, requests.SettingAutoImport)
 		oc, _ := d.Auth.OIDCConfig(ctx)
 		pushOn, _ := d.Store.GetSetting(ctx, push.SettingEnabled)
@@ -154,7 +156,7 @@ func registerAdmin(api huma.API, d Deps) {
 			TeasersFilesEnabled: tfOn == "true", TeasersFilesURL: tfURL, TeasersFilesKeySet: tfKey != "", TeasersFilesMaxHeight: tfHeight,
 			PushEnabled: pushOn == "true", PushText: pushText == "true", PushRelayURL: pushURL, PushRelayKeyConfigured: pushKey != "",
 			PushKeyPublic: pushPublic == "true" && pushKey != "", PushDailyQuota: quota, PushPausedUntil: paused, PushDefaultRelayURL: push.DefaultRelayURL,
-			JellyfinURL: url, JellyfinPublicURL: publicURL, TMDBConfigured: key != "", TVDBConfigured: d.Requests.TVDBConfigured(ctx), DryRun: d.DryRun,
+			JellyfinURL: url, JellyfinPublicURL: publicURL, TMDBConfigured: key != "", TVDBKeyConfigured: tvdbOwn, TVDBStatus: tvdbStatus, DryRun: d.DryRun,
 			JellyfinAPIKeyConfigured: jfKey != "", BoxOfficeRegions: regions, WebhookPath: "/api/v1/hooks/jellyfin", WebhookTokenConfigured: secret != "", WebhookLastAt: webhookLastAt(ctx, d), ServarrAutoImport: autoImport != "false", DefaultLanguage: ldapGet(ctx, d, media.SettingDefaultLanguage), AppPublicURL: ldapGet(ctx, d, notify.SettingPublicURL),
 			LDAPURL: ldapGet(ctx, d, avatars.SettingLDAPURL), LDAPBindDN: ldapGet(ctx, d, avatars.SettingLDAPBindDN), LDAPBaseDN: ldapGet(ctx, d, avatars.SettingLDAPBaseDN), LDAPPasswordSet: ldapGet(ctx, d, avatars.SettingLDAPPassword) != "",
 			OIDCIssuer: oc.Issuer, OIDCClientID: oc.ClientID, OIDCClientSecretSet: oc.ClientSecret != "", OIDCAdminGroup: oc.AdminGroup, OIDCGroupsClaim: oc.GroupsClaim, OIDCUsernameClaim: oc.UsernameClaim,

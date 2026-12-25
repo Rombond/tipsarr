@@ -46,6 +46,7 @@ TIPSARR_JELLYFIN_URL=http://127.0.0.1:18096 \
 TIPSARR_TMDB_URL=http://127.0.0.1:18097 \
 TIPSARR_TMDB_IMAGE_URL=http://127.0.0.1:18098 \
 TIPSARR_BOXOFFICE_URL=http://127.0.0.1:18101 \
+TIPSARR_TVDB=false \
 TIPSARR_TRAILERS_DIR="$DEV/.data/trailers" \
   start tipsarr "$DEV/.bin/tipsarr"
 for _ in $(seq 1 100); do curl -fs http://127.0.0.1:$PORT/api/v1/status >/dev/null 2>&1 && break; sleep 0.2; done

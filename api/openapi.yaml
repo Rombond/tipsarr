@@ -2518,9 +2518,12 @@ components:
         tmdbConfigured:
           description: Secrets are write-only; this only says whether a key is saved
           type: boolean
-        tvdbConfigured:
-          description: There is an optional TheTVDB key, saved here or from TIPSARR_TVDB_API_KEY
+        tvdbKeyConfigured:
+          description: This server uses its own TheTVDB key (saved here or TIPSARR_TVDB_API_KEY) before the one Tipsarr ships
           type: boolean
+        tvdbStatus:
+          description: "TheTVDB: ok, refused (it refuses the key), unreachable (failed a moment ago) or off. Unless ok, seasons and episodes come from Sonarr and TMDB"
+          type: string
         webhookLastAt:
           description: When the last Jellyfin webhook with a valid token arrived (Unix seconds); 0 = never
           format: int64
@@ -2535,7 +2538,8 @@ components:
         - jellyfinUrl
         - jellyfinPublicUrl
         - tmdbConfigured
-        - tvdbConfigured
+        - tvdbKeyConfigured
+        - tvdbStatus
         - jellyfinApiKeyConfigured
         - boxofficeRegions
         - webhookPath
@@ -3214,7 +3218,7 @@ components:
           description: Set or replace the TMDB key (empty string clears it)
           type: string
         tvdbApiKey:
-          description: Optional TheTVDB v4 key, requested by whoever hosts this server; checked with TheTVDB before it is saved (empty string clears it)
+          description: TheTVDB v4 key to use instead of the one Tipsarr ships; checked with TheTVDB before it is saved (empty string clears it)
           type: string
       type: object
     UpdateUserRequest:

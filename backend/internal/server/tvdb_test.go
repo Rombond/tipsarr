@@ -15,11 +15,12 @@ import (
 
 type fakeTVDB struct {
 	srv   *httptest.Server
+	block atomic.Bool // refuses Tipsarr's key too
 	down  atomic.Bool
 	calls atomic.Int32
 }
 
-// newFakeTVDB knows Bleach as TVDB numbers it (see bleachCounts) and accepts the key "good".
+// newFakeTVDB knows Bleach as TVDB numbers it (see bleachCounts) and accepts Tipsarr's key and "good".
 func newFakeTVDB(t *testing.T) *fakeTVDB {
 	f := &fakeTVDB{}
 	f.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -31,7 +32,7 @@ func newFakeTVDB(t *testing.T) *fakeTVDB {
 		if r.URL.Path == "/login" {
 			var b struct{ Apikey string }
 			_ = json.NewDecoder(r.Body).Decode(&b)
-			if b.Apikey != "good" {
+			if b.Apikey != "good" && (b.Apikey != tvdb.ProjectKey || f.block.Load()) {
 				w.WriteHeader(http.StatusUnauthorized)
 				return
 			}
@@ -80,19 +81,19 @@ func TestTVDBKeySetting(t *testing.T) {
 	if code, body := put("wrong"); code != 422 || !strings.Contains(body, "tvdb_key_invalid") {
 		t.Fatalf("wrong key = %d %s", code, body)
 	}
-	if code, body := put(" good "); code != 200 || !strings.Contains(body, `"tvdbConfigured":true`) || strings.Contains(body, "good") {
+	if code, body := put(" good "); code != 200 || !strings.Contains(body, `"tvdbKeyConfigured":true`) || strings.Contains(body, "good") {
 		t.Fatalf("good key = %d %s", code, body)
 	}
-	if code, body := put(""); code != 200 || !strings.Contains(body, `"tvdbConfigured":false`) {
+	if code, body := put(""); code != 200 || !strings.Contains(body, `"tvdbKeyConfigured":false`) {
 		t.Fatalf("cleared = %d %s", code, body)
 	}
 	tv.down.Store(true) // TheTVDB down says nothing about the key
-	if code, body := put("good"); code != 200 || !strings.Contains(body, `"tvdbConfigured":true`) {
+	if code, body := put("good"); code != 200 || !strings.Contains(body, `"tvdbKeyConfigured":true`) {
 		t.Fatalf("saved while down = %d %s", code, body)
 	}
 }
 
-// With a key, a show Sonarr does not track has its seasons counted and listed; without one nothing changes.
+// A show Sonarr does not track has its seasons counted and listed; turned off, nothing changes.
 func TestTVDBUntracked(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, true)
@@ -100,12 +101,11 @@ func TestTVDBUntracked(t *testing.T) {
 	sonarr, tv := newFakeBleachSonarr(t), newFakeTVDB(t)
 	addBleachSonarr(t, e, admin, sonarr)
 
-	e.reqs.SetTVDB(tvdb.New(tv.srv.URL), "")
-	if sd := bleachSeason(t, e, bob, 5); len(sd.Episodes) != 0 || tv.calls.Load() != 0 {
-		t.Fatalf("no key: %d episodes, %d calls", len(sd.Episodes), tv.calls.Load())
+	if sd := bleachSeason(t, e, bob, 5); len(sd.Episodes) != 0 {
+		t.Fatalf("off: %d episodes", len(sd.Episodes))
 	}
 
-	e.reqs.SetTVDB(tvdb.New(tv.srv.URL), "good") // from the environment
+	e.reqs.SetTVDB(tvdb.New(tv.srv.URL), "") // Tipsarr's own key
 	d := bleachDetail(t, e, bob)
 	if d.SeasonNumbering != "tvdb" || !d.SeasonNumberingDiffers || regular(d) != 17 || d.Seasons[5].EpisodeCount != 18 || d.Seasons[17].Name != "Thousand-Year Blood War" {
 		t.Fatalf("detail = %+v", d)
@@ -169,5 +169,65 @@ func TestTVDBWithoutSonarr(t *testing.T) {
 	}
 	if sd := bleachSeason(t, e, bob, 17); len(sd.Episodes) != 50 || sd.Name != "Thousand-Year Blood War" {
 		t.Fatalf("S17 = %+v", sd)
+	}
+}
+
+func tvdbStatus(t *testing.T, e *env, admin *http.Cookie) string {
+	t.Helper()
+	_, body := call(t, e.app, "GET", "/api/v1/admin/settings", "", admin)
+	var b struct{ TVDBStatus string }
+	if err := json.Unmarshal([]byte(body), &b); err != nil {
+		t.Fatal(err)
+	}
+	return b.TVDBStatus
+}
+
+// TheTVDB blocks the key: people get Sonarr's data and no error, it is not asked again, and admins see why.
+func TestTVDBKeyBlocked(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, true)
+	_, admin, bob := setupUsers(t, e)
+	sonarr, tv := newFakeBleachSonarr(t), newFakeTVDB(t)
+	sonarr.tracked.Store(true)
+	addBleachSonarr(t, e, admin, sonarr)
+	if s := tvdbStatus(t, e, admin); s != "off" {
+		t.Fatalf("status = %q, want off", s)
+	}
+	tv.block.Store(true)
+	e.reqs.SetTVDB(tvdb.New(tv.srv.URL), "expired") // the host's key is refused too
+	if s := tvdbStatus(t, e, admin); s != "ok" {
+		t.Fatalf("status = %q, want ok", s)
+	}
+	if sd := bleachSeason(t, e, bob, 5); len(sd.Episodes) != 2 || sd.Episodes[0].Name != "Arc 5 episode 1" {
+		t.Fatalf("S5 = %+v", sd)
+	}
+	calls := tv.calls.Load()
+	bleachSeason(t, e, bob, 6)
+	if calls != 2 || tv.calls.Load() != calls {
+		t.Fatalf("calls = %d then %d, want 2 and no more", calls, tv.calls.Load())
+	}
+	if s := tvdbStatus(t, e, admin); s != "refused" {
+		t.Fatalf("status = %q, want refused", s)
+	}
+	// a working key saved by the admin brings it back at once
+	if resp, body := call(t, e.app, "PUT", "/api/v1/admin/settings", `{"tvdbApiKey":"good"}`, admin); resp.StatusCode != 200 || !strings.Contains(body, `"tvdbStatus":"ok"`) {
+		t.Fatalf("new key = %d %s", resp.StatusCode, body)
+	}
+	if sd := bleachSeason(t, e, bob, 6); len(sd.Episodes) != 22 {
+		t.Fatalf("S6 = %d episodes", len(sd.Episodes))
+	}
+}
+
+// A refused key of the host does not stop TheTVDB: Tipsarr's own key takes over.
+func TestTVDBOwnKeyRefused(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, true)
+	_, admin, bob := setupUsers(t, e)
+	e.reqs.SetTVDB(tvdb.New(newFakeTVDB(t).srv.URL), "expired")
+	if sd := bleachSeason(t, e, bob, 5); len(sd.Episodes) != 18 {
+		t.Fatalf("S5 = %d episodes", len(sd.Episodes))
+	}
+	if s := tvdbStatus(t, e, admin); s != "ok" {
+		t.Fatalf("status = %q", s)
 	}
 }

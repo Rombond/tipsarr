@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"slices"
 	"time"
 
 	"github.com/Rombond/tipsarr/backend/internal/auth"
@@ -13,23 +14,38 @@ import (
 	"github.com/Rombond/tipsarr/backend/internal/media"
 )
 
-// TheTVDB is optional: each host requests their own key (Settings, or TIPSARR_TVDB_API_KEY). With one, it lists
-// the episodes of every show it knows, in the numbering Sonarr uses. Without one, or whenever it cannot answer,
-// everything works as if it did not exist: Sonarr and TMDB.
+// TheTVDB lists the seasons and episodes of every show it knows, in the numbering Sonarr uses, with Tipsarr's own
+// key (tvdb.ProjectKey) or one the host set (Settings, or TIPSARR_TVDB_API_KEY). It can stop answering, or block the
+// key, at any time: people then see Sonarr's and TMDB's data, never an error, and admins see why in the settings.
 
 const (
 	tvdbTimeout = 12 * time.Second
 	tvdbTTL     = 24 * time.Hour
 	tvdbPause   = 5 * time.Minute // after a failure: pages must not wait for it each time
+	tvdbKeyRest = 6 * time.Hour   // before a refused key is tried again
 )
 
 var errTVDBPaused = errors.New("tvdb: paused after a failure")
 
-// SetTVDB wires TheTVDB. envKey is the key used while none is saved in the settings. nil keeps the feature off.
+// SetTVDB wires TheTVDB. envKey is used while no key is saved in the settings. nil keeps the feature off.
 func (s *Service) SetTVDB(c *tvdb.Client, envKey string) { s.tvdb, s.tvdbEnvKey = c, envKey }
 
-// TVDBConfigured says whether there is a key, saved or from the environment.
-func (s *Service) TVDBConfigured(ctx context.Context) bool { return s.tvdbKey(ctx) != "" }
+// TVDBStatus is what the settings show: "off", "ok", "refused" (TheTVDB refuses every key there is) or
+// "unreachable" (it failed a moment ago). ownKey says whether the host set a key.
+func (s *Service) TVDBStatus(ctx context.Context) (status string, ownKey bool) {
+	if s.tvdb == nil {
+		return "off", false
+	}
+	keys := s.tvdbKeys(ctx)
+	ownKey = keys[0] != tvdb.ProjectKey
+	switch {
+	case !slices.ContainsFunc(keys, s.tvdbUsable):
+		return "refused", ownKey
+	case time.Now().Unix() < s.tvdbRetry.Load():
+		return "unreachable", ownKey
+	}
+	return "ok", ownKey
+}
 
 // CheckTVDBKey asks TheTVDB whether it accepts a key (tvdb.ErrInvalidKey when not).
 func (s *Service) CheckTVDBKey(ctx context.Context, key string) error {
@@ -41,25 +57,46 @@ func (s *Service) CheckTVDBKey(ctx context.Context, key string) error {
 	err := s.tvdb.CheckKey(ctx, key)
 	if err == nil {
 		s.tvdbRetry.Store(0)
+		s.tvdbMu.Lock()
+		delete(s.tvdbRefused, key)
+		s.tvdbMu.Unlock()
 	}
 	return err
 }
 
-func (s *Service) tvdbKey(ctx context.Context) string {
-	if s.tvdb == nil {
-		return ""
-	}
+// tvdbKeys are the keys to try in order: the host's, then Tipsarr's. Never empty.
+func (s *Service) tvdbKeys(ctx context.Context) []string {
+	own := s.tvdbEnvKey
 	if key, err := s.store.GetSetting(ctx, auth.SettingTVDBKey); err == nil && key != "" {
-		return key
+		own = key
 	}
-	return s.tvdbEnvKey
+	if own == "" || own == tvdb.ProjectKey {
+		return []string{tvdb.ProjectKey}
+	}
+	return []string{own, tvdb.ProjectKey}
+}
+
+func (s *Service) tvdbUsable(key string) bool {
+	s.tvdbMu.Lock()
+	defer s.tvdbMu.Unlock()
+	return !time.Now().Before(s.tvdbRefused[key])
+}
+
+// tvdbRefuse rests a key TheTVDB refused (blocked, expired, removed) and says so once in the log.
+func (s *Service) tvdbRefuse(key string) {
+	s.tvdbMu.Lock()
+	defer s.tvdbMu.Unlock()
+	if s.tvdbRefused == nil {
+		s.tvdbRefused = map[string]time.Time{}
+	}
+	s.tvdbRefused[key] = time.Now().Add(tvdbKeyRest)
+	slog.Warn("TheTVDB refuses the API key: seasons and episodes come from Sonarr and TMDB", "tipsarrKey", key == tvdb.ProjectKey, "retryIn", tvdbKeyRest)
 }
 
 // tvdbCached reads one TheTVDB list through the cache; when TheTVDB fails, the last list it gave is used, however
 // old. An empty result means there is nothing to use.
 func tvdbCached[T any](ctx context.Context, s *Service, cacheKey string, load func(ctx context.Context, apiKey string) ([]T, error)) []T {
-	apiKey := s.tvdbKey(ctx)
-	if apiKey == "" {
+	if s.tvdb == nil {
 		return nil
 	}
 	var list []T
@@ -70,13 +107,21 @@ func tvdbCached[T any](ctx context.Context, s *Service, cacheKey string, load fu
 	if time.Now().Unix() >= s.tvdbRetry.Load() {
 		tctx, cancel := context.WithTimeout(ctx, tvdbTimeout)
 		defer cancel()
-		list, err = load(tctx, apiKey)
+		for _, key := range s.tvdbKeys(ctx) {
+			if !s.tvdbUsable(key) {
+				continue
+			}
+			if list, err = load(tctx, key); !errors.Is(err, tvdb.ErrInvalidKey) {
+				break
+			}
+			s.tvdbRefuse(key)
+		}
 	}
 	if errors.Is(err, tvdb.ErrNotFound) {
 		list, err = []T{}, nil // remembered: TheTVDB is not asked again for a day
 	}
 	if err != nil {
-		if !errors.Is(err, errTVDBPaused) && ctx.Err() == nil { // not when the person just left the page
+		if !errors.Is(err, errTVDBPaused) && !errors.Is(err, tvdb.ErrInvalidKey) && ctx.Err() == nil { // not when the person just left the page
 			slog.Warn("tvdb", "key", cacheKey, "err", err)
 			s.tvdbRetry.Store(time.Now().Add(tvdbPause).Unix())
 		}

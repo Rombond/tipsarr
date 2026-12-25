@@ -1,5 +1,5 @@
-// Package tvdb is a thin read-only client for TheTVDB v4 API. The key is optional and belongs to whoever hosts
-// this server; without one nothing here is called.
+// Package tvdb is a thin read-only client for TheTVDB v4 API. TheTVDB gives keys to projects,
+// not to the people running them, so Tipsarr ships its own.
 package tvdb
 
 import (
@@ -23,6 +23,10 @@ const (
 	DefaultBaseURL  = "https://api4.thetvdb.com/v4"
 	DefaultImageURL = "https://artworks.thetvdb.com/banners"
 
+	// ProjectKey is Tipsarr's own key. It is public on purpose (this repository is): it only reads metadata. If TheTVDB
+	// ever blocks it, servers go back to Sonarr and TMDB until a release brings a new one.
+	ProjectKey = "ef9cf2bd-eedf-466c-be18-d2264e23103d"
+
 	tokenTTL     = 7 * 24 * time.Hour // TheTVDB tokens last a month
 	maxPages     = 40                 // 500 episodes each
 	maxBodyBytes = 16 << 20
@@ -30,7 +34,7 @@ const (
 
 var (
 	ErrNotFound   = errors.New("tvdb: not found")
-	ErrInvalidKey = errors.New("tvdb: invalid API key")
+	ErrInvalidKey = errors.New("tvdb: API key refused")
 )
 
 type Client struct {
@@ -282,7 +286,7 @@ func (c *Client) do(req *http.Request, out any) (int, error) {
 	switch {
 	case resp.StatusCode == http.StatusNotFound:
 		return resp.StatusCode, ErrNotFound
-	case resp.StatusCode == http.StatusUnauthorized:
+	case resp.StatusCode == http.StatusUnauthorized || resp.StatusCode == http.StatusForbidden: // unknown, expired or blocked
 		return resp.StatusCode, ErrInvalidKey
 	case resp.StatusCode >= 300:
 		return resp.StatusCode, fmt.Errorf("tvdb returned HTTP %d", resp.StatusCode)

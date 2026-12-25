@@ -12,17 +12,21 @@ are never shown again.
 5. Optional: [webhooks](notifications.md), [push notifications](push-notifications.md),
    [single sign-on](authentication.md), Jellyfin webhook, LDAP profile pictures, read-only [API key](api.md).
 
-## TheTVDB (optional)
+## TheTVDB
 
-Sonarr and TMDB number the seasons of some shows differently, and Sonarr only lists the episodes of shows it tracks:
-without TheTVDB, such a season stays empty until then. With a key, Tipsarr reads the seasons and episodes of every show
-from [TheTVDB](https://thetvdb.com) first, in the numbering Sonarr uses, tracked or not.
+Sonarr and TMDB number the seasons of some shows differently, and Sonarr only lists the episodes of shows it tracks.
+Tipsarr therefore reads seasons and episodes from [TheTVDB](https://thetvdb.com) first, in the numbering Sonarr uses,
+tracked or not. Nothing to set up: Tipsarr comes with its project key.
 
-- Each server needs its own key: request it from [TheTVDB](https://www.thetvdb.com/api-information) (its terms apply),
-  then save it in **Settings → Connections → TheTVDB**, or set `TIPSARR_TVDB_API_KEY`. A key saved in the settings wins.
 - Titles and synopses are in your language, then in English, then in the show's original language.
-- "Available" and "monitored" still come from Sonarr. TMDB and IMDb scores stay on seasons that match TMDB's.
-- Answers are kept for 24 hours. Without a key, or while TheTVDB does not answer, Tipsarr uses Sonarr and TMDB.
+- For a show Sonarr tracks, the season list, "available" and "monitored" still come from Sonarr. TMDB and IMDb scores
+  stay on episodes that match TMDB's.
+- Answers are kept for 24 hours. When TheTVDB does not answer, Tipsarr uses what it kept, then Sonarr and TMDB, and tries
+  again after 5 minutes.
+- **Settings → Connections → TheTVDB** shows its state. "Key refused" means TheTVDB blocked the key: people see no error,
+  only Sonarr's and TMDB's data. Update Tipsarr, or enter another project key there (or in `TIPSARR_TVDB_API_KEY`). A
+  refused key is tried again every 6 hours.
+- `TIPSARR_TVDB=false` turns it off: this server then never contacts TheTVDB.
 
 ## Users
 
