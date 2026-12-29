@@ -83,17 +83,62 @@ func (s *Service) SetRecheckGrace(d time.Duration) {
 // Login authenticates against Jellyfin and starts a session. It returns the raw
 // cookie token (only its hash is stored) and the user.
 func (s *Service) Login(ctx context.Context, username, password, userAgent string, dev Device) (token string, user *store.User, err error) {
+	jf, err := s.jellyfin(ctx)
+	if err != nil {
+		return "", nil, err
+	}
+	res, err := jf.Authenticate(ctx, username, password)
+	if err != nil {
+		return "", nil, err
+	}
+	return s.signedIn(ctx, res, userAgent, dev)
+}
+
+// jellyfin is a client for the configured Jellyfin; ErrNotConfigured before setup.
+func (s *Service) jellyfin(ctx context.Context) (*jellyfin.Client, error) {
 	jfURL, err := s.store.GetSetting(ctx, SettingJellyfinURL)
 	if err != nil {
-		return "", nil, err
+		return nil, err
 	}
 	if jfURL == "" {
-		return "", nil, ErrNotConfigured
+		return nil, ErrNotConfigured
 	}
-	res, err := s.newJellyfin(jfURL).Authenticate(ctx, username, password)
+	return s.newJellyfin(jfURL), nil
+}
+
+// StartQuickConnect asks Jellyfin for a Quick Connect code and its secret.
+func (s *Service) StartQuickConnect(ctx context.Context) (*jellyfin.QuickConnect, error) {
+	jf, err := s.jellyfin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return jf.InitiateQuickConnect(ctx)
+}
+
+// QuickConnectState asks Jellyfin whether a Quick Connect code was approved.
+func (s *Service) QuickConnectState(ctx context.Context, secret string) (*jellyfin.QuickConnect, error) {
+	jf, err := s.jellyfin(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return jf.QuickConnectState(ctx, secret)
+}
+
+// LoginQuickConnect is Login with an approved Quick Connect secret instead of a password.
+func (s *Service) LoginQuickConnect(ctx context.Context, secret, userAgent string, dev Device) (token string, user *store.User, err error) {
+	jf, err := s.jellyfin(ctx)
 	if err != nil {
 		return "", nil, err
 	}
+	res, err := jf.AuthenticateQuickConnect(ctx, secret)
+	if err != nil {
+		return "", nil, err
+	}
+	return s.signedIn(ctx, res, userAgent, dev)
+}
+
+// signedIn saves the person Jellyfin vouched for and starts their session.
+func (s *Service) signedIn(ctx context.Context, res *jellyfin.AuthResult, userAgent string, dev Device) (token string, user *store.User, err error) {
 	// A password sign-in knows Jellyfin's answer only: it can take back a role Jellyfin gave, not one from
 	// the SSO admin group (that one waits for the next SSO sign-in).
 	user, err = s.store.UpsertUser(ctx, res.User.ID, res.User.Name, store.AdminGrant{

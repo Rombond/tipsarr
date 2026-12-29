@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"sync"
 	"sync/atomic"
 	"time"
 
@@ -33,6 +34,7 @@ type Store struct {
 	Dialect string       // sqlite | postgres | mysql
 	secrets *secretBox   // nil = secrets kept in plaintext (see EnableSecrets)
 	libGen  atomic.Int64 // bumped by every ReplaceLibrary (see LibraryGeneration)
+	seerrMu sync.Mutex   // SeerrNums gives out numbers one caller at a time
 }
 
 // Open connects to the database described by dbURL and applies pending migrations.
