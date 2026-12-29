@@ -148,8 +148,29 @@ struct Rail<Item: Identifiable, Tile: View>: View {
 
     @FocusState private var focused: Item.ID?
     @State private var geometry = RowGeometry()
+    @State private var visited = false
+
+    private struct Place: Equatable {
+        var start: Item.ID?
+        var index: Int?
+    }
 
     var body: some View {
+        ScrollViewReader { proxy in
+            row
+                // Before anyone moves in the row, its start is on screen: a tile that is not cannot take the focus.
+                .task(id: Place(start: start, index: items.firstIndex { $0.id == start })) {
+                    guard let start, !visited, items.contains(where: { $0.id == start }) else { return }
+                    proxy.scrollTo(start, anchor: .center)
+                    // Again once the row is laid out.
+                    try? await Task.sleep(for: .milliseconds(100))
+                    if !Task.isCancelled, !visited { proxy.scrollTo(start, anchor: .center) }
+                }
+        }
+        .onChange(of: start) { visited = false }
+    }
+
+    private var row: some View {
         VStack(alignment: .leading, spacing: 20) {
             if let title {
                 Text(title).font(.title3.weight(.semibold)).padding(.horizontal, TVLayout.edge).accessibilityAddTraits(.isHeader)
@@ -168,6 +189,7 @@ struct Rail<Item: Identifiable, Tile: View>: View {
         }
         .columnFocus($focused, ids: items.map(\.id), start: start, spacing: TVLayout.railSpacing, geometry: geometry)
         .onChange(of: focused) { _, id in
+            if id != nil { visited = true }
             if let id, let item = items.first(where: { $0.id == id }) { onFocus(item) }
         }
     }

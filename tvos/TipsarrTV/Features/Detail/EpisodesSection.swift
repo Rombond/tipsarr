@@ -4,10 +4,13 @@ import SwiftUI
 struct EpisodesSection: View {
     let model: MediaScreenModel
     let context: TVContext
+    /// The episode the Play button above plays: seasons and episodes start on it.
+    var target: JFItem?
+    var open: (JFItem) -> Void
 
     @Environment(PlaybackCenter.self) private var playback
-    @Environment(\.openRoute) private var openRoute
     @State private var picked: Int?
+    @FocusState private var focusedSeason: Int?
     /// The episode last reached in the row: its description shows above.
     @State private var shown: String?
     @State private var loading = false
@@ -56,20 +59,33 @@ struct EpisodesSection: View {
     var body: some View {
         let seasons = seasons
         let current = seasons.first { $0.number == picked }
-            ?? seasons.first { $0.number == model.upNext?.parentIndexNumber }
+            ?? seasons.first { $0.number == target?.parentIndexNumber }
             ?? seasons.first { !$0.episodes.isEmpty }
             ?? seasons.first
         VStack(alignment: .leading, spacing: 16) {
             Text("tv.episodes").font(.title3.weight(.semibold)).padding(.horizontal, TVLayout.edge)
-            ScrollView(.horizontal) {
-                HStack(spacing: 24) {
-                    ForEach(seasons) { season in seasonButton(season, selected: season.number == current?.number) }
+            ScrollViewReader { proxy in
+                ScrollView(.horizontal) {
+                    HStack(spacing: 24) {
+                        ForEach(seasons) { season in
+                            seasonButton(season, selected: season.number == current?.number).focused($focusedSeason, equals: season.number)
+                        }
+                    }
+                    .padding(.horizontal, TVLayout.edge)
+                    .padding(.vertical, 16)
                 }
-                .padding(.horizontal, TVLayout.edge)
-                .padding(.vertical, 16)
+                .scrollIndicators(.hidden)
+                .scrollClipDisabled()
+                // The list grows when Tipsarr's seasons join Jellyfin's.
+                .task(id: [current?.number, seasons.count]) {
+                    guard let number = current?.number, focusedSeason == nil else { return }
+                    proxy.scrollTo(number, anchor: .center)
+                    try? await Task.sleep(for: .milliseconds(100))
+                    if !Task.isCancelled, focusedSeason == nil { proxy.scrollTo(number, anchor: .center) }
+                }
             }
-            .scrollClipDisabled()
             .focusSection()
+            .defaultFocus($focusedSeason, current?.number, priority: .userInitiated)
             if let current { content(current) }
         }
         .task(id: current?.number) {
@@ -77,6 +93,10 @@ struct EpisodesSection: View {
             loading = true
             await model.loadSeason(current.number, context)
             if !Task.isCancelled { loading = false }
+        }
+        .onChange(of: target?.id) {
+            picked = nil
+            shown = nil
         }
         .fullScreenCover(item: $reading) { episode in
             FullTextScreen(title: "\(episode.number). \(episode.name)", text: episode.overview ?? "")
@@ -107,10 +127,10 @@ struct EpisodesSection: View {
                     .padding(.horizontal, TVLayout.edge)
                     .frame(height: 200, alignment: .topLeading)
             } else {
-                if let episode = episodes.first(where: { $0.id == shown }) ?? episodes.first(where: { $0.id == model.upNext?.id }) ?? episodes.first {
+                if let episode = episodes.first(where: { $0.id == shown }) ?? episodes.first(where: { $0.id == target?.id }) ?? episodes.first {
                     details(episode)
                 }
-                Rail(title: nil, items: episodes, start: model.upNext?.id, onFocus: { shown = $0.id }) { episode in
+                Rail(title: nil, items: episodes, start: target?.id, onFocus: { shown = $0.id }) { episode in
                     tile(episode, partial: !season.episodes.isEmpty).contextMenu {
                         if let file = episode.file {
                             Button { playback.play(file.id) } label: { Label("tv.play", systemImage: "play") }
@@ -171,7 +191,7 @@ struct EpisodesSection: View {
         let title = "\(episode.number). \(episode.file?.name ?? episode.info?.name ?? "")"
         if let file = episode.file {
             LandscapeTile(title: title, subtitle: subtitle(file), progress: file.progress, watched: file.userData?.played == true,
-                          action: { openRoute(.episode(file)) }) {
+                          action: { open(file) }) {
                 if let url = context.jellyfin.imageURL(file, .primary, maxWidth: 840) {
                     JellyfinImage(url: url) { PosterPlaceholder(title: title) }
                 } else {

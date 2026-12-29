@@ -3,37 +3,44 @@ import SwiftUI
 /// One episode of the library: play it, or go on to its show.
 struct EpisodeScreen: View {
     @State private var item: JFItem
-    @State private var season: [JFItem] = []
+    /// Its show: the same seasons and episodes as on the show's page.
+    @State private var show: MediaScreenModel
     @State private var failure: String?
     @FocusState private var playFocused: Bool
     @Environment(\.tvContext) private var context
     @Environment(\.openRoute) private var openRoute
     @Environment(PlaybackCenter.self) private var playback
 
-    init(item: JFItem) { _item = State(initialValue: item) }
+    init(item: JFItem) {
+        _item = State(initialValue: item)
+        _show = State(initialValue: MediaScreenModel(item: item))
+    }
 
     var body: some View {
         ZStack {
             Backdrop { JellyfinImage(url: context?.jellyfin.imageURL(item, .backdrop, maxWidth: 1920)) { Color.clear } }
-            ScrollView {
-                VStack(alignment: .leading, spacing: TVLayout.sectionSpacing) {
-                    hero
-                    if season.count > 1 {
-                        Rail(title: "tv.episodes", items: season, start: item.id) { episode in
-                            LandscapeTile(title: "\(episode.indexNumber ?? 0). \(episode.name)", progress: episode.progress,
-                                          watched: episode.userData?.played == true, action: { item = episode }) {
-                                JellyfinImage(url: context?.jellyfin.imageURL(episode, .primary, maxWidth: 840)) {
-                                    PosterPlaceholder(title: episode.name)
-                                }
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: TVLayout.sectionSpacing) {
+                        hero.id("hero")
+                        if let context, !show.episodes.isEmpty {
+                            EpisodesSection(model: show, context: context, target: item) { episode in
+                                item = episode
+                                playFocused = true
+                                Task { await load() }
                             }
                         }
+                        if let source = item.mediaSources?.first { FileFacts(source: source) }
                     }
-                    if let source = item.mediaSources?.first { FileFacts(source: source) }
+                    .padding(.bottom, TVLayout.edge)
                 }
-                .padding(.bottom, TVLayout.edge)
+                .scrollClipDisabled()
+                .ignoresSafeArea()
+                // Back on Play, the whole first page shows again, title included.
+                .onChange(of: playFocused) { _, now in
+                    if now { withAnimation { proxy.scrollTo("hero", anchor: .top) } }
+                }
             }
-            .scrollClipDisabled()
-            .ignoresSafeArea()
         }
         .background(Tokens.palette.bg.ignoresSafeArea())
         .toolbar(.hidden, for: .tabBar)
@@ -42,6 +49,7 @@ struct EpisodeScreen: View {
             // Jellyfin records the position just after the player closes.
             if playback.finishedCount > 0 { try? await Task.sleep(for: .seconds(1)) }
             await load()
+            if let context { await show.load(context) }
         }
         .alert(Text(verbatim: failure ?? ""), isPresented: Binding { failure != nil } set: { if !$0 { failure = nil } }) {
             Button("common.dismiss", role: .cancel) {}
@@ -81,10 +89,9 @@ struct EpisodeScreen: View {
     }
 
     private func load() async {
-        guard let jellyfin = context?.jellyfin else { return }
-        if let fresh = try? await jellyfin.item(item.id) { item = fresh }
-        guard let series = item.seriesId, let all = try? await jellyfin.episodes(series, seasonID: item.seasonId) else { return }
-        season = all.filter { $0.mediaSources?.isEmpty == false }
+        let id = item.id
+        // Another episode may have been picked meanwhile.
+        if let fresh = try? await context?.jellyfin.item(id), item.id == id { item = fresh }
     }
 
     private func openShow() async {
@@ -97,6 +104,7 @@ struct EpisodeScreen: View {
         do {
             try await jellyfin.setPlayed(item.userData?.played != true, itemID: item.id)
             await load()
+            if let context { await show.loadLibrary(context) }
         } catch { failure = L10n.string("m.connect.unreachable") }
     }
 }

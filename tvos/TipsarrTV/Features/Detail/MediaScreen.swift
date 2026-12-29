@@ -339,7 +339,7 @@ private struct MediaContent: View {
 
     @ViewBuilder private var sections: some View {
         if isShow, item != nil || !model.regularSeasons.isEmpty {
-            EpisodesSection(model: model, context: context)
+            EpisodesSection(model: model, context: context, target: model.upNext) { openRoute(.episode($0)) }
         }
         if let detail, !detail.cast.isEmpty {
             Rail(title: "detail.cast", items: Array(detail.cast.prefix(20))) { member in

@@ -112,6 +112,11 @@ private struct ColumnFocus<ID: Hashable>: ViewModifier {
         content
             .focusSection()
             .defaultFocus(focused, entry, priority: .userInitiated)
+            // The row now belongs to another episode: it starts there again.
+            .onChange(of: start) {
+                last = nil
+                resumes = false
+            }
             .onChange(of: focused.wrappedValue) { _, id in
                 if let id {
                     last = id
