@@ -25,7 +25,7 @@ extension PlaybackTarget {
 @MainActor @Observable
 final class PlayerModel {
     static let shared = PlayerModel()
-    private static let log = Logger(subsystem: "com.brebond.tipsarr-tv", category: "player")
+    private static let log = Logger(subsystem: "com.brebond.tipsarr-app", category: "player")
     static let speeds = [0.75, 1, 1.25, 1.5, 2]
     static let subtitleSizes: [Double] = [36, 46, 60]
 

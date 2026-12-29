@@ -23,6 +23,6 @@ SwiftUI, tvOS 26+, dark only. A Jellyfin client (library, playback) that also di
 `App/DebugLaunch.swift` (Debug builds) reads environment variables to sign in and open a screen without typing:
 
     SIMCTL_CHILD_TV_SERVER=http://localhost:8088 SIMCTL_CHILD_TV_USER=alice SIMCTL_CHILD_TV_PASSWORD=test SIMCTL_CHILD_TV_OPEN=movie:1 \
-      xcrun simctl launch --terminate-running-process booted com.brebond.tipsarr-tv
+      xcrun simctl launch --terminate-running-process booted com.brebond.tipsarr-app
 
 The fake Jellyfin of `dev/run.sh` has no video: playback needs a real Jellyfin. The simulator shows neither HDR nor Dolby Vision: check those on an Apple TV.

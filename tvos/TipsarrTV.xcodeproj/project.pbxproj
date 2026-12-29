@@ -658,7 +658,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.brebond.tipsarr-tv";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.brebond.tipsarr-app";
 				SDKROOT = appletvos;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
@@ -746,7 +746,7 @@
 					"@executable_path/Frameworks",
 				);
 				MARKETING_VERSION = 0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = "com.brebond.tipsarr-tv";
+				PRODUCT_BUNDLE_IDENTIFIER = "com.brebond.tipsarr-app";
 				SDKROOT = appletvos;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
