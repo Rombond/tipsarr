@@ -52,8 +52,6 @@ final class PlayerModel {
     private(set) var subtitleDelay = 0.0
     private(set) var fills = false
     private(set) var chapters: [VideoChapter] = []
-    /// The episodes of the show being played.
-    private(set) var episodes: [JFItem] = []
     /// The file is converted by the server: its sound cannot be reworked here.
     var isConverted: Bool { isTranscode }
 
@@ -274,7 +272,6 @@ final class PlayerModel {
         noticed = nil
         skippedSegment = nil
         chapters = []
-        episodes = []
         subtitleDelay = 0
         video.setSubtitleDelay(0)
         nextDismissed = false
@@ -412,7 +409,6 @@ final class PlayerModel {
             found = try? await client.item(id)
         } else if queue.isEmpty, let series = item.seriesId, let all = try? await client.episodes(series),
                   let index = all.firstIndex(where: { $0.id == item.id }) {
-            if generation == self.generation { episodes = all.filter { $0.mediaSources?.isEmpty == false && $0.parentIndexNumber == item.parentIndexNumber } }
             found = all[(index + 1)...].first { $0.mediaSources?.isEmpty == false }
         }
         guard generation == self.generation else { return }
@@ -648,12 +644,6 @@ final class PlayerModel {
         guard isLoaded, quality != self.quality else { return }
         self.quality = quality
         reopen(audio: audioIndex, subtitle: subtitleIndex ?? -1)
-    }
-
-    /// Another episode of the show.
-    func play(episode: JFItem) {
-        guard let context, episode.id != item?.id else { return }
-        open(PlaybackTarget(itemID: episode.id), context: context)
     }
 
     private func reopen(audio: Int?, subtitle: Int?) {

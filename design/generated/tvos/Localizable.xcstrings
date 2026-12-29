@@ -20200,38 +20200,6 @@
         }
       }
     },
-    "tv.player.chapter": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chapter"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chapitre"
-          }
-        }
-      }
-    },
-    "tv.player.chapters": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chapters"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chapitres"
-          }
-        }
-      }
-    },
     "tv.player.close": {
       "localizations": {
         "en": {

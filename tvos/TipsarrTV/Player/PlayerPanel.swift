@@ -9,8 +9,8 @@ struct PlayerPanel: View {
     @FocusState private var focusedTab: Tab?
     @State private var tabsReached = Date.now
 
-    private enum Tab: Hashable {
-        case info, video, audio, subtitles, chapters, episodes
+    private enum Tab: Hashable, CaseIterable {
+        case info, video, audio, subtitles
 
         var title: LText {
             switch self {
@@ -18,23 +18,14 @@ struct PlayerPanel: View {
             case .video: "tv.player.video"
             case .audio: "tv.player.audio"
             case .subtitles: "tv.player.subtitles"
-            case .chapters: "tv.player.chapters"
-            case .episodes: "tv.episodes"
             }
         }
-    }
-
-    private var tabs: [Tab] {
-        var out: [Tab] = [.info, .video, .audio, .subtitles]
-        if model.chapters.count > 1 { out.append(.chapters) }
-        if model.episodes.count > 1 { out.append(.episodes) }
-        return out
     }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
             HStack(spacing: 0) {
-                ForEach(tabs, id: \.self) { item in
+                ForEach(Tab.allCases, id: \.self) { item in
                     Button { tab = item } label: { Text(item.title) }
                     .buttonStyle(PanelTabStyle(selected: tab == item))
                     .focused($focusedTab, equals: item)
@@ -76,8 +67,6 @@ struct PlayerPanel: View {
         case .video: columns { video }
         case .audio: columns { audio }
         case .subtitles: columns { subtitles }
-        case .chapters: chapters
-        case .episodes: episodes
         }
     }
 
@@ -210,35 +199,6 @@ struct PlayerPanel: View {
         }
         PanelColumn(title: "tv.player.timing") {
             PanelDelay(value: model.subtitleDelay, step: 0.25) { model.setSubtitleDelay($0) }
-        }
-    }
-
-    // MARK: Chapters and episodes
-
-    private var chapters: some View {
-        let current = model.chapters.last { $0.start <= model.time }
-        return ScrollView {
-            TileGrid(items: model.chapters, columns: 3, spacing: 40, rowSpacing: 20) { chapter in
-                let number = (model.chapters.firstIndex(of: chapter) ?? 0) + 1
-                PanelRow(title: chapter.title ?? "\(L10n.string("tv.player.chapter")) \(number)", detail: TimeText.position(chapter.start),
-                         selected: chapter.id == current?.id) {
-                    model.seek(to: chapter.start)
-                    model.panelVisible = false
-                }
-                .frame(width: 560)
-            }
-            .padding(.horizontal, TVLayout.edge).padding(.vertical, 16)
-        }
-    }
-
-    private var episodes: some View {
-        Rail(title: nil, items: model.episodes, start: model.item?.id) { episode in
-            LandscapeTile(title: "\(episode.indexNumber ?? 0). \(episode.name)", progress: episode.progress,
-                          watched: episode.userData?.played == true) {
-                model.play(episode: episode)
-            } artwork: {
-                JellyfinImage(url: context?.jellyfin.imageURL(episode, .primary, maxWidth: 840)) { PosterPlaceholder(title: episode.name) }
-            }
         }
     }
 }
