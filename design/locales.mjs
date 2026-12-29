@@ -1,8 +1,8 @@
 // Reads and checks the translation files in locales/. Shared by build-strings.mjs and check-locales.mjs.
 //
 // locales/languages.json lists the languages (code, name in its own language, TMDB tag). Each language has a folder
-// locales/<code>/ with up to five plain JSON files: web.json (web app), mobile.json (iOS and Android),
-// android.json (Android wording that differs from iOS), ios.json (iOS permission prompts) and server.json (push alert titles).
+// locales/<code>/ with up to six plain JSON files: web.json (web app), mobile.json (iOS and Android),
+// android.json (Android wording that differs from iOS), ios.json (iOS permission prompts), tvos.json (Apple TV) and server.json (push alert titles).
 // English is the source: a language may leave keys out (the text falls back to English) but may not add keys
 // English does not have, and every translation must keep the same {placeholders} and plural forms.
 import fs from 'node:fs';
@@ -11,7 +11,7 @@ import { fileURLToPath } from 'node:url';
 
 export const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 export const localesDir = path.join(root, 'locales');
-export const AREAS = ['web', 'mobile', 'android', 'ios', 'server'];
+export const AREAS = ['web', 'mobile', 'android', 'ios', 'tvos', 'server'];
 
 const readJson = (file, fallback) => {
   if (!fs.existsSync(file)) return fallback;

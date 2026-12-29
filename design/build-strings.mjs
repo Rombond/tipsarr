@@ -47,6 +47,14 @@ fs.writeFileSync(path.join(out, 'Localizable.xcstrings'), JSON.stringify(catalog
 const inExtension = (k) => k.startsWith('push.') || k.startsWith('m.push.') || k === 'req.seasons' || k === 'issue.s_e';
 const extension = { ...catalog, strings: Object.fromEntries(Object.entries(catalog.strings).filter(([k]) => inExtension(k))) };
 fs.writeFileSync(path.join(out, 'NotificationService.xcstrings'), JSON.stringify(extension, null, 2) + '\n');
+// The Apple TV app: the same catalog plus its own texts (locales/<code>/tvos.json), read in place by tvos/project.yml.
+const tv = { ...catalog, strings: { ...catalog.strings } };
+for (const k of Object.keys(loc.byCode.en.tvos).sort()) {
+  const e = toPos(loc.byCode.en.tvos[k]);
+  tv.strings[k] = { ...(e.names.length ? { comment: `placeholders: ${e.names.join(', ')}` } : {}), localizations: Object.fromEntries(codes.filter((c) => loc.byCode[c].tvos[k] !== undefined).map((c) => [c, { stringUnit: { state: 'translated', value: c === 'en' ? e.text : toPos(loc.byCode[c].tvos[k], e.names).text } }])) };
+}
+fs.mkdirSync(path.join(out, 'tvos'), { recursive: true });
+fs.writeFileSync(path.join(out, 'tvos', 'Localizable.xcstrings'), JSON.stringify(tv, null, 2) + '\n');
 console.log(`wrote ${Object.keys(strings.en).length} strings for ${codes.join(', ')}`);
 
 // iOS Info.plist texts (permission prompts) live in locales/<code>/ios.json and become InfoPlist.xcstrings

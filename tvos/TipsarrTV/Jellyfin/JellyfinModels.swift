@@ -1,0 +1,161 @@
+import Foundation
+
+/// One title, season or episode as Jellyfin sends it. Only the fields the app reads.
+struct JFItem: Codable, Sendable, Hashable, Identifiable {
+    var id: String
+    var name: String
+    var type: String
+    var overview: String?
+    var productionYear: Int?
+    var runTimeTicks: Int64?
+    var communityRating: Double?
+    var officialRating: String?
+    var genres: [String]?
+    var indexNumber: Int?
+    var parentIndexNumber: Int?
+    var seriesId: String?
+    var seriesName: String?
+    var seasonId: String?
+    var imageTags: [String: String]?
+    var backdropImageTags: [String]?
+    var parentBackdropItemId: String?
+    var parentBackdropImageTags: [String]?
+    var seriesPrimaryImageTag: String?
+    var providerIds: [String: String]?
+    var userData: JFUserData?
+    var mediaSources: [JFMediaSource]?
+
+    enum CodingKeys: String, CodingKey {
+        case id = "Id", name = "Name", type = "Type", overview = "Overview", productionYear = "ProductionYear"
+        case runTimeTicks = "RunTimeTicks", communityRating = "CommunityRating", officialRating = "OfficialRating"
+        case genres = "Genres", indexNumber = "IndexNumber", parentIndexNumber = "ParentIndexNumber"
+        case seriesId = "SeriesId", seriesName = "SeriesName", seasonId = "SeasonId", imageTags = "ImageTags"
+        case backdropImageTags = "BackdropImageTags", parentBackdropItemId = "ParentBackdropItemId"
+        case parentBackdropImageTags = "ParentBackdropImageTags", seriesPrimaryImageTag = "SeriesPrimaryImageTag"
+        case providerIds = "ProviderIds", userData = "UserData", mediaSources = "MediaSources"
+    }
+
+    var isEpisode: Bool { type == "Episode" }
+    var isSeries: Bool { type == "Series" }
+    var tmdbId: Int? { providerIds?.first { $0.key.lowercased() == "tmdb" }.flatMap { Int($0.value) } }
+    var runtimeSeconds: Double? { runTimeTicks.map(JFTicks.seconds) }
+    var resumeSeconds: Double { JFTicks.seconds(userData?.playbackPositionTicks ?? 0) }
+    /// 0 to 1, nil when never started.
+    var progress: Double? {
+        guard let total = runtimeSeconds, total > 0, resumeSeconds > 0 else { return nil }
+        return min(1, resumeSeconds / total)
+    }
+    /// "S1 E4" for an episode.
+    var episodeCode: String? {
+        guard isEpisode, let season = parentIndexNumber, let episode = indexNumber else { return nil }
+        return "S\(season) E\(episode)"
+    }
+    /// The title to show first: the show for an episode.
+    var headline: String { isEpisode ? (seriesName ?? name) : name }
+}
+
+struct JFUserData: Codable, Sendable, Hashable {
+    var playbackPositionTicks: Int64?
+    var played: Bool?
+    var isFavorite: Bool?
+    var unplayedItemCount: Int?
+
+    enum CodingKeys: String, CodingKey {
+        case playbackPositionTicks = "PlaybackPositionTicks", played = "Played", isFavorite = "IsFavorite"
+        case unplayedItemCount = "UnplayedItemCount"
+    }
+}
+
+struct JFMediaSource: Codable, Sendable, Hashable, Identifiable {
+    var id: String
+    var name: String?
+    var container: String?
+    var size: Int64?
+    var bitrate: Int?
+    var supportsDirectPlay: Bool?
+    var supportsDirectStream: Bool?
+    var transcodingUrl: String?
+    var eTag: String?
+    var defaultAudioStreamIndex: Int?
+    var defaultSubtitleStreamIndex: Int?
+    var mediaStreams: [JFMediaStream]?
+
+    enum CodingKeys: String, CodingKey {
+        case id = "Id", name = "Name", container = "Container", size = "Size", bitrate = "Bitrate"
+        case supportsDirectPlay = "SupportsDirectPlay", supportsDirectStream = "SupportsDirectStream"
+        case transcodingUrl = "TranscodingUrl", eTag = "ETag", mediaStreams = "MediaStreams"
+        case defaultAudioStreamIndex = "DefaultAudioStreamIndex", defaultSubtitleStreamIndex = "DefaultSubtitleStreamIndex"
+    }
+
+    var video: JFMediaStream? { mediaStreams?.first { $0.type == "Video" } }
+    /// Short technical badges: "4K", "Dolby Vision", "Atmos"...
+    var badges: [String] {
+        var out: [String] = []
+        if let video {
+            let width = video.width ?? 0
+            if width >= 3200 { out.append("4K") } else if width >= 1800 { out.append("1080p") } else if width >= 1200 { out.append("720p") }
+            switch video.videoRangeType ?? "" {
+            case let range where range.hasPrefix("DOVI"): out.append("Dolby Vision")
+            case "HDR10Plus": out.append("HDR10+")
+            case "HDR10": out.append("HDR10")
+            case "HLG": out.append("HLG")
+            default: break
+            }
+        }
+        let audio = mediaStreams?.filter { $0.type == "Audio" } ?? []
+        if audio.contains(where: { ($0.profile ?? "").localizedCaseInsensitiveContains("atmos") || ($0.displayTitle ?? "").localizedCaseInsensitiveContains("atmos") }) {
+            out.append("Dolby Atmos")
+        } else if let channels = audio.compactMap(\.channels).max(), channels >= 6 {
+            out.append(channels >= 8 ? "7.1" : "5.1")
+        }
+        return out
+    }
+}
+
+struct JFMediaStream: Codable, Sendable, Hashable {
+    var index: Int
+    var type: String
+    var codec: String?
+    var language: String?
+    var displayTitle: String?
+    var title: String?
+    var profile: String?
+    var width: Int?
+    var height: Int?
+    var channels: Int?
+    var videoRangeType: String?
+    var isDefault: Bool?
+    var isForced: Bool?
+    var isExternal: Bool?
+    var deliveryUrl: String?
+
+    enum CodingKeys: String, CodingKey {
+        case index = "Index", type = "Type", codec = "Codec", language = "Language", displayTitle = "DisplayTitle"
+        case title = "Title", profile = "Profile", width = "Width", height = "Height", channels = "Channels"
+        case videoRangeType = "VideoRangeType", isDefault = "IsDefault", isForced = "IsForced"
+        case isExternal = "IsExternal", deliveryUrl = "DeliveryUrl"
+    }
+}
+
+struct JFPlaybackInfo: Codable, Sendable {
+    var mediaSources: [JFMediaSource]
+    var playSessionId: String?
+    var errorCode: String?
+
+    enum CodingKeys: String, CodingKey {
+        case mediaSources = "MediaSources", playSessionId = "PlaySessionId", errorCode = "ErrorCode"
+    }
+}
+
+struct JFItems: Codable, Sendable {
+    var items: [JFItem]
+    var totalRecordCount: Int?
+
+    enum CodingKeys: String, CodingKey { case items = "Items", totalRecordCount = "TotalRecordCount" }
+}
+
+/// Jellyfin counts time in ticks of 100 ns.
+enum JFTicks {
+    static func seconds(_ ticks: Int64) -> Double { Double(ticks) / 10_000_000 }
+    static func ticks(_ seconds: Double) -> Int64 { seconds.isFinite ? Int64(max(0, seconds) * 10_000_000) : 0 }
+}

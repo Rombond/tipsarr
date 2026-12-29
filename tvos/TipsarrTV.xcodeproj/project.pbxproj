@@ -1,0 +1,763 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		01CF994025272DFF2622336F /* PermissionModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ED83ACC53E3F681CA80A900 /* PermissionModels.swift */; };
+		0522DCD30B084B5D2EC5E1BC /* OpenAPIURLSession in Frameworks */ = {isa = PBXBuildFile; productRef = 7DDEC68A671AFF6C853C8AE9 /* OpenAPIURLSession */; };
+		13BECEC67D1A69D9A6DC774D /* TipsarrAPI+Profile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C137A0825A51B10AD198690 /* TipsarrAPI+Profile.swift */; };
+		1B77584215D37D541DA3D1DC /* JellyfinModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93E57EFE0DB7C18786E2C032 /* JellyfinModels.swift */; };
+		1BBF29D2821301DABF8974B2 /* ProviderMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA3EB0A6951058BEFEC45C4D /* ProviderMark.swift */; };
+		1D3B158C8D5318A1955ECDC0 /* AdminModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D069C2EAD8AEB634825650 /* AdminModels.swift */; };
+		31060FCFBE3BF2EC7E01CFB9 /* PlayerScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DA019BE6D7EF2D6D336E9F9 /* PlayerScreen.swift */; };
+		31763CFC0B3BB5663C4D60A4 /* IssueModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CAAD3E665E38EC0A8A5B328 /* IssueModels.swift */; };
+		335268E1FDEFA6F9876B69FE /* TipsarrAPI+Library.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38FF99C8C9DE7B5A8284716A /* TipsarrAPI+Library.swift */; };
+		335ED92CE7C0BA8CE26A5BE3 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 56887332BD5F07A179E4FACC /* Assets.xcassets */; };
+		3B9185A0CE5B1892C5DAB22D /* RemoteControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5F7411A950921853C03597B8 /* RemoteControl.swift */; };
+		3C0D5D1ACE95B61670D45AF8 /* HomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16C5E30CE7E70F1DDC41A3BF /* HomeScreen.swift */; };
+		3C417E5F1ECDBF1B0D60246B /* ProfileModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE9B3F4D36709104A53D6C08 /* ProfileModels.swift */; };
+		3CD3052CD9C96F85E4B99C4C /* RatingProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ADE380476893D608D513EDB /* RatingProvider.swift */; };
+		447BF67F701641A48C78A67C /* LText.swift in Sources */ = {isa = PBXBuildFile; fileRef = D082AFB085176BC3EBD42399 /* LText.swift */; };
+		48B0C80645503EB7973864A2 /* PersonScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7398AE5C146C6839EDB08D40 /* PersonScreen.swift */; };
+		518E84D9A42F2BBB2D9CDACA /* JellyfinClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF92B34EABF506AF96803AEA /* JellyfinClient.swift */; };
+		5FD851721CD2BE868B16D36C /* TipsarrAPI+Teasers.swift in Sources */ = {isa = PBXBuildFile; fileRef = C08CC0249F9EB9A69FC9FD0B /* TipsarrAPI+Teasers.swift */; };
+		60275FCFA03DE2C980D6D687 /* TipsarrClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = C95E9087617C89C85647C5EE /* TipsarrClient.swift */; };
+		60ABBA594D20F3F4897C31D6 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = EA68E3047512B59ED098C3FD /* Localizable.xcstrings */; };
+		6D4E36C936C887BF40E26A6E /* TipsarrAPI+Issues.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C7BFE403F5AF746CBFF10B6 /* TipsarrAPI+Issues.swift */; };
+		6DAA799E94AE790D5A43EE6A /* openapi-generator-config.yaml in Resources */ = {isa = PBXBuildFile; fileRef = 23DF83E9DE83968124BAA993 /* openapi-generator-config.yaml */; };
+		723B1D53FC393C8C2C933640 /* OpenAPIRuntime in Frameworks */ = {isa = PBXBuildFile; productRef = CFC366BC04821D1765F0C30C /* OpenAPIRuntime */; };
+		749CC6E7091066F68AD2DCCD /* SignInScreens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B89964699615275CB7E3130 /* SignInScreens.swift */; };
+		7A426158C857BB784964329C /* Plural.swift in Sources */ = {isa = PBXBuildFile; fileRef = C029EAD7944B5EC8D2993F39 /* Plural.swift */; };
+		7BAE5FA3BB17B89F51656B48 /* openapi.yaml in Resources */ = {isa = PBXBuildFile; fileRef = D49DCB3C72B2BFD9DB95CE2E /* openapi.yaml */; };
+		80AB901CFCA944CC7161A1C5 /* RequestState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55F91B59FF99ADBF4BAEBCDA /* RequestState.swift */; };
+		814AA2C5BE6B7F798C884C4D /* TVSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 484226ACCCA44E89EC25451A /* TVSession.swift */; };
+		837A751724E1E0E0848DFC1B /* Middleware.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78B29A052DF25C22851B2996 /* Middleware.swift */; };
+		964AC0BD4961C3EC52693A25 /* AetherEngine in Frameworks */ = {isa = PBXBuildFile; productRef = D9F7DD916412EE7A4E268B8E /* AetherEngine */; };
+		9C412A9409B0E9B22B1BC438 /* TipsarrTVApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7AD81545ADDEB8B81A5F7CC /* TipsarrTVApp.swift */; };
+		A46DB38FBE7024243AFB77B4 /* LibraryScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4525B1D83ED3BF21109A73EC /* LibraryScreen.swift */; };
+		A8090A23A43084289DBE9259 /* DiscoverScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94E410D87A7F41146B30D89B /* DiscoverScreen.swift */; };
+		ABF0384EC85F66426225E132 /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A939A1B797FA6AD57FDFF5A /* SettingsScreen.swift */; };
+		AE29EF3A11D6A56CC10DB0CF /* TipsarrAPI+Permissions.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA5B90B0A75F03FC81FFAFF7 /* TipsarrAPI+Permissions.swift */; };
+		B0794D361BC7A4B71A8E3888 /* Tokens.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14D79A549FAC8FDB15EC6016 /* Tokens.swift */; };
+		B1A74F53BAD1DC8F4CC6F599 /* TipsarrAPI+Media.swift in Sources */ = {isa = PBXBuildFile; fileRef = BBCB4BACB85A7F7EE27EFB74 /* TipsarrAPI+Media.swift */; };
+		B62D6252F158F1AB39B61292 /* TipsarrAPI+Discover.swift in Sources */ = {isa = PBXBuildFile; fileRef = B72BE16977A55CC0C214BE57 /* TipsarrAPI+Discover.swift */; };
+		BBEA35AF7D197E71CB022035 /* AppVersion.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2B23494BD6396C651CC3180 /* AppVersion.swift */; };
+		BF50382CCE882CA183E301A3 /* MediaModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5DF370C630512F9B1D930A04 /* MediaModels.swift */; };
+		C0FC410361013438118D3CDE /* APIError.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BB8BEB1C7FCA9C571690F1E /* APIError.swift */; };
+		C34C873B5E78F1F90A31ADB1 /* DebugLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A44F98174A1656DE4B9CB49 /* DebugLaunch.swift */; };
+		C5B056CE86ABBA39F725B7AA /* LibraryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01C76B0F473EC9850EB2ACF0 /* LibraryModels.swift */; };
+		C9CDE4BFA24F65C2AD8E0D72 /* TipsarrAPI+Admin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6400FEE5566442D20779793 /* TipsarrAPI+Admin.swift */; };
+		D3138EA406F2A812A6ED43B7 /* ImageLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6B20A9F0A11F80829FD7B9E /* ImageLoader.swift */; };
+		D7BFA446E6FDE6035B48ABEE /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFD9258E2AEDCE4ACC09657F /* AppSettings.swift */; };
+		DACBE4874302EF215010ED72 /* RequestsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06C5A1C426E7DAC4DC307974 /* RequestsScreen.swift */; };
+		E0EF0180B1A8B5B98C64CF9C /* MediaScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CDF1C9E8D81F961EDF9A844 /* MediaScreen.swift */; };
+		E79FA0A1AB2D017D469A5F20 /* AppContext.swift in Sources */ = {isa = PBXBuildFile; fileRef = C4A0CFCB7B97F58CBDC85584 /* AppContext.swift */; };
+		EB0E186999B479284E5B3190 /* Theme.swift in Sources */ = {isa = PBXBuildFile; fileRef = 755816DC5677AF5A6655D2EF /* Theme.swift */; };
+		F03F327DCCF6EC78740130BA /* SearchScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2A8F66EE4387CEBC2D108570 /* SearchScreen.swift */; };
+		F1554B6E14CBED8F0D382757 /* TipsarrAPI.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0A31C9762B367AD6D614005E /* TipsarrAPI.swift */; };
+		F372F419D377C319DDC0058E /* Navigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3374D238BA7E39FB626F9F3 /* Navigation.swift */; };
+		F619B60A87E19025759761EB /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2B5EFAAE1B6FA168D836892 /* Models.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		01C76B0F473EC9850EB2ACF0 /* LibraryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryModels.swift; sourceTree = "<group>"; };
+		06C5A1C426E7DAC4DC307974 /* RequestsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RequestsScreen.swift; sourceTree = "<group>"; };
+		0A31C9762B367AD6D614005E /* TipsarrAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TipsarrAPI.swift; sourceTree = "<group>"; };
+		0ADE380476893D608D513EDB /* RatingProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RatingProvider.swift; sourceTree = "<group>"; };
+		0BB8BEB1C7FCA9C571690F1E /* APIError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIError.swift; sourceTree = "<group>"; };
+		14D79A549FAC8FDB15EC6016 /* Tokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tokens.swift; sourceTree = "<group>"; };
+		150FA2BAF02A18E63543813F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		1526D34D5A02CAF612E8080F /* TipsarrTV.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TipsarrTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		16C5E30CE7E70F1DDC41A3BF /* HomeScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeScreen.swift; sourceTree = "<group>"; };
+		1B89964699615275CB7E3130 /* SignInScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInScreens.swift; sourceTree = "<group>"; };
+		1C137A0825A51B10AD198690 /* TipsarrAPI+Profile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TipsarrAPI+Profile.swift"; sourceTree = "<group>"; };
+		23DF83E9DE83968124BAA993 /* openapi-generator-config.yaml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = "openapi-generator-config.yaml"; sourceTree = "<group>"; };
+		2A8F66EE4387CEBC2D108570 /* SearchScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchScreen.swift; sourceTree = "<group>"; };
+		2CAAD3E665E38EC0A8A5B328 /* IssueModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueModels.swift; sourceTree = "<group>"; };
+		2CDF1C9E8D81F961EDF9A844 /* MediaScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaScreen.swift; sourceTree = "<group>"; };
+		2DA019BE6D7EF2D6D336E9F9 /* PlayerScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerScreen.swift; sourceTree = "<group>"; };
+		38FF99C8C9DE7B5A8284716A /* TipsarrAPI+Library.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TipsarrAPI+Library.swift"; sourceTree = "<group>"; };
+		3A44F98174A1656DE4B9CB49 /* DebugLaunch.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DebugLaunch.swift; sourceTree = "<group>"; };
+		3C7BFE403F5AF746CBFF10B6 /* TipsarrAPI+Issues.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TipsarrAPI+Issues.swift"; sourceTree = "<group>"; };
+		4525B1D83ED3BF21109A73EC /* LibraryScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryScreen.swift; sourceTree = "<group>"; };
+		484226ACCCA44E89EC25451A /* TVSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TVSession.swift; sourceTree = "<group>"; };
+		4A939A1B797FA6AD57FDFF5A /* SettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsScreen.swift; sourceTree = "<group>"; };
+		55F91B59FF99ADBF4BAEBCDA /* RequestState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RequestState.swift; sourceTree = "<group>"; };
+		56887332BD5F07A179E4FACC /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		5DF370C630512F9B1D930A04 /* MediaModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaModels.swift; sourceTree = "<group>"; };
+		5F7411A950921853C03597B8 /* RemoteControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteControl.swift; sourceTree = "<group>"; };
+		7398AE5C146C6839EDB08D40 /* PersonScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonScreen.swift; sourceTree = "<group>"; };
+		755816DC5677AF5A6655D2EF /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		78B29A052DF25C22851B2996 /* Middleware.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Middleware.swift; sourceTree = "<group>"; };
+		93E57EFE0DB7C18786E2C032 /* JellyfinModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinModels.swift; sourceTree = "<group>"; };
+		94E410D87A7F41146B30D89B /* DiscoverScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoverScreen.swift; sourceTree = "<group>"; };
+		9ED83ACC53E3F681CA80A900 /* PermissionModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionModels.swift; sourceTree = "<group>"; };
+		A2B23494BD6396C651CC3180 /* AppVersion.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppVersion.swift; sourceTree = "<group>"; };
+		A6B20A9F0A11F80829FD7B9E /* ImageLoader.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageLoader.swift; sourceTree = "<group>"; };
+		B1D069C2EAD8AEB634825650 /* AdminModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AdminModels.swift; sourceTree = "<group>"; };
+		B3374D238BA7E39FB626F9F3 /* Navigation.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Navigation.swift; sourceTree = "<group>"; };
+		B72BE16977A55CC0C214BE57 /* TipsarrAPI+Discover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TipsarrAPI+Discover.swift"; sourceTree = "<group>"; };
+		BA3EB0A6951058BEFEC45C4D /* ProviderMark.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProviderMark.swift; sourceTree = "<group>"; };
+		BBCB4BACB85A7F7EE27EFB74 /* TipsarrAPI+Media.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TipsarrAPI+Media.swift"; sourceTree = "<group>"; };
+		C029EAD7944B5EC8D2993F39 /* Plural.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Plural.swift; sourceTree = "<group>"; };
+		C08CC0249F9EB9A69FC9FD0B /* TipsarrAPI+Teasers.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TipsarrAPI+Teasers.swift"; sourceTree = "<group>"; };
+		C4A0CFCB7B97F58CBDC85584 /* AppContext.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppContext.swift; sourceTree = "<group>"; };
+		C6400FEE5566442D20779793 /* TipsarrAPI+Admin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TipsarrAPI+Admin.swift"; sourceTree = "<group>"; };
+		C7AD81545ADDEB8B81A5F7CC /* TipsarrTVApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TipsarrTVApp.swift; sourceTree = "<group>"; };
+		C95E9087617C89C85647C5EE /* TipsarrClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TipsarrClient.swift; sourceTree = "<group>"; };
+		CFD9258E2AEDCE4ACC09657F /* AppSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettings.swift; sourceTree = "<group>"; };
+		D082AFB085176BC3EBD42399 /* LText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LText.swift; sourceTree = "<group>"; };
+		D49DCB3C72B2BFD9DB95CE2E /* openapi.yaml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = openapi.yaml; sourceTree = "<group>"; };
+		DF92B34EABF506AF96803AEA /* JellyfinClient.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinClient.swift; sourceTree = "<group>"; };
+		EA68E3047512B59ED098C3FD /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		F2B5EFAAE1B6FA168D836892 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
+		FA5B90B0A75F03FC81FFAFF7 /* TipsarrAPI+Permissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TipsarrAPI+Permissions.swift"; sourceTree = "<group>"; };
+		FE9B3F4D36709104A53D6C08 /* ProfileModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileModels.swift; sourceTree = "<group>"; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		CD3A37310F402A8684A509EC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				723B1D53FC393C8C2C933640 /* OpenAPIRuntime in Frameworks */,
+				0522DCD30B084B5D2EC5E1BC /* OpenAPIURLSession in Frameworks */,
+				964AC0BD4961C3EC52693A25 /* AetherEngine in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		032BE8BAC4320C799CEFD65E /* Auth */ = {
+			isa = PBXGroup;
+			children = (
+				A2B23494BD6396C651CC3180 /* AppVersion.swift */,
+			);
+			name = Auth;
+			path = ../ios/Tipsarr/Tipsarr/Core/Auth;
+			sourceTree = "<group>";
+		};
+		1798FABE6589CD9637C670CA /* TipsarrTV */ = {
+			isa = PBXGroup;
+			children = (
+				56887332BD5F07A179E4FACC /* Assets.xcassets */,
+				150FA2BAF02A18E63543813F /* Info.plist */,
+				E2D9FCA3F0D4BCC582B52231 /* App */,
+				769493090670303EE9ECA31D /* DesignSystem */,
+				3ABD4ABA97075BBE788B0D75 /* Features */,
+				292ACCD028CCCDF29E60F18C /* Jellyfin */,
+				8E8CEF9ABAA057B7556EB9C8 /* Player */,
+			);
+			path = TipsarrTV;
+			sourceTree = "<group>";
+		};
+		292ACCD028CCCDF29E60F18C /* Jellyfin */ = {
+			isa = PBXGroup;
+			children = (
+				DF92B34EABF506AF96803AEA /* JellyfinClient.swift */,
+				93E57EFE0DB7C18786E2C032 /* JellyfinModels.swift */,
+			);
+			path = Jellyfin;
+			sourceTree = "<group>";
+		};
+		32432461A33EB23F2410C1E7 /* Discover */ = {
+			isa = PBXGroup;
+			children = (
+				94E410D87A7F41146B30D89B /* DiscoverScreen.swift */,
+			);
+			path = Discover;
+			sourceTree = "<group>";
+		};
+		3ABD4ABA97075BBE788B0D75 /* Features */ = {
+			isa = PBXGroup;
+			children = (
+				EEC9412E3FB540E5596372CC /* Detail */,
+				32432461A33EB23F2410C1E7 /* Discover */,
+				BCBE37F30C1B1634810D61C4 /* Home */,
+				3DB28F6E2552FF774AE4416E /* Library */,
+				8075CD57AF63D7F39A4AF8B3 /* Requests */,
+				8B7B0D86F9370DD02E398709 /* Search */,
+				97E0FE2E953E02199EAA3656 /* Settings */,
+				C1F46F249E2DC5C612FB4E3B /* SignIn */,
+			);
+			path = Features;
+			sourceTree = "<group>";
+		};
+		3DB28F6E2552FF774AE4416E /* Library */ = {
+			isa = PBXGroup;
+			children = (
+				4525B1D83ED3BF21109A73EC /* LibraryScreen.swift */,
+			);
+			path = Library;
+			sourceTree = "<group>";
+		};
+		4214BE7AC2FA0457BF5FE698 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				1526D34D5A02CAF612E8080F /* TipsarrTV.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		769493090670303EE9ECA31D /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				755816DC5677AF5A6655D2EF /* Theme.swift */,
+			);
+			path = DesignSystem;
+			sourceTree = "<group>";
+		};
+		8075CD57AF63D7F39A4AF8B3 /* Requests */ = {
+			isa = PBXGroup;
+			children = (
+				06C5A1C426E7DAC4DC307974 /* RequestsScreen.swift */,
+			);
+			path = Requests;
+			sourceTree = "<group>";
+		};
+		891A8AF81E03108440131624 /* DesignSystem */ = {
+			isa = PBXGroup;
+			children = (
+				BA3EB0A6951058BEFEC45C4D /* ProviderMark.swift */,
+				55F91B59FF99ADBF4BAEBCDA /* RequestState.swift */,
+				14D79A549FAC8FDB15EC6016 /* Tokens.swift */,
+			);
+			name = DesignSystem;
+			path = ../ios/Tipsarr/Tipsarr/DesignSystem;
+			sourceTree = "<group>";
+		};
+		8B516EB9139248508B056DAC /* Images */ = {
+			isa = PBXGroup;
+			children = (
+				A6B20A9F0A11F80829FD7B9E /* ImageLoader.swift */,
+			);
+			name = Images;
+			path = ../ios/Tipsarr/Tipsarr/Core/Images;
+			sourceTree = "<group>";
+		};
+		8B7B0D86F9370DD02E398709 /* Search */ = {
+			isa = PBXGroup;
+			children = (
+				2A8F66EE4387CEBC2D108570 /* SearchScreen.swift */,
+			);
+			path = Search;
+			sourceTree = "<group>";
+		};
+		8D1B0DA072830508B8BF4402 /* API */ = {
+			isa = PBXGroup;
+			children = (
+				B1D069C2EAD8AEB634825650 /* AdminModels.swift */,
+				0BB8BEB1C7FCA9C571690F1E /* APIError.swift */,
+				2CAAD3E665E38EC0A8A5B328 /* IssueModels.swift */,
+				01C76B0F473EC9850EB2ACF0 /* LibraryModels.swift */,
+				5DF370C630512F9B1D930A04 /* MediaModels.swift */,
+				78B29A052DF25C22851B2996 /* Middleware.swift */,
+				F2B5EFAAE1B6FA168D836892 /* Models.swift */,
+				23DF83E9DE83968124BAA993 /* openapi-generator-config.yaml */,
+				D49DCB3C72B2BFD9DB95CE2E /* openapi.yaml */,
+				9ED83ACC53E3F681CA80A900 /* PermissionModels.swift */,
+				FE9B3F4D36709104A53D6C08 /* ProfileModels.swift */,
+				0A31C9762B367AD6D614005E /* TipsarrAPI.swift */,
+				C6400FEE5566442D20779793 /* TipsarrAPI+Admin.swift */,
+				B72BE16977A55CC0C214BE57 /* TipsarrAPI+Discover.swift */,
+				3C7BFE403F5AF746CBFF10B6 /* TipsarrAPI+Issues.swift */,
+				38FF99C8C9DE7B5A8284716A /* TipsarrAPI+Library.swift */,
+				BBCB4BACB85A7F7EE27EFB74 /* TipsarrAPI+Media.swift */,
+				FA5B90B0A75F03FC81FFAFF7 /* TipsarrAPI+Permissions.swift */,
+				1C137A0825A51B10AD198690 /* TipsarrAPI+Profile.swift */,
+				C08CC0249F9EB9A69FC9FD0B /* TipsarrAPI+Teasers.swift */,
+				C95E9087617C89C85647C5EE /* TipsarrClient.swift */,
+			);
+			name = API;
+			path = ../ios/Tipsarr/Tipsarr/Core/API;
+			sourceTree = "<group>";
+		};
+		8E8CEF9ABAA057B7556EB9C8 /* Player */ = {
+			isa = PBXGroup;
+			children = (
+				2DA019BE6D7EF2D6D336E9F9 /* PlayerScreen.swift */,
+				5F7411A950921853C03597B8 /* RemoteControl.swift */,
+			);
+			path = Player;
+			sourceTree = "<group>";
+		};
+		97E0FE2E953E02199EAA3656 /* Settings */ = {
+			isa = PBXGroup;
+			children = (
+				4A939A1B797FA6AD57FDFF5A /* SettingsScreen.swift */,
+			);
+			path = Settings;
+			sourceTree = "<group>";
+		};
+		9F9F9ED826F0F13139DEA80E = {
+			isa = PBXGroup;
+			children = (
+				8D1B0DA072830508B8BF4402 /* API */,
+				032BE8BAC4320C799CEFD65E /* Auth */,
+				891A8AF81E03108440131624 /* DesignSystem */,
+				8B516EB9139248508B056DAC /* Images */,
+				AFDBAD1510513A4300B95E94 /* Support */,
+				1798FABE6589CD9637C670CA /* TipsarrTV */,
+				F7EC9A36C7C68D78C03EC433 /* tvos */,
+				4214BE7AC2FA0457BF5FE698 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		AFDBAD1510513A4300B95E94 /* Support */ = {
+			isa = PBXGroup;
+			children = (
+				C4A0CFCB7B97F58CBDC85584 /* AppContext.swift */,
+				CFD9258E2AEDCE4ACC09657F /* AppSettings.swift */,
+				D082AFB085176BC3EBD42399 /* LText.swift */,
+				C029EAD7944B5EC8D2993F39 /* Plural.swift */,
+				0ADE380476893D608D513EDB /* RatingProvider.swift */,
+			);
+			name = Support;
+			path = ../ios/Tipsarr/Tipsarr/Core/Support;
+			sourceTree = "<group>";
+		};
+		BCBE37F30C1B1634810D61C4 /* Home */ = {
+			isa = PBXGroup;
+			children = (
+				16C5E30CE7E70F1DDC41A3BF /* HomeScreen.swift */,
+			);
+			path = Home;
+			sourceTree = "<group>";
+		};
+		C1F46F249E2DC5C612FB4E3B /* SignIn */ = {
+			isa = PBXGroup;
+			children = (
+				1B89964699615275CB7E3130 /* SignInScreens.swift */,
+			);
+			path = SignIn;
+			sourceTree = "<group>";
+		};
+		E2D9FCA3F0D4BCC582B52231 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				3A44F98174A1656DE4B9CB49 /* DebugLaunch.swift */,
+				B3374D238BA7E39FB626F9F3 /* Navigation.swift */,
+				C7AD81545ADDEB8B81A5F7CC /* TipsarrTVApp.swift */,
+				484226ACCCA44E89EC25451A /* TVSession.swift */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		EEC9412E3FB540E5596372CC /* Detail */ = {
+			isa = PBXGroup;
+			children = (
+				2CDF1C9E8D81F961EDF9A844 /* MediaScreen.swift */,
+				7398AE5C146C6839EDB08D40 /* PersonScreen.swift */,
+			);
+			path = Detail;
+			sourceTree = "<group>";
+		};
+		F7EC9A36C7C68D78C03EC433 /* tvos */ = {
+			isa = PBXGroup;
+			children = (
+				EA68E3047512B59ED098C3FD /* Localizable.xcstrings */,
+			);
+			name = tvos;
+			path = ../design/generated/tvos;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A04C85F38BDF3EBF44788291 /* TipsarrTV */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 55B0A7114251720B6C6BE0EA /* Build configuration list for PBXNativeTarget "TipsarrTV" */;
+			buildPhases = (
+				54BF9BF3AB8974B6C7679F35 /* Sources */,
+				71ABA4015DB4DFCA549A040F /* Resources */,
+				CD3A37310F402A8684A509EC /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				37106EBD5F3102D376DA8505 /* PBXTargetDependency */,
+			);
+			name = TipsarrTV;
+			packageProductDependencies = (
+				CFC366BC04821D1765F0C30C /* OpenAPIRuntime */,
+				7DDEC68A671AFF6C853C8AE9 /* OpenAPIURLSession */,
+				D9F7DD916412EE7A4E268B8E /* AetherEngine */,
+			);
+			productName = TipsarrTV;
+			productReference = 1526D34D5A02CAF612E8080F /* TipsarrTV.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		BDDB4D1EB107E0A0B596607B /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1430;
+				TargetAttributes = {
+					A04C85F38BDF3EBF44788291 = {
+						DevelopmentTeam = HB5P3BML86;
+						ProvisioningStyle = Automatic;
+					};
+				};
+			};
+			buildConfigurationList = F0FB7C9EC4B0E10643A1C382 /* Build configuration list for PBXProject "TipsarrTV" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = 9F9F9ED826F0F13139DEA80E;
+			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				EADF60B7A536AFF7B48092AD /* XCRemoteSwiftPackageReference "AetherEngine" */,
+				4E2E4972A58E131E15D79FF1 /* XCRemoteSwiftPackageReference "swift-openapi-generator" */,
+				3349448324E944CC82758512 /* XCRemoteSwiftPackageReference "swift-openapi-runtime" */,
+				B75024F65FCD52D77052DC2C /* XCRemoteSwiftPackageReference "swift-openapi-urlsession" */,
+			);
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 4214BE7AC2FA0457BF5FE698 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A04C85F38BDF3EBF44788291 /* TipsarrTV */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		71ABA4015DB4DFCA549A040F /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				335ED92CE7C0BA8CE26A5BE3 /* Assets.xcassets in Resources */,
+				60ABBA594D20F3F4897C31D6 /* Localizable.xcstrings in Resources */,
+				6DAA799E94AE790D5A43EE6A /* openapi-generator-config.yaml in Resources */,
+				7BAE5FA3BB17B89F51656B48 /* openapi.yaml in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		54BF9BF3AB8974B6C7679F35 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				C0FC410361013438118D3CDE /* APIError.swift in Sources */,
+				1D3B158C8D5318A1955ECDC0 /* AdminModels.swift in Sources */,
+				E79FA0A1AB2D017D469A5F20 /* AppContext.swift in Sources */,
+				D7BFA446E6FDE6035B48ABEE /* AppSettings.swift in Sources */,
+				BBEA35AF7D197E71CB022035 /* AppVersion.swift in Sources */,
+				C34C873B5E78F1F90A31ADB1 /* DebugLaunch.swift in Sources */,
+				A8090A23A43084289DBE9259 /* DiscoverScreen.swift in Sources */,
+				3C0D5D1ACE95B61670D45AF8 /* HomeScreen.swift in Sources */,
+				D3138EA406F2A812A6ED43B7 /* ImageLoader.swift in Sources */,
+				31763CFC0B3BB5663C4D60A4 /* IssueModels.swift in Sources */,
+				518E84D9A42F2BBB2D9CDACA /* JellyfinClient.swift in Sources */,
+				1B77584215D37D541DA3D1DC /* JellyfinModels.swift in Sources */,
+				447BF67F701641A48C78A67C /* LText.swift in Sources */,
+				C5B056CE86ABBA39F725B7AA /* LibraryModels.swift in Sources */,
+				A46DB38FBE7024243AFB77B4 /* LibraryScreen.swift in Sources */,
+				BF50382CCE882CA183E301A3 /* MediaModels.swift in Sources */,
+				E0EF0180B1A8B5B98C64CF9C /* MediaScreen.swift in Sources */,
+				837A751724E1E0E0848DFC1B /* Middleware.swift in Sources */,
+				F619B60A87E19025759761EB /* Models.swift in Sources */,
+				F372F419D377C319DDC0058E /* Navigation.swift in Sources */,
+				01CF994025272DFF2622336F /* PermissionModels.swift in Sources */,
+				48B0C80645503EB7973864A2 /* PersonScreen.swift in Sources */,
+				31060FCFBE3BF2EC7E01CFB9 /* PlayerScreen.swift in Sources */,
+				7A426158C857BB784964329C /* Plural.swift in Sources */,
+				3C417E5F1ECDBF1B0D60246B /* ProfileModels.swift in Sources */,
+				1BBF29D2821301DABF8974B2 /* ProviderMark.swift in Sources */,
+				3CD3052CD9C96F85E4B99C4C /* RatingProvider.swift in Sources */,
+				3B9185A0CE5B1892C5DAB22D /* RemoteControl.swift in Sources */,
+				80AB901CFCA944CC7161A1C5 /* RequestState.swift in Sources */,
+				DACBE4874302EF215010ED72 /* RequestsScreen.swift in Sources */,
+				F03F327DCCF6EC78740130BA /* SearchScreen.swift in Sources */,
+				ABF0384EC85F66426225E132 /* SettingsScreen.swift in Sources */,
+				749CC6E7091066F68AD2DCCD /* SignInScreens.swift in Sources */,
+				814AA2C5BE6B7F798C884C4D /* TVSession.swift in Sources */,
+				EB0E186999B479284E5B3190 /* Theme.swift in Sources */,
+				C9CDE4BFA24F65C2AD8E0D72 /* TipsarrAPI+Admin.swift in Sources */,
+				B62D6252F158F1AB39B61292 /* TipsarrAPI+Discover.swift in Sources */,
+				6D4E36C936C887BF40E26A6E /* TipsarrAPI+Issues.swift in Sources */,
+				335268E1FDEFA6F9876B69FE /* TipsarrAPI+Library.swift in Sources */,
+				B1A74F53BAD1DC8F4CC6F599 /* TipsarrAPI+Media.swift in Sources */,
+				AE29EF3A11D6A56CC10DB0CF /* TipsarrAPI+Permissions.swift in Sources */,
+				13BECEC67D1A69D9A6DC774D /* TipsarrAPI+Profile.swift in Sources */,
+				5FD851721CD2BE868B16D36C /* TipsarrAPI+Teasers.swift in Sources */,
+				F1554B6E14CBED8F0D382757 /* TipsarrAPI.swift in Sources */,
+				60275FCFA03DE2C980D6D687 /* TipsarrClient.swift in Sources */,
+				9C412A9409B0E9B22B1BC438 /* TipsarrTVApp.swift in Sources */,
+				B0794D361BC7A4B71A8E3888 /* Tokens.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		37106EBD5F3102D376DA8505 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			productRef = 6EB348F02007DB0DEB1BF4F8 /* OpenAPIGenerator */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		754AE3913E341BB0EFE9EEDC /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = HB5P3BML86;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				INFOPLIST_FILE = TipsarrTV/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.brebond.tipsarr-tv";
+				SDKROOT = appletvos;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 3;
+			};
+			name = Release;
+		};
+		785A3D6187BC9F9D7BED085A /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TVOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Debug;
+		};
+		B3F92BF69CDB9E59E874CC6E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = "App Icon & Top Shelf Image";
+				ASSETCATALOG_COMPILER_LAUNCHIMAGE_NAME = LaunchImage;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = HB5P3BML86;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				INFOPLIST_FILE = TipsarrTV/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.brebond.tipsarr-tv";
+				SDKROOT = appletvos;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 3;
+			};
+			name = Debug;
+		};
+		BF7081B50A4963D4C335D3B4 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = appletvos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TVOS_DEPLOYMENT_TARGET = 26.0;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		55B0A7114251720B6C6BE0EA /* Build configuration list for PBXNativeTarget "TipsarrTV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B3F92BF69CDB9E59E874CC6E /* Debug */,
+				754AE3913E341BB0EFE9EEDC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		F0FB7C9EC4B0E10643A1C382 /* Build configuration list for PBXProject "TipsarrTV" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				785A3D6187BC9F9D7BED085A /* Debug */,
+				BF7081B50A4963D4C335D3B4 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		3349448324E944CC82758512 /* XCRemoteSwiftPackageReference "swift-openapi-runtime" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-openapi-runtime";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.13.0;
+			};
+		};
+		4E2E4972A58E131E15D79FF1 /* XCRemoteSwiftPackageReference "swift-openapi-generator" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-openapi-generator";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.14.0;
+			};
+		};
+		B75024F65FCD52D77052DC2C /* XCRemoteSwiftPackageReference "swift-openapi-urlsession" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/swift-openapi-urlsession";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 1.3.2;
+			};
+		};
+		EADF60B7A536AFF7B48092AD /* XCRemoteSwiftPackageReference "AetherEngine" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/superuser404notfound/AetherEngine";
+			requirement = {
+				kind = exactVersion;
+				version = 7.87.0;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		6EB348F02007DB0DEB1BF4F8 /* OpenAPIGenerator */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 4E2E4972A58E131E15D79FF1 /* XCRemoteSwiftPackageReference "swift-openapi-generator" */;
+			productName = "plugin:OpenAPIGenerator";
+		};
+		7DDEC68A671AFF6C853C8AE9 /* OpenAPIURLSession */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = B75024F65FCD52D77052DC2C /* XCRemoteSwiftPackageReference "swift-openapi-urlsession" */;
+			productName = OpenAPIURLSession;
+		};
+		CFC366BC04821D1765F0C30C /* OpenAPIRuntime */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 3349448324E944CC82758512 /* XCRemoteSwiftPackageReference "swift-openapi-runtime" */;
+			productName = OpenAPIRuntime;
+		};
+		D9F7DD916412EE7A4E268B8E /* AetherEngine */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = EADF60B7A536AFF7B48092AD /* XCRemoteSwiftPackageReference "AetherEngine" */;
+			productName = AetherEngine;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = BDDB4D1EB107E0A0B596607B /* Project object */;
+}

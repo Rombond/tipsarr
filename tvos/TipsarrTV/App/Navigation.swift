@@ -1,0 +1,44 @@
+import Observation
+import SwiftUI
+
+/// Everything a screen can push. Destinations are registered once, in `tvDestinations()`.
+enum TVRoute: Hashable {
+    /// A title by its TMDB id, in the library or not.
+    case media(MediaRoute)
+    /// A Jellyfin title without a TMDB id: playable, but nothing to request.
+    case libraryItem(JFItem)
+    case person(PersonRoute)
+}
+
+/// Asks for playback from anywhere; `RootView` shows the player over the app.
+struct PlaybackRequest: Identifiable, Equatable {
+    let id = UUID()
+    /// A movie or an episode (never a show).
+    var itemID: String
+    /// Seconds; nil resumes where Jellyfin says.
+    var startAt: Double?
+    /// Remote control only: tracks asked for by `PlayNow`, as Jellyfin stream indexes.
+    var audioIndex: Int?
+    var subtitleIndex: Int?
+}
+
+@MainActor @Observable
+final class PlaybackCenter {
+    var request: PlaybackRequest?
+    /// Goes up when playback ends, so screens can reload progress.
+    private(set) var finishedCount = 0
+
+    func play(_ itemID: String, startAt: Double? = nil, audioIndex: Int? = nil, subtitleIndex: Int? = nil) {
+        request = PlaybackRequest(itemID: itemID, startAt: startAt, audioIndex: audioIndex, subtitleIndex: subtitleIndex)
+    }
+
+    func finished() {
+        request = nil
+        finishedCount += 1
+    }
+}
+
+extension EnvironmentValues {
+    /// Set on every signed-in screen.
+    @Entry var tvContext: TVContext? = nil
+}
