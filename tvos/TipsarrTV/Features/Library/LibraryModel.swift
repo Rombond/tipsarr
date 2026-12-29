@@ -35,16 +35,15 @@ struct LibraryOptions: Codable, Equatable, Sendable {
     private static func key(_ id: String) -> String { "library.\(id)" }
 
     static func load(_ library: JFLibrary) -> LibraryOptions {
-        if let data = UserDefaults.standard.data(forKey: key(library.id)),
-           let saved = try? JSONDecoder().decode(LibraryOptions.self, from: data) { return saved }
+        if let saved: LibraryOptions = SyncedStore.value(key(library.id)) { return saved }
         // A saga reads in order of release.
         return library.kind == .saga ? LibraryOptions(sort: .year, descending: false) : LibraryOptions()
     }
 
     func save(_ library: JFLibrary) {
         // Sagas and folders are too many to remember.
-        guard library.isTopLevel, let data = try? JSONEncoder().encode(self) else { return }
-        UserDefaults.standard.set(data, forKey: Self.key(library.id))
+        guard library.isTopLevel else { return }
+        SyncedStore.set(self, Self.key(library.id))
     }
 }
 

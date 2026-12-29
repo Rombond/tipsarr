@@ -1,10 +1,16 @@
 import SwiftUI
 
-/// What can be watched now, from Jellyfin, and the watchlist, from Tipsarr.
+/// What can be watched now, in the rows the person chose.
 struct HomeScreen: View {
     @Environment(\.tvContext) private var context
     @Environment(PlaybackCenter.self) private var playback
+    @Environment(HomeLayoutStore.self) private var home
     @State private var model = HomeModel()
+
+    private struct Trigger: Equatable {
+        var finished: Int
+        var layout: HomeLayout
+    }
 
     var body: some View {
         Group {
@@ -13,18 +19,15 @@ struct HomeScreen: View {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             case .failed:
                 MessageView(symbol: "wifi.exclamationmark", title: "m.connect.unreachable", retry: retry)
-            case .empty where model.watchlist.isEmpty:
+            case .empty:
                 MessageView(symbol: "play.tv", title: "tv.home.empty", message: "tv.home.empty_hint", retry: retry)
-            case .loaded, .empty:
+            case .loaded:
                 content
             }
         }
-        .task(id: playback.finishedCount) {
-            guard let jellyfin = context?.jellyfin else { return }
-            await model.refresh(jellyfin, finishedCount: playback.finishedCount)
-        }
-        .task {
-            if let api = context?.api { await model.loadWatchlist(api) }
+        .task(id: Trigger(finished: playback.finishedCount, layout: home.layout)) {
+            guard let context else { return }
+            await model.refresh(context, home.layout, finishedCount: playback.finishedCount)
         }
     }
 
@@ -35,9 +38,7 @@ struct HomeScreen: View {
                 HomeHeader(model: model)
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
-                        ForEach(model.rails.filter(\.isStarted)) { HomeRailView(rail: $0, model: model) }
-                        if !model.watchlist.isEmpty { WatchlistRail(model: model) }
-                        ForEach(model.rails.filter { !$0.isStarted }) { HomeRailView(rail: $0, model: model) }
+                        ForEach(model.rails) { HomeRailView(rail: $0, model: model) }
                     }
                     .scrollTargetLayout()
                 }
@@ -50,8 +51,8 @@ struct HomeScreen: View {
     }
 
     private func retry() {
-        guard let jellyfin = context?.jellyfin else { return }
-        Task { await model.retry(jellyfin) }
+        guard let context else { return }
+        Task { await model.retry(context, home.layout) }
     }
 }
 
@@ -71,7 +72,7 @@ private struct HomeBackdrop: View {
         switch model.featured {
         case .library(let item):
             return await load(context.jellyfin.imageURL(item, .backdrop, maxWidth: 1920), token: "")
-        case .saved(let item):
+        case .tipsarr(let item):
             // The watchlist comes without backdrops: the title's page has it.
             var path = item.backdropPath
             if path == nil { path = try? await context.api.detail(item.type, id: item.tmdbId).backdropPath }
@@ -142,14 +143,14 @@ private struct HomeHeader: View {
     private func headline(_ title: HomeTitle) -> String {
         switch title {
         case .library(let item): item.headline
-        case .saved(let item): item.title
+        case .tipsarr(let item): item.title
         }
     }
 
     private func facts(_ title: HomeTitle) -> String {
         switch title {
         case .library(let item): facts(item)
-        case .saved(let item): [item.releaseYear, item.state.map { $0.title.resolved }].compactMap { $0 }.joined(separator: " · ")
+        case .tipsarr(let item): [item.releaseYear, item.state.map { $0.title.resolved }].compactMap { $0 }.joined(separator: " · ")
         }
     }
 
@@ -164,70 +165,68 @@ private struct HomeHeader: View {
     }
 }
 
-/// The titles saved with the bookmark, in the library or not.
-private struct WatchlistRail: View {
-    let model: HomeModel
-    @Environment(\.tvContext) private var context
-    @Environment(\.openRoute) private var openRoute
-    @State private var failed = false
-
-    var body: some View {
-        Rail(title: "watchlist.title", items: model.watchlist, onFocus: { model.focused = .saved($0) }) { item in
-            PosterTile(title: item.title, subtitle: item.releaseYear, state: RequestMarks.shared.state(of: item)) {
-                openRoute(.media(item.route))
-            } artwork: {
-                RemoteImage(path: item.posterPath, size: .w500) { PosterPlaceholder(title: item.title) }
-            }
-            .contextMenu {
-                Button { remove(item) } label: { Label("watchlist.remove", systemImage: "bookmark.slash") }
-            }
-        }
-        .alert(Text("m.connect.unreachable"), isPresented: $failed) {}
-    }
-
-    private func remove(_ item: MediaItem) {
-        guard let api = context?.api else { return }
-        Task {
-            do { try await model.removeFromWatchlist(item, api) } catch { failed = true }
-        }
-    }
-}
-
 private struct HomeRailView: View {
     let rail: HomeRail
     let model: HomeModel
     @Environment(\.tvContext) private var context
     @Environment(\.openRoute) private var openRoute
     @Environment(PlaybackCenter.self) private var playback
+    @Environment(HomeLayoutStore.self) private var home
     @State private var failed = false
 
     var body: some View {
-        Rail(title: rail.kind.title, items: rail.items, onFocus: { model.focused = .library($0) }) { item in
-            tile(item).contextMenu { menu(item) }
+        Rail(title: rail.row.title, items: rail.items, onFocus: { model.focused = $0 }) { title in
+            switch title {
+            case .library(let item): tile(item).contextMenu { menu(item) }
+            case .tipsarr(let item): tile(item)
+            }
         }
         .alert(Text("m.connect.unreachable"), isPresented: $failed) {}
     }
 
+    /// Wide tiles where the next thing to watch matters more than the title, and for home videos.
+    private var isWide: Bool {
+        switch rail.row {
+        case .resume, .nextUp: true
+        case .library(let library): library.isWide
+        default: false
+        }
+    }
+
     @ViewBuilder private func tile(_ item: JFItem) -> some View {
-        switch rail.kind {
-        case .resume, .nextUp:
+        if isWide {
             LandscapeTile(title: item.headline, subtitle: subtitle(item), progress: item.progress) {
                 openRoute(TVRoute(item))
             } artwork: {
                 JellyfinImage(url: context?.jellyfin.wideURL(item)) { PosterPlaceholder(title: item.headline) }
             }
-        case .movies, .shows:
-            PosterTile(title: item.name, subtitle: item.productionYear.map(String.init), progress: item.progress,
-                       unwatched: item.userData?.played != true) {
+        } else {
+            PosterTile(title: item.headline, subtitle: item.episodeCode ?? item.productionYear.map(String.init), progress: item.progress,
+                       unwatched: !item.isSaga && item.userData?.played != true) {
                 openRoute(TVRoute(item))
             } artwork: {
-                JellyfinImage(url: context?.jellyfin.posterURL(item)) { PosterPlaceholder(title: item.name) }
+                JellyfinImage(url: context?.jellyfin.posterURL(item)) { PosterPlaceholder(title: item.headline) }
             }
         }
     }
 
+    @ViewBuilder private func tile(_ item: MediaItem) -> some View {
+        let poster = PosterTile(title: item.title, subtitle: item.releaseYear, state: RequestMarks.shared.state(of: item)) {
+            openRoute(.media(item.route))
+        } artwork: {
+            RemoteImage(path: item.posterPath, size: .w500) { PosterPlaceholder(title: item.title) }
+        }
+        if rail.row == .watchlist {
+            poster.contextMenu {
+                Button { remove(item) } label: { Label("watchlist.remove", systemImage: "bookmark.slash") }
+            }
+        } else {
+            poster
+        }
+    }
+
     @ViewBuilder private func menu(_ item: JFItem) -> some View {
-        if !item.isSeries {
+        if !item.isSeries, !item.isSaga {
             Button { playback.play(item.id) } label: { Label { Text("tv.play") } icon: { Image(systemName: "play") } }
         }
         if item.progress != nil {
@@ -250,14 +249,21 @@ private struct HomeRailView: View {
     }
 
     private func setWatched(_ watched: Bool, _ item: JFItem) {
-        guard let jellyfin = context?.jellyfin else { return }
+        guard let context else { return }
         Task {
             do {
-                try await jellyfin.setPlayed(watched, itemID: item.id)
-                await model.load(jellyfin)
+                try await context.jellyfin.setPlayed(watched, itemID: item.id)
+                await model.load(context, home.layout)
             } catch {
                 failed = true
             }
+        }
+    }
+
+    private func remove(_ item: MediaItem) {
+        guard let api = context?.api else { return }
+        Task {
+            do { try await model.removeFromWatchlist(item, api) } catch { failed = true }
         }
     }
 }

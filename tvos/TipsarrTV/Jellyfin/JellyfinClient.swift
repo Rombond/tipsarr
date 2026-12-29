@@ -127,12 +127,22 @@ struct JellyfinClient: Sendable, Equatable {
         return page.items
     }
 
-    /// Newest titles. `kind` is "Movie" or "Series".
-    func latest(_ kind: String, limit: Int = 20) async throws -> [JFItem] {
-        let page: JFItems = try await get("Items", query: [
+    /// Newest titles, of the whole server or of one library. `kind` is a Jellyfin type, such as "Movie" or "Series".
+    func latest(_ kind: String, in library: String? = nil, limit: Int = 20) async throws -> [JFItem] {
+        var query = [
             "userId": userID, "recursive": "true", "includeItemTypes": kind, "limit": "\(limit)",
             "sortBy": kind == "Series" ? "DateLastContentAdded,SortName" : "DateCreated,SortName", "sortOrder": "Descending",
-            "collapseBoxSetItems": "false", "fields": Self.fields])
+            "collapseBoxSetItems": "false", "fields": Self.fields]
+        if let library { query["parentId"] = library }
+        let page: JFItems = try await get("Items", query: query)
+        return page.items
+    }
+
+    /// The titles with a heart in Jellyfin.
+    func favorites(limit: Int = 30) async throws -> [JFItem] {
+        let page: JFItems = try await get("Items", query: [
+            "userId": userID, "recursive": "true", "includeItemTypes": "Movie,Series,Episode", "filters": "IsFavorite", "limit": "\(limit)",
+            "sortBy": "SortName", "collapseBoxSetItems": "false", "fields": Self.fields])
         return page.items
     }
 

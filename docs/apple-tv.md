@@ -2,6 +2,33 @@
 
 The Apple TV app is in testing and not published yet. It plays your Jellyfin library, and finds and requests titles through Tipsarr.
 
+## Sign in
+
+Enter the address of your Tipsarr server, then your Jellyfin user name and password. Or use your phone: scan the QR code, or open Quick Connect in Jellyfin and enter the code shown on the TV. One approval is enough for Tipsarr and Jellyfin. The code shows when:
+
+- Quick Connect is on in Jellyfin (Dashboard, General).
+- The Tipsarr server has the Seerr-compatible API (see [Media players](media-players.md)).
+- The TV knows Jellyfin's address: Jellyfin's public URL is set in Tipsarr, or someone already signed in on this server.
+
+## Profiles
+
+Several people can sign in on one Apple TV. Settings, Switch profile shows them, with a button to add someone. Hold a profile to remove it.
+
+- With several users in the Apple TV's own settings, each one finds their own profile again when the app opens.
+- With a single Apple TV user, the app asks who is watching when it opens, as soon as two people are signed in.
+
+## Home screen
+
+Settings, Home sets which rows show and in which order. Recently added titles come as one row of movies and one of shows, or as one row per library. Favorites, sagas and trending titles are hidden at first.
+
+## Several Apple TVs
+
+iCloud shares the list of profiles, the Home screen and the sort order of the libraries between the Apple TVs that use the same Apple account. Passwords and sessions are never shared: a profile from another Apple TV shows as "Sign in", and needs one sign-in on each. Sound and subtitle settings stay on each Apple TV.
+
+## Skip intro and credits
+
+A button skips the intro, the recap or the credits: press the center of the remote. Jellyfin has to know where they are, which needs a plugin such as Intro Skipper. At the end of an episode, the button plays the next one.
+
 ## Watchlist
 
 The bookmark button of a title adds it to your watchlist, the same one as on the web and in the phone apps. The Home screen shows it as a row, also for titles that are not in the library yet. Hold a poster to remove it.

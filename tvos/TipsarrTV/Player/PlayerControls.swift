@@ -86,13 +86,36 @@ struct NextEpisodeHint: View {
             }
             .lineLimit(1)
         }
-        .foregroundStyle(.black)
-        .padding(.horizontal, 32).padding(.vertical, 18)
-        .background(.white, in: .rect(cornerRadius: 20))
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
-        .padding(.trailing, TVLayout.edge)
-        .padding(.bottom, raised ? 300 : TVLayout.edge)
-        .allowsHitTesting(false)
+        .modifier(CornerHint(raised: raised))
+    }
+}
+
+/// Shown during an intro, a recap or credits: Select skips them.
+struct SkipHint: View {
+    let title: LText
+    let raised: Bool
+
+    var body: some View {
+        HStack(spacing: 20) {
+            Image(systemName: "forward.fill")
+            Text(title).font(.callout.weight(.semibold))
+        }
+        .modifier(CornerHint(raised: raised))
+    }
+}
+
+private struct CornerHint: ViewModifier {
+    let raised: Bool
+
+    func body(content: Content) -> some View {
+        content
+            .foregroundStyle(.black)
+            .padding(.horizontal, 32).padding(.vertical, 18)
+            .background(.white, in: .rect(cornerRadius: 20))
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+            .padding(.trailing, TVLayout.edge)
+            .padding(.bottom, raised ? 300 : TVLayout.edge)
+            .allowsHitTesting(false)
     }
 }
 

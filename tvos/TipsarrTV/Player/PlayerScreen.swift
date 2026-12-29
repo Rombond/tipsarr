@@ -31,6 +31,8 @@ struct PlayerScreen: View {
                 }
                 if model.showsNext, !model.panelVisible, model.scrub == nil, let next = model.next {
                     NextEpisodeHint(next: next, raised: model.controlsVisible)
+                } else if let segment = model.skippable, !model.panelVisible, model.scrub == nil {
+                    SkipHint(title: segment.kind.title, raised: model.controlsVisible)
                 }
                 if model.panelVisible {
                     PlayerPanel(model: model).transition(.move(edge: .top))
@@ -97,6 +99,8 @@ struct PlayerScreen: View {
             model.hideControls()
         } else if model.showsNext {
             model.dismissNext()
+        } else if model.skippable != nil {
+            model.dismissSegment()
         } else {
             close()
         }
@@ -111,6 +115,8 @@ struct PlayerScreen: View {
                 model.endScrub(confirm: true)
             } else if model.showsNext, model.state == .playing {
                 model.playNext()
+            } else if model.skippable != nil, model.state == .playing {
+                model.skipSegment()
             } else {
                 model.togglePlayPause()
             }

@@ -11,6 +11,7 @@ struct TipsarrTVApp: App {
                 .environment(session)
                 .environment(playback)
                 .preferredColorScheme(.dark)
+                .task { await session.followCloud() }
                 #if DEBUG
                 .task { await DebugLaunch.signIn(session) }
                 #endif
@@ -27,7 +28,8 @@ struct RootView: View {
             Tokens.palette.bg.ignoresSafeArea()
             switch session.phase {
             case .connect: ConnectScreen()
-            case .login(let server): LoginScreen(server: server)
+            case .login(let server, let profile): LoginScreen(server: server, profile: profile)
+            case .profiles: ProfilesScreen()
             case .jellyfinAddress(let server, let suggestion): JellyfinAddressScreen(server: server, suggestion: suggestion)
             case .ready:
                 if let context = session.context {
@@ -42,12 +44,15 @@ private struct SignedInView: View {
     let context: TVContext
     @Environment(TVSession.self) private var session
     @Environment(PlaybackCenter.self) private var playback
+    @State private var home = HomeLayoutStore()
 
     var body: some View {
         @Bindable var playback = playback
         MainTabs()
             .environment(\.tvContext, context)
             .environment(\.imageSource, context.imageSource)
+            .environment(home)
+            .task { await home.followCloud() }
             .fullScreenCover(item: $playback.request) { request in
                 PlayerScreen(request: request)
                     .environment(\.tvContext, context)

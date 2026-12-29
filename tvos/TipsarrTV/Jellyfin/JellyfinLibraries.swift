@@ -13,6 +13,15 @@ struct JFLibrary: Sendable, Hashable, Identifiable {
     /// Home videos have stills, not posters.
     var isWide: Bool { kind == .home || kind == .folder }
 
+    /// The kinds of titles its row of recent titles shows.
+    var latestKinds: String {
+        switch kind {
+        case .movies: "Movie"
+        case .shows: "Series"
+        default: "Movie,Series,Video,MusicVideo"
+        }
+    }
+
     var symbol: String {
         switch kind {
         case .movies: "film"

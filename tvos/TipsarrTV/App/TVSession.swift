@@ -1,16 +1,20 @@
 import Foundation
 import Observation
-import Security
+import TVServices
 
 /// The signed-in person: one Tipsarr session (discovery, requests) and one Jellyfin session (library, playback),
 /// both opened with the same user name and password. The password itself is never kept.
-struct TVAccount: Codable, Sendable, Equatable {
+struct TVAccount: Codable, Sendable, Equatable, Identifiable {
     var serverURL: URL
     var token: String
     var jellyfinURL: URL
     var jellyfinToken: String
     var jellyfinUserID: String
     var profile: Profile
+
+    /// The person's id, the same in Tipsarr and Jellyfin.
+    var id: String { profile.id }
+    var known: KnownProfile { KnownProfile(id: id, name: profile.name, serverURL: serverURL, jellyfinURL: jellyfinURL) }
 }
 
 /// What signed-in screens use.
@@ -30,14 +34,23 @@ struct TVContext: Sendable, Equatable {
 final class TVSession {
     enum Phase: Equatable {
         case connect
-        case login(Server)
+        /// The profile is set when another Apple TV already has it.
+        case login(Server, KnownProfile?)
         /// The Tipsarr sign-in worked but Jellyfin's address is unknown (or less safe than Tipsarr's): the person types it.
         case jellyfinAddress(Server, suggestion: String)
+        /// Who is watching?
+        case profiles
         case ready
     }
 
     private(set) var phase: Phase
     private(set) var account: TVAccount?
+    /// Everyone signed in on this Apple TV.
+    private(set) var accounts: [TVAccount]
+    /// Profiles from the person's other Apple TVs that are not signed in here.
+    private(set) var elsewhere: [KnownProfile] = []
+    /// The profile to highlight in the picker, and to go back to.
+    private(set) var last: TVAccount?
     /// Set when a saved session was refused, shown on the sign-in screen.
     private(set) var expired = false
     private var pending: (result: SignInResult, username: String, password: String)?
@@ -45,17 +58,104 @@ final class TVSession {
     private let deviceID: String
 
     init() {
-        let defaults = UserDefaults.standard
-        if let id = defaults.string(forKey: "deviceID") {
-            deviceID = id
-        } else {
-            deviceID = UUID().uuidString
-            defaults.set(deviceID, forKey: "deviceID")
-        }
-        account = TVAccountStore.load()
-        // A saved account opens the app at once; `validate` checks it afterwards.
+        SyncedStore.start()
+        deviceID = TVAccountStore.deviceID()
+        accounts = TVAccountStore.load()
         phase = .connect
-        if account != nil { phase = .ready }
+        let defaults = UserDefaults.standard
+        if let old = TVAccountStore.loadFirstVersion() {
+            if !accounts.contains(where: { $0.id == old.id }) { accounts.append(old) }
+            defaults.set(old.id, forKey: "activeProfile")
+            SyncedStore.save(old.known)
+            if TVAccountStore.save(accounts) { TVAccountStore.deleteFirstVersion() }
+        }
+        readElsewhere()
+        last = accounts.first { $0.id == defaults.string(forKey: "activeProfile") }
+        // True when the Apple TV has several users: each one then finds their own profile again.
+        // With a single user, whoever is in front of the TV has to say so.
+        let perUser = TVUserManager().shouldStorePreferencesForCurrentUser
+        if let last, perUser || accounts.count == 1 {
+            activate(last)
+        } else if !perUser, accounts.count == 1 {
+            activate(accounts[0])
+        } else if hasProfiles {
+            phase = .profiles
+        }
+    }
+
+    // MARK: Profiles
+
+    var hasProfiles: Bool { !accounts.isEmpty || !elsewhere.isEmpty }
+
+    private func readElsewhere() {
+        elsewhere = SyncedStore.profiles().filter { known in !accounts.contains { $0.id == known.id } }
+    }
+
+    /// Profiles added on another Apple TV show up here.
+    func followCloud() async {
+        for await _ in SyncedStore.changes {
+            readElsewhere()
+            if phase == .connect, accounts.isEmpty, !elsewhere.isEmpty { phase = .profiles }
+        }
+    }
+
+    func activate(_ account: TVAccount) {
+        SyncedStore.use(profile: account.id)
+        UserDefaults.standard.set(account.id, forKey: "activeProfile")
+        RequestLookup.shared.reset()
+        RequestMarks.shared.reset()
+        expired = false
+        last = account
+        self.account = account
+        phase = .ready
+    }
+
+    /// Jellyfin's address, when someone already uses that Tipsarr server.
+    func jellyfinURL(for server: URL) -> URL? {
+        accounts.first { $0.serverURL == server }?.jellyfinURL ?? elsewhere.first { $0.serverURL == server }?.jellyfinURL
+    }
+
+    func showProfiles() {
+        account = nil
+        pending = nil
+        phase = .profiles
+    }
+
+    /// Signs in a profile known from another Apple TV.
+    func signIn(as profile: KnownProfile) async throws {
+        phase = .login(try await status(of: profile.serverURL), profile)
+    }
+
+    /// Someone else: the server is most likely the same.
+    func addProfile() async {
+        guard let url = accounts.first?.serverURL ?? elsewhere.first?.serverURL, let server = try? await status(of: url) else {
+            phase = .connect
+            return
+        }
+        phase = .login(server, nil)
+    }
+
+    /// Takes a profile off this Apple TV and off the shared list.
+    func remove(_ id: String) async {
+        SyncedStore.removeProfile(id)
+        let gone = accounts.first { $0.id == id }
+        forget(id)
+        if !hasProfiles { phase = .connect }
+        if let gone { await end(gone) }
+    }
+
+    private func forget(_ id: String) {
+        accounts.removeAll { $0.id == id }
+        TVAccountStore.save(accounts)
+        if last?.id == id { last = nil }
+        if account?.id == id { account = nil }
+        readElsewhere()
+    }
+
+    private func end(_ account: TVAccount) async {
+        let old = TVContext(account: account, device: device)
+        await old.api.logout()
+        await old.jellyfin.signOut()
     }
 
     var device: JellyfinDevice { JellyfinDevice(id: deviceID, name: Self.deviceName) }
@@ -93,26 +193,29 @@ final class TVSession {
     }
 
     private func expire() async {
-        guard let url = account?.serverURL else { return }
+        guard let old = account else { return }
         expired = true
-        clearAccount()
+        forget(old.id)
         do {
-            phase = .login(try await status(of: url))
+            phase = .login(try await status(of: old.serverURL), old.known)
         } catch {
-            phase = .connect
+            phase = hasProfiles ? .profiles : .connect
         }
     }
 
     // MARK: Sign-in
 
     func connect(to address: String) async throws {
-        phase = .login(try await status(of: try await Self.resolve(address)))
+        phase = .login(try await status(of: try await Self.resolve(address)), nil)
     }
 
     func backToConnect() {
         pending = nil
+        expired = false
         phase = .connect
     }
+
+    func leaveConnect() { if hasProfiles { phase = .profiles } }
 
     private func status(of url: URL) async throws -> Server {
         Server(url: url, status: try await TipsarrAPI(serverURL: url, token: nil).status())
@@ -160,10 +263,8 @@ final class TVSession {
         try await client.ping()
         let signedIn = try await client.signIn(username: pending.username, password: pending.password)
         self.pending = nil
-        expired = false
-        save(TVAccount(serverURL: server.url, token: pending.result.token, jellyfinURL: jellyfinURL,
+        finish(TVAccount(serverURL: server.url, token: pending.result.token, jellyfinURL: jellyfinURL,
                        jellyfinToken: signedIn.token ?? "", jellyfinUserID: signedIn.userID, profile: pending.result.profile))
-        phase = .ready
     }
 
     /// Tipsarr gives the address of Jellyfin in the "Play" link of any title of the library:
@@ -177,51 +278,24 @@ final class TVSession {
 
     // MARK: Account
 
+    /// The profile stays in the list, to sign in again.
     func signOut() async {
-        let old = context
-        clearAccount()
-        phase = .connect
-        if let old {
-            await old.api.logout()
-            await old.jellyfin.signOut()
-        }
+        guard let old = account else { return }
+        forget(old.id)
+        phase = hasProfiles ? .profiles : .connect
+        await end(old)
+    }
+
+    func finish(_ account: TVAccount) {
+        save(account)
+        readElsewhere()
+        activate(account)
     }
 
     private func save(_ account: TVAccount) {
-        self.account = account
-        TVAccountStore.save(account)
+        if let index = accounts.firstIndex(where: { $0.id == account.id }) { accounts[index] = account } else { accounts.append(account) }
+        if self.account?.id == account.id { self.account = account }
+        TVAccountStore.save(accounts)
+        SyncedStore.save(account.known)
     }
-
-    private func clearAccount() {
-        account = nil
-        TVAccountStore.delete()
-    }
-}
-
-/// The account in the Keychain (it holds session tokens).
-enum TVAccountStore {
-    private static var query: [String: Any] { [
-        kSecClass as String: kSecClassGenericPassword,
-        kSecAttrService as String: "com.brebond.tipsarr-tv.account",
-        kSecAttrAccount as String: "active",
-    ] }
-
-    static func load() -> TVAccount? {
-        var search = query
-        search[kSecReturnData as String] = true
-        var result: CFTypeRef?
-        guard SecItemCopyMatching(search as CFDictionary, &result) == errSecSuccess, let data = result as? Data else { return nil }
-        return try? JSONDecoder().decode(TVAccount.self, from: data)
-    }
-
-    static func save(_ account: TVAccount) {
-        guard let data = try? JSONEncoder().encode(account) else { return }
-        SecItemDelete(query as CFDictionary)
-        var item = query
-        item[kSecValueData as String] = data
-        item[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        SecItemAdd(item as CFDictionary, nil)
-    }
-
-    static func delete() { SecItemDelete(query as CFDictionary) }
 }

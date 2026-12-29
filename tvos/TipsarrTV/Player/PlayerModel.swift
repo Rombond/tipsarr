@@ -95,9 +95,25 @@ final class PlayerModel {
     /// The screen showing the player, nil when there is none.
     private(set) var screenID: UUID?
 
+    /// From the credits on when they run to the end, else in the last 30 seconds.
     var showsNext: Bool {
-        next != nil && !nextDismissed && state != .failed && duration > 0 && duration - time <= 30 && time > duration / 2
+        guard next != nil, !nextDismissed, state != .failed, duration > 0, time > duration / 2 else { return false }
+        return duration - time <= 30 || (segment?.kind == .outro && endsVideo(segment))
     }
+
+    private(set) var segments: [VideoSegment] = []
+    private var skippedSegment: VideoSegment?
+    /// The part being played now.
+    private var segment: VideoSegment? { segments.first { $0.start <= time && time < $0.end - 1 } }
+
+    /// What the skip button skips. It leaves after a while, so that Select pauses again, and comes back with the controls.
+    var skippable: VideoSegment? {
+        guard let segment, segment != skippedSegment, !endsVideo(segment), !showsNext, hasPicture, state != .failed else { return nil }
+        return controlsVisible || time < segment.start + 15 ? segment : nil
+    }
+
+    /// Nothing worth seeing follows.
+    private func endsVideo(_ segment: VideoSegment?) -> Bool { segment.map { duration > 0 && duration - $0.end < 10 } ?? false }
 
     @ObservationIgnored private let video = VideoEngine.shared
     @ObservationIgnored private var context: TVContext?
@@ -246,6 +262,8 @@ final class PlayerModel {
         allCues = []
         cues = []
         next = nil
+        segments = []
+        skippedSegment = nil
         chapters = []
         episodes = []
         subtitleDelay = 0
@@ -294,7 +312,11 @@ final class PlayerModel {
                 Self.log.warning("direct play failed: \(String(describing: error))")
                 try await mount(item, target: target, from: start, transcode: true, client: client, generation: generation)
             }
+            let playing = item.id
+            async let marked = client.segments(playing)
             await findNext(item, client: client, generation: generation)
+            let found = await marked
+            if generation == self.generation { segments = found }
         } catch is CancellationError {
         } catch {
             guard generation == self.generation else { return }
@@ -525,6 +547,13 @@ final class PlayerModel {
     }
 
     func dismissNext() { nextDismissed = true }
+
+    func skipSegment() {
+        guard let segment = skippable else { return }
+        seek(to: segment.end)
+    }
+
+    func dismissSegment() { skippedSegment = skippable }
 
     // MARK: Scrubbing
 

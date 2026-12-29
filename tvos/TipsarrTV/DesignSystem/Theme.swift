@@ -203,17 +203,29 @@ struct PersonTile: View {
     var action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        RoundTile(name: name, detail: detail, action: action) {
             RemoteImage(path: photoPath, size: .w342) {
                 Tokens.palette.card.overlay { Image(systemName: "person.fill").font(.system(size: 60)).foregroundStyle(Tokens.palette.mutedFg) }
             }
         }
-        .buttonStyle(PersonTileStyle(name: name, detail: detail))
-        .accessibilityLabel(Text(verbatim: [name, detail].compactMap { $0 }.joined(separator: ", ")))
     }
 }
 
-private struct PersonTileStyle: ButtonStyle {
+/// A round picture with a name under it: actors, profiles.
+struct RoundTile<Picture: View>: View {
+    var name: String
+    var detail: String?
+    var action: () -> Void
+    @ViewBuilder var picture: Picture
+
+    var body: some View {
+        Button(action: action) { picture }
+            .buttonStyle(RoundTileStyle(name: name, detail: detail))
+            .accessibilityLabel(Text(verbatim: [name, detail].compactMap { $0 }.joined(separator: ", ")))
+    }
+}
+
+private struct RoundTileStyle: ButtonStyle {
     var name: String
     var detail: String?
 

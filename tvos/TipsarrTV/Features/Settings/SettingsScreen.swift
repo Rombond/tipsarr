@@ -31,15 +31,9 @@ struct SettingsScreen: View {
 
     private var actions: some View {
         VStack(spacing: 24) {
-            NavigationLink {
-                AcknowledgementsScreen()
-            } label: {
-                HStack {
-                    Text("tv.settings.acknowledgements")
-                    Spacer()
-                    Image(systemName: "chevron.forward").accessibilityHidden(true)
-                }
-            }
+            NavigationLink { HomeSettingsScreen() } label: { row("tv.settings.home") }
+            Button { session.showProfiles() } label: { row("tv.settings.switch_profile") }
+            NavigationLink { AcknowledgementsScreen() } label: { row("tv.settings.acknowledgements") }
             Button(role: .destructive) { confirmSignOut = true } label: {
                 Text("m.settings.sign_out").frame(maxWidth: .infinity)
             }
@@ -49,6 +43,14 @@ struct SettingsScreen: View {
         .confirmationDialog(Text("m.settings.sign_out_confirm"), isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button(role: .destructive) { Task { await session.signOut() } } label: { Text("m.settings.sign_out") }
             Button(role: .cancel) {} label: { Text("common.cancel") }
+        }
+    }
+
+    private func row(_ title: LText) -> some View {
+        HStack {
+            Text(title)
+            Spacer()
+            Image(systemName: "chevron.forward").accessibilityHidden(true)
         }
     }
 

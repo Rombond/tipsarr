@@ -58,6 +58,12 @@ targets:
         NSAppTransportSecurity:
           NSAllowsLocalNetworking: true
         NSLocalNetworkUsageDescription: Tipsarr connects to your Tipsarr and Jellyfin servers on your network.
+    entitlements:
+      path: TipsarrTV/TipsarrTV.entitlements
+      properties:
+        # Each Apple TV user has their own preferences and iCloud; accounts are shared through the common keychain.
+        com.apple.developer.user-management: [runs-as-current-user-with-user-independent-keychain]
+        com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.brebond.tipsarr-tv

@@ -24,7 +24,7 @@ enum DebugLaunch {
         guard session.account == nil, let server = value("TV_SERVER"), let user = value("TV_USER") else { return }
         do {
             try await session.connect(to: server)
-            guard case .login(let found) = session.phase else { return }
+            guard case .login(let found, _) = session.phase else { return }
             try await session.signIn(server: found, username: user, password: value("TV_PASSWORD") ?? "")
         } catch { print("[debug] sign-in failed: \(error)") }
     }
