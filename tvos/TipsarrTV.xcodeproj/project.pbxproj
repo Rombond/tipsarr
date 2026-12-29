@@ -64,6 +64,7 @@
 		964AC0BD4961C3EC52693A25 /* AetherEngine in Frameworks */ = {isa = PBXBuildFile; productRef = D9F7DD916412EE7A4E268B8E /* AetherEngine */; };
 		983FAC9615BD3349098411DA /* QuickConnect.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA6A287A54494412B855B08B /* QuickConnect.swift */; };
 		9C412A9409B0E9B22B1BC438 /* TipsarrTVApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7AD81545ADDEB8B81A5F7CC /* TipsarrTVApp.swift */; };
+		A11B9A90DFE04FA66FFC29B9 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 6AF770EA1C6F77A91C32BA71 /* PrivacyInfo.xcprivacy */; };
 		A46DB38FBE7024243AFB77B4 /* LibraryScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4525B1D83ED3BF21109A73EC /* LibraryScreen.swift */; };
 		A8090A23A43084289DBE9259 /* DiscoverScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 94E410D87A7F41146B30D89B /* DiscoverScreen.swift */; };
 		ABF0384EC85F66426225E132 /* SettingsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4A939A1B797FA6AD57FDFF5A /* SettingsScreen.swift */; };
@@ -173,6 +174,7 @@
 		607522A1B2F941BBCD2658AB /* DetailSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailSupport.swift; sourceTree = "<group>"; };
 		649343072E9F25A6B51D0E5D /* FocusColumn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusColumn.swift; sourceTree = "<group>"; };
 		67DFAB66E47847FD2C88C7DA /* MediaScreenModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaScreenModel.swift; sourceTree = "<group>"; };
+		6AF770EA1C6F77A91C32BA71 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		6DCED97FB14C5109277CD2D8 /* AccountStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountStore.swift; sourceTree = "<group>"; };
 		7398AE5C146C6839EDB08D40 /* PersonScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonScreen.swift; sourceTree = "<group>"; };
 		7516B3EBD1BF8AB59C1E2FDF /* EpisodesSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpisodesSection.swift; sourceTree = "<group>"; };
@@ -250,6 +252,7 @@
 			children = (
 				56887332BD5F07A179E4FACC /* Assets.xcassets */,
 				150FA2BAF02A18E63543813F /* Info.plist */,
+				6AF770EA1C6F77A91C32BA71 /* PrivacyInfo.xcprivacy */,
 				CBB094E0B2E542892D4979D3 /* TipsarrTV.entitlements */,
 				E2D9FCA3F0D4BCC582B52231 /* App */,
 				769493090670303EE9ECA31D /* DesignSystem */,
@@ -631,6 +634,7 @@
 			files = (
 				335ED92CE7C0BA8CE26A5BE3 /* Assets.xcassets in Resources */,
 				60ABBA594D20F3F4897C31D6 /* Localizable.xcstrings in Resources */,
+				A11B9A90DFE04FA66FFC29B9 /* PrivacyInfo.xcprivacy in Resources */,
 				6DAA799E94AE790D5A43EE6A /* openapi-generator-config.yaml in Resources */,
 				7BAE5FA3BB17B89F51656B48 /* openapi.yaml in Resources */,
 			);
@@ -768,7 +772,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.brebond.tipsarr-app";
 				SDKROOT = appletvos;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -855,7 +859,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.brebond.tipsarr-app.TopShelf";
 				SDKROOT = appletvos;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -880,7 +884,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.brebond.tipsarr-app";
 				SDKROOT = appletvos;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
@@ -904,7 +908,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 0.1;
+				MARKETING_VERSION = 1.0.0;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.brebond.tipsarr-app.TopShelf";
 				SDKROOT = appletvos;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
