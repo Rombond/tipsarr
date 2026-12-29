@@ -6,7 +6,10 @@ struct EpisodesSection: View {
     let context: TVContext
 
     @Environment(PlaybackCenter.self) private var playback
+    @Environment(\.openRoute) private var openRoute
     @State private var picked: Int?
+    /// The episode last reached in the row: its description shows above.
+    @State private var shown: String?
     @State private var loading = false
     @State private var reading: EpisodeInfo?
 
@@ -104,7 +107,16 @@ struct EpisodesSection: View {
                     .padding(.horizontal, TVLayout.edge)
                     .frame(height: 200, alignment: .topLeading)
             } else {
-                Rail(title: nil, items: episodes, start: model.upNext?.id) { tile($0, partial: !season.episodes.isEmpty) }
+                if let episode = episodes.first(where: { $0.id == shown }) ?? episodes.first(where: { $0.id == model.upNext?.id }) ?? episodes.first {
+                    details(episode)
+                }
+                Rail(title: nil, items: episodes, start: model.upNext?.id, onFocus: { shown = $0.id }) { episode in
+                    tile(episode, partial: !season.episodes.isEmpty).contextMenu {
+                        if let file = episode.file {
+                            Button { playback.play(file.id) } label: { Label("tv.play", systemImage: "play") }
+                        }
+                    }
+                }
                 .id(season.number)
             }
             if model.announced[season.number]?.fromTVDB == true {
@@ -113,6 +125,26 @@ struct EpisodesSection: View {
         }
         .font(.callout)
         .focusSection()
+    }
+
+    /// Same height whatever the episode: the row below must not move.
+    private func details(_ episode: Episode) -> some View {
+        let name = episode.file?.name ?? episode.info?.name ?? ""
+        let source = episode.file?.mediaSources?.first
+        let overview = [episode.info?.overview, episode.file?.overview].compactMap { $0 }.first { !$0.isEmpty }
+        return VStack(alignment: .leading, spacing: 10) {
+            Text(verbatim: "\(episode.number). \(name)").font(.headline).lineLimit(1)
+            Text(verbatim: overview ?? L10n.string("tv.detail.no_overview"))
+                .foregroundStyle(overview == nil ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+                .lineLimit(3, reservesSpace: true)
+                .frame(maxWidth: 1300, alignment: .leading)
+            Text(verbatim: source.map { source in [source.fileName ?? source.name, FileFacts.text(source)].compactMap { $0 }.joined(separator: "\n") } ?? "")
+                .font(.caption).foregroundStyle(Tokens.palette.mutedFg)
+                .lineLimit(2, reservesSpace: true).truncationMode(.middle)
+        }
+        .padding(.horizontal, TVLayout.edge)
+        .padding(.top, 12)
+        .accessibilityElement(children: .combine)
     }
 
     /// Number of episodes, year, and what of it is in the library or on its way.
@@ -139,7 +171,7 @@ struct EpisodesSection: View {
         let title = "\(episode.number). \(episode.file?.name ?? episode.info?.name ?? "")"
         if let file = episode.file {
             LandscapeTile(title: title, subtitle: subtitle(file), progress: file.progress, watched: file.userData?.played == true,
-                          action: { playback.play(file.id) }) {
+                          action: { openRoute(.episode(file)) }) {
                 if let url = context.jellyfin.imageURL(file, .primary, maxWidth: 840) {
                     JellyfinImage(url: url) { PosterPlaceholder(title: title) }
                 } else {

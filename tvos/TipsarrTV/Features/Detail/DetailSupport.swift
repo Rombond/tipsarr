@@ -138,7 +138,8 @@ struct WatchedButton: View {
 struct FileFacts: View {
     var source: JFMediaSource
 
-    private var facts: String {
+    /// Size, codecs, picture and sound.
+    static func text(_ source: JFMediaSource) -> String {
         let audio = source.mediaStreams?.filter { $0.type == "Audio" }.compactMap { $0.codec?.uppercased() } ?? []
         var parts: [String?] = [source.size.map { $0.formatted(.byteCount(style: .file)) }, source.video?.codec?.uppercased()]
         var seen = Set<String>()
@@ -151,7 +152,7 @@ struct FileFacts: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text("tv.detail.file").font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
                 Text(verbatim: name).font(.callout)
-                Text(verbatim: facts).font(.caption).foregroundStyle(Tokens.palette.mutedFg)
+                Text(verbatim: Self.text(source)).font(.caption).foregroundStyle(Tokens.palette.mutedFg)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             .padding(.horizontal, TVLayout.edge)

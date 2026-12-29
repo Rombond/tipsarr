@@ -19396,6 +19396,22 @@
         }
       }
     },
+    "tv.detail.no_overview": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No description."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pas de description."
+          }
+        }
+      }
+    },
     "tv.detail.no_youtube": {
       "localizations": {
         "en": {

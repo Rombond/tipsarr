@@ -69,5 +69,6 @@
   "tv.player.delay": "Décalage : {seconds} s",
   "tv.player.earlier": "Plus tôt",
   "tv.player.later": "Plus tard",
-  "tv.player.chapter": "Chapitre"
+  "tv.player.chapter": "Chapitre",
+  "tv.detail.no_overview": "Pas de description."
 }
