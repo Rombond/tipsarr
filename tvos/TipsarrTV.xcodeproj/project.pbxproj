@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		00B826969E4F7373359B615E /* ScrubPreview.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2B2D188C04CA42876453C601 /* ScrubPreview.swift */; };
 		01CF994025272DFF2622336F /* PermissionModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9ED83ACC53E3F681CA80A900 /* PermissionModels.swift */; };
 		0522DCD30B084B5D2EC5E1BC /* OpenAPIURLSession in Frameworks */ = {isa = PBXBuildFile; productRef = 7DDEC68A671AFF6C853C8AE9 /* OpenAPIURLSession */; };
 		0C96183741B06F4B90CBEE62 /* LibraryModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A780DE81FCC6FF0841A9351 /* LibraryModel.swift */; };
@@ -145,6 +146,7 @@
 		23DF83E9DE83968124BAA993 /* openapi-generator-config.yaml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = "openapi-generator-config.yaml"; sourceTree = "<group>"; };
 		2461474BEE6EB020E5324AB2 /* PlayerControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerControls.swift; sourceTree = "<group>"; };
 		2A8F66EE4387CEBC2D108570 /* SearchScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchScreen.swift; sourceTree = "<group>"; };
+		2B2D188C04CA42876453C601 /* ScrubPreview.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrubPreview.swift; sourceTree = "<group>"; };
 		2CAAD3E665E38EC0A8A5B328 /* IssueModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IssueModels.swift; sourceTree = "<group>"; };
 		2CDF1C9E8D81F961EDF9A844 /* MediaScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaScreen.swift; sourceTree = "<group>"; };
 		2DA019BE6D7EF2D6D336E9F9 /* PlayerScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerScreen.swift; sourceTree = "<group>"; };
@@ -402,6 +404,7 @@
 				2DA019BE6D7EF2D6D336E9F9 /* PlayerScreen.swift */,
 				5F7411A950921853C03597B8 /* RemoteControl.swift */,
 				E83871895B307A2965EF7FEC /* RemoteInput.swift */,
+				2B2D188C04CA42876453C601 /* ScrubPreview.swift */,
 				3DCD4D5C1692A1FFCE08B991 /* Segments.swift */,
 				49D054D810C29242748C0C14 /* SubtitleLayer.swift */,
 				8DB1B008C42F95952363A85A /* VideoEngine.swift */,
@@ -688,6 +691,7 @@
 				80AB901CFCA944CC7161A1C5 /* RequestState.swift in Sources */,
 				E39A1DD9890F1C92CF185EC6 /* RequestsModel.swift in Sources */,
 				DACBE4874302EF215010ED72 /* RequestsScreen.swift in Sources */,
+				00B826969E4F7373359B615E /* ScrubPreview.swift in Sources */,
 				DB37F2167FD6092B1BFDB0C4 /* SearchModel.swift in Sources */,
 				F03F327DCCF6EC78740130BA /* SearchScreen.swift in Sources */,
 				65ECB8712E91C7C239A56E5A /* Segments.swift in Sources */,

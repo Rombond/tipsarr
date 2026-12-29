@@ -107,7 +107,8 @@ struct JellyfinClient: Sendable, Equatable {
 
     // MARK: Library
 
-    private static let fields = "Overview,Genres,ProviderIds,MediaSources"
+    /// With `RecursiveItemCount`, Jellyfin also gives how much of a show was watched.
+    static let fields = "Overview,Genres,ProviderIds,MediaSources,RecursiveItemCount"
 
     func item(_ id: String) async throws -> JFItem {
         try await get("Items/\(id)", query: ["userId": userID])

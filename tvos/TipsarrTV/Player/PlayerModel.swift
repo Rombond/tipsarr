@@ -87,6 +87,7 @@ final class PlayerModel {
     private(set) var controlsVisible = false
     /// Where the person is moving to, before they confirm.
     private(set) var scrub: Double?
+    let preview = ScrubPreview()
     var panelVisible = false { didSet { if !panelVisible, oldValue { revealControls() } } }
     private var nextDismissed = false
 
@@ -277,6 +278,7 @@ final class PlayerModel {
         nextDismissed = false
         isOver = false
         scrub = nil
+        preview.close()
         seeksRunning = 0
         panelVisible = false
         controlsVisible = false
@@ -376,6 +378,10 @@ final class PlayerModel {
         try await self.video.load(video)
         guard generation == self.generation else { throw CancellationError() }
         isLoaded = true
+        let original = transcode ? client.streamURL(item.id, source: source) : nil
+        preview.prepare { [weak self] in
+            self?.video.frames(original: original, headers: ["Authorization": client.authorization])
+        }
         pendingSubtitle = subtitleIndex
         tracksChanged()
         engineChanged(engineState)
@@ -392,6 +398,7 @@ final class PlayerModel {
         video.stop()
         panelVisible = false
         scrub = nil
+        preview.close()
         state = .failed
     }
 
@@ -574,17 +581,21 @@ final class PlayerModel {
         resumeAfterScrub = state == .playing
         video.pause()
         scrub = time
+        preview.show(time)
         revealControls()
     }
 
     func moveScrub(by seconds: Double) {
         guard let scrub else { return }
-        self.scrub = max(0, min(scrub + seconds, duration - 1))
+        let position = max(0, min(scrub + seconds, duration - 1))
+        self.scrub = position
+        preview.show(position)
     }
 
     func endScrub(confirm: Bool) {
         guard let destination = scrub else { return }
         scrub = nil
+        preview.hide()
         if confirm { seek(to: destination) }
         if resumeAfterScrub { video.play() }
         revealControls()

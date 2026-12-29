@@ -21183,6 +21183,23 @@
           }
         }
       }
+    },
+    "tv.watched_share": {
+      "comment": "placeholders: percent",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ watched"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ vu"
+          }
+        }
+      }
     }
   }
 }

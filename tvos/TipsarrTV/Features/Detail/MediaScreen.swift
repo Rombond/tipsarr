@@ -192,6 +192,7 @@ private struct MediaContent: View {
         if isShow {
             let count = model.regularSeasons.isEmpty ? Set(model.episodes.compactMap(\.parentIndexNumber).filter { $0 > 0 }).count : model.regularSeasons.count
             if count > 0 { parts.append(Plural.text("m.detail.seasons_count", count: count)) }
+            if let item, case .started(let share) = item.watchMark { parts.append(L10n.string("tv.watched_share", WatchMark.percent(share))) }
         } else if let seconds = item?.runtimeSeconds ?? detail?.runtimeMinutes.map({ Double($0 * 60) }), seconds >= 60 {
             parts.append(TimeText.runtime(seconds))
         }

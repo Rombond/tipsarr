@@ -18,6 +18,8 @@ struct PlayerControls: View {
                 Spacer(minLength: 0)
                 FormatBadges(badges: model.badges)
             }
+            // The preview takes their place.
+            .opacity(model.scrub == nil ? 1 : 0)
             Scrubber(model: model)
         }
         .padding(.horizontal, TVLayout.edge)
@@ -50,6 +52,9 @@ private struct Scrubber: View {
                 }
             }
             .frame(height: model.scrub == nil ? 8 : 12)
+            .overlay(alignment: .bottomLeading) {
+                if model.scrub != nil, let image = model.preview.image { ScrubPicture(image: image, fraction: fraction) }
+            }
             HStack(spacing: 16) {
                 if model.state == .paused { Image(systemName: "pause.fill") }
                 Text(verbatim: Self.clock(position))
@@ -65,6 +70,26 @@ private struct Scrubber: View {
     private static func clock(_ seconds: Double) -> String {
         let duration = Duration.seconds(seconds.isFinite ? seconds : 0)
         return duration.formatted(.time(pattern: seconds >= 3600 ? .hourMinuteSecond : .minuteSecond))
+    }
+}
+
+/// Follows the handle, and stops at the ends of the timeline.
+private struct ScrubPicture: View {
+    let image: CGImage
+    let fraction: Double
+    private let width: CGFloat = 440
+
+    var body: some View {
+        GeometryReader { geometry in
+            Image(decorative: image, scale: 1).resizable()
+                .frame(width: width, height: width * CGFloat(image.height) / CGFloat(max(1, image.width)))
+                .clipShape(.rect(cornerRadius: Tokens.Radius.lg))
+                .overlay { RoundedRectangle(cornerRadius: Tokens.Radius.lg).strokeBorder(.white.opacity(0.6), lineWidth: 2) }
+                .shadow(color: .black.opacity(0.5), radius: 16)
+                .frame(maxHeight: .infinity, alignment: .bottom)
+                .offset(x: min(max(0, geometry.size.width * fraction - width / 2), geometry.size.width - width), y: -36)
+        }
+        .frame(height: 600)
     }
 }
 

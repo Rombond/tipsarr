@@ -45,6 +45,13 @@ struct JFItem: Codable, Sendable, Hashable, Identifiable {
         guard let total = runtimeSeconds, total > 0, resumeSeconds > 0 else { return nil }
         return min(1, resumeSeconds / total)
     }
+    /// What the corner of a tile says.
+    var watchMark: WatchMark {
+        // For a show, Jellyfin gives the share of its episodes that were watched.
+        let share = isSeries ? (userData?.playedPercentage ?? 0) / 100 : progress ?? 0
+        if share > 0, share < 1 { return .started(share) }
+        return userData?.played == true ? .none : .unwatched
+    }
     /// "S1 E4" for an episode.
     var episodeCode: String? {
         guard isEpisode, let season = parentIndexNumber, let episode = indexNumber else { return nil }
@@ -54,15 +61,29 @@ struct JFItem: Codable, Sendable, Hashable, Identifiable {
     var headline: String { isEpisode ? (seriesName ?? name) : name }
 }
 
+enum WatchMark: Equatable, Sendable {
+    /// Watched, or nothing to say.
+    case none
+    case unwatched
+    /// 0 to 1.
+    case started(Double)
+
+    /// Never "0 %" nor "100 %" for something started and not finished.
+    static func percent(_ share: Double) -> String {
+        min(0.99, max(0.01, share)).formatted(.percent.precision(.fractionLength(0)))
+    }
+}
+
 struct JFUserData: Codable, Sendable, Hashable {
     var playbackPositionTicks: Int64?
     var played: Bool?
     var isFavorite: Bool?
     var unplayedItemCount: Int?
+    var playedPercentage: Double?
 
     enum CodingKeys: String, CodingKey {
         case playbackPositionTicks = "PlaybackPositionTicks", played = "Played", isFavorite = "IsFavorite"
-        case unplayedItemCount = "UnplayedItemCount"
+        case unplayedItemCount = "UnplayedItemCount", playedPercentage = "PlayedPercentage"
     }
 }
 

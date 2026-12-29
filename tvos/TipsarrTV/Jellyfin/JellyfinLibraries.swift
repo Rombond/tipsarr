@@ -89,7 +89,7 @@ extension JellyfinClient {
         case .runtime: "Runtime"
         }
         var query = [
-            "userId": userID, "parentId": library.id, "startIndex": "\(start)", "limit": "\(limit)", "fields": "ProviderIds",
+            "userId": userID, "parentId": library.id, "startIndex": "\(start)", "limit": "\(limit)", "fields": "ProviderIds,RecursiveItemCount",
             "sortBy": options.sort == .title ? sort : "\(sort),SortName", "sortOrder": options.descending ? "Descending" : "Ascending",
         ]
         switch library.kind {

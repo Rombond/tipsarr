@@ -190,7 +190,7 @@ struct EpisodesSection: View {
     @ViewBuilder private func tile(_ episode: Episode, partial: Bool) -> some View {
         let title = "\(episode.number). \(episode.file?.name ?? episode.info?.name ?? "")"
         if let file = episode.file {
-            LandscapeTile(title: title, subtitle: subtitle(file), progress: file.progress, watched: file.userData?.played == true,
+            LandscapeTile(title: title, subtitle: subtitle(file), progress: file.progress, mark: file.watchMark,
                           action: { open(file) }) {
                 if let url = context.jellyfin.imageURL(file, .primary, maxWidth: 840) {
                     JellyfinImage(url: url) { PosterPlaceholder(title: title) }

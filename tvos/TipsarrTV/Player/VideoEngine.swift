@@ -196,6 +196,15 @@ final class VideoEngine {
         (engine?.mediaChapters ?? []).map { VideoChapter(id: $0.id, title: $0.name.isEmpty ? nil : $0.name, start: $0.startSeconds) }
     }
 
+    // MARK: Pictures
+
+    /// Pictures of the running video, or of the original file when the server converts it.
+    func frames(original: URL?, headers: [String: String]) -> VideoFrames? {
+        guard let engine else { return nil }
+        let extractor = original.map { engine.makeFrameExtractor(url: $0, httpHeaders: headers) } ?? engine.makeFrameExtractor()
+        return extractor.map { VideoFrames(engine: engine, extractor: $0, usesLoaded: original == nil) }
+    }
+
     // MARK: Dynamic range
 
     /// What the file carries.
@@ -294,4 +303,19 @@ private extension VideoEngine {
     @ViewBuilder var surface: some View {
         if let engine { AetherPlayerSurface(engine: engine) }
     }
+}
+
+/// Still pictures read from a video.
+@MainActor struct VideoFrames {
+    fileprivate let engine: AetherEngine
+    fileprivate let extractor: FrameExtractor
+    fileprivate let usesLoaded: Bool
+
+    func picture(at seconds: Double) async -> CGImage? {
+        // What the player already holds needs no download.
+        if usesLoaded, let loaded = await engine.vodScrubThumbnail(atSeconds: seconds, maxWidth: 480) { return loaded }
+        return await extractor.thumbnail(at: seconds, maxWidth: 480)
+    }
+
+    func close() async { await extractor.shutdown() }
 }

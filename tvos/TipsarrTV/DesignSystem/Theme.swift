@@ -46,7 +46,7 @@ struct PosterTile<Artwork: View>: View {
     var subtitle: String?
     var state: RequestState?
     var progress: Double?
-    var unwatched = false
+    var mark = WatchMark.none
     var width: CGFloat = TVLayout.posterWidth
     var action: () -> Void
     @ViewBuilder var artwork: Artwork
@@ -55,8 +55,8 @@ struct PosterTile<Artwork: View>: View {
         Button(action: action) {
             artwork
                 .frame(width: width, height: width * Tokens.Size.posterRatio)
-                .overlay(alignment: .topTrailing) { TileBadge(state: state, watched: false) }
-                .overlay(alignment: .topTrailing) { if unwatched { UnwatchedBand() } }
+                .overlay(alignment: .topTrailing) { TileBadge(state: state) }
+                .overlay(alignment: .topTrailing) { WatchBand(mark: mark) }
                 .overlay(alignment: .bottom) { TileProgress(value: progress) }
                 // Keeps the corners round once the focus effect lifts the artwork.
                 .clipShape(.rect(cornerRadius: Tokens.Radius.lg))
@@ -64,7 +64,7 @@ struct PosterTile<Artwork: View>: View {
             TileCaption(title: title, subtitle: subtitle, width: width)
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel(Text(verbatim: [title, subtitle, state?.title.resolved, unwatched ? L10n.string("m.library.unwatched") : nil].compactMap { $0 }.joined(separator: ", ")))
+        .accessibilityLabel(Text(verbatim: [title, subtitle, state?.title.resolved, mark.spoken].compactMap { $0 }.joined(separator: ", ")))
     }
 }
 
@@ -73,7 +73,7 @@ struct LandscapeTile<Artwork: View>: View {
     var title: String
     var subtitle: String?
     var progress: Double?
-    var watched = false
+    var mark = WatchMark.none
     var width: CGFloat = TVLayout.landscapeWidth
     var action: () -> Void
     @ViewBuilder var artwork: Artwork
@@ -82,7 +82,7 @@ struct LandscapeTile<Artwork: View>: View {
         Button(action: action) {
             artwork
                 .frame(width: width, height: width * 9 / 16)
-                .overlay(alignment: .topTrailing) { TileBadge(state: nil, watched: watched) }
+                .overlay(alignment: .topTrailing) { WatchBand(mark: mark) }
                 .overlay(alignment: .bottom) { TileProgress(value: progress) }
                 // Keeps the corners round once the focus effect lifts the artwork.
                 .clipShape(.rect(cornerRadius: Tokens.Radius.lg))
@@ -90,7 +90,7 @@ struct LandscapeTile<Artwork: View>: View {
             TileCaption(title: title, subtitle: subtitle, width: width)
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel(Text(verbatim: [title, subtitle].compactMap { $0 }.joined(separator: ", ")))
+        .accessibilityLabel(Text(verbatim: [title, subtitle, mark.spoken].compactMap { $0 }.joined(separator: ", ")))
     }
 }
 
@@ -109,17 +109,11 @@ private struct TileCaption: View {
 
 private struct TileBadge: View {
     var state: RequestState?
-    var watched: Bool
     var body: some View {
         if let state {
-            mark(state.solidSymbol, state.color)
-        } else if watched {
-            mark("checkmark", .black.opacity(0.6))
+            Image(systemName: state.solidSymbol).font(.system(size: 18, weight: .bold)).foregroundStyle(.white)
+                .frame(width: 38, height: 38).background(state.color, in: .circle).padding(10)
         }
-    }
-    private func mark(_ symbol: String, _ color: Color) -> some View {
-        Image(systemName: symbol).font(.system(size: 18, weight: .bold)).foregroundStyle(.white)
-            .frame(width: 38, height: 38).background(color, in: .circle).padding(10)
     }
 }
 
@@ -257,15 +251,39 @@ private struct RoundTileStyle: ButtonStyle {
     }
 }
 
-/// A thin diagonal band in the corner: not watched yet.
-private struct UnwatchedBand: View {
+/// A diagonal band in the corner: thin when not watched yet, with the percentage once started. Nothing when watched.
+private struct WatchBand: View {
+    var mark: WatchMark
     var body: some View {
+        switch mark {
+        case .none: EmptyView()
+        case .unwatched: band(16, distance: 25)
+        case .started(let share): band(34, distance: 36) {
+            Text(verbatim: WatchMark.percent(share)).font(.system(size: 21, weight: .heavy)).foregroundStyle(.black).fixedSize()
+        }
+        }
+    }
+
+    /// `distance`: from the corner to the middle of the band, along each edge.
+    private func band(_ thickness: CGFloat, distance: CGFloat, @ViewBuilder _ text: () -> some View = { EmptyView() }) -> some View {
         Rectangle().fill(Tokens.Status.requested)
-            .frame(width: 130, height: 16)
+            .frame(width: 200, height: thickness)
+            .overlay(content: text)
             .rotationEffect(.degrees(45))
-            .offset(x: 40, y: 22)
             .shadow(color: .black.opacity(0.4), radius: 3)
+            .position(x: 200 - distance, y: distance)
+            .frame(width: 200, height: 200)
             .accessibilityHidden(true)
+    }
+}
+
+extension WatchMark {
+    fileprivate var spoken: String? {
+        switch self {
+        case .none: nil
+        case .unwatched: L10n.string("m.library.unwatched")
+        case .started(let share): L10n.string("tv.watched_share", Self.percent(share))
+        }
     }
 }
 

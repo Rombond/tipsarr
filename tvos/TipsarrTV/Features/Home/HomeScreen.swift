@@ -195,20 +195,23 @@ private struct HomeRailView: View {
 
     @ViewBuilder private func tile(_ item: JFItem) -> some View {
         if isWide {
-            LandscapeTile(title: item.headline, subtitle: subtitle(item), progress: item.progress) {
+            LandscapeTile(title: item.headline, subtitle: subtitle(item), progress: item.progress, mark: mark(item)) {
                 openRoute(TVRoute(item))
             } artwork: {
                 JellyfinImage(url: context?.jellyfin.wideURL(item)) { PosterPlaceholder(title: item.headline) }
             }
         } else {
             PosterTile(title: item.headline, subtitle: item.episodeCode ?? item.productionYear.map(String.init), progress: item.progress,
-                       unwatched: !item.isSaga && item.userData?.played != true) {
+                       mark: item.isSaga ? .none : item.watchMark) {
                 openRoute(TVRoute(item))
             } artwork: {
                 JellyfinImage(url: context?.jellyfin.posterURL(item)) { PosterPlaceholder(title: item.headline) }
             }
         }
     }
+
+    /// Nothing in Next up was watched: a band on every tile would say nothing.
+    private func mark(_ item: JFItem) -> WatchMark { rail.row == .nextUp && item.watchMark == .unwatched ? .none : item.watchMark }
 
     @ViewBuilder private func tile(_ item: MediaItem) -> some View {
         let poster = PosterTile(title: item.title, subtitle: item.releaseYear, state: RequestMarks.shared.state(of: item)) {

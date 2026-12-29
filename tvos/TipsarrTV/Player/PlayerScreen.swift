@@ -15,7 +15,7 @@ struct PlayerScreen: View {
         ZStack {
             Color.black
             VideoSurface()
-            SubtitleLayer(model: model)
+            SubtitleLayer(model: model).opacity(model.scrub == nil ? 1 : 0)
             if model.state == .failed {
                 PlayerFailure(retry: model.retry, close: close)
             } else {

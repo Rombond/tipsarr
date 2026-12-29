@@ -112,5 +112,6 @@
   "tv.player.mark_credits": "générique",
   "tv.player.mark_preview": "aperçu",
   "tv.player.mark_ads": "pub",
-  "tv.home.recent": "Ajoutés récemment"
+  "tv.home.recent": "Ajoutés récemment",
+  "tv.watched_share": "{percent} vu"
 }

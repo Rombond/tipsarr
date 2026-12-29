@@ -126,10 +126,10 @@ struct LibraryContentScreen: View {
     }
 
     @ViewBuilder private func tile(_ item: JFItem) -> some View {
-        let watched = item.userData?.played == true
+        let mark = item.isSaga || item.isFolder ? WatchMark.none : item.watchMark
         let open = { openRoute(TVRoute(item)) }
         if model.library.isWide {
-            LandscapeTile(title: item.name, progress: item.progress, watched: watched, width: LandscapeGrid.tileWidth, action: open) {
+            LandscapeTile(title: item.name, progress: item.progress, mark: mark, width: LandscapeGrid.tileWidth, action: open) {
                 JellyfinImage(url: context?.jellyfin.imageURL(item, .primary, maxWidth: 800)) {
                     if item.isFolder {
                         Tokens.palette.card.overlay {
@@ -142,7 +142,7 @@ struct LibraryContentScreen: View {
             }
         } else {
             PosterTile(title: item.name, subtitle: item.productionYear.map(String.init), progress: item.progress,
-                       unwatched: !watched, action: open) {
+                       mark: mark, action: open) {
                 JellyfinImage(url: context?.jellyfin.posterURL(item)) { PosterPlaceholder(title: item.name) }
             }
         }

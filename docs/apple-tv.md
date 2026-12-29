@@ -35,6 +35,14 @@ This happens by itself, sometimes with a delay. Settings, iCloud shows what was 
 
 A button skips the intro, the recap or the credits: press the center of the remote. Jellyfin has to know where they are, which needs a plugin such as Intro Skipper; chapters named Opening, Ending and so on work too. Swipe down during playback: the Info tab lists the parts that were found. At the end of an episode, the button plays the next one.
 
+## What you have watched
+
+A thin yellow band in the corner of a title means it was not watched. Once started, the band is wider and shows how far you are: in the movie or episode, or in the whole show. A watched title has no band.
+
+## Moving through a video
+
+Pause, then swipe left or right: a small picture above the timeline shows where you are. It is read from the video itself, so nothing has to be prepared in Jellyfin.
+
 ## Watchlist
 
 The bookmark button of a title adds it to your watchlist, the same one as on the web and in the phone apps. The Home screen shows it as a row, also for titles that are not in the library yet. Hold a poster to remove it.
