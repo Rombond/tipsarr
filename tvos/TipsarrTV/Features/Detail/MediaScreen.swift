@@ -56,6 +56,7 @@ private struct MediaContent: View {
 
     @Environment(PlaybackCenter.self) private var playback
     @Environment(\.openRoute) private var openRoute
+    @State private var choosingVersion = false
     @FocusState private var focus: HeroFocus?
     @State private var scrolled = false
     @State private var focusPlaced = false
@@ -105,7 +106,15 @@ private struct MediaContent: View {
         .overlay(alignment: .topTrailing) { toast }
         // The remote control starts a video: nothing may stay in front of the player.
         .onChange(of: playback.request) { _, request in
-            if request != nil { requesting = false }
+            guard request != nil else { return }
+            requesting = false
+            choosingVersion = false
+        }
+        .fullScreenCover(isPresented: $choosingVersion) {
+            VersionScreen(title: model.pickedEpisode?.name ?? title, versions: model.versions, current: model.version) { version in
+                model.pick(version)
+                choosingVersion = false
+            }
         }
         .fullScreenCover(isPresented: $requesting) {
             RequestPanel(model: model, context: context) { record in
@@ -142,7 +151,10 @@ private struct MediaContent: View {
                     .font(.title3.weight(.semibold))
                     .lineLimit(1)
             }
-            if let badges = model.version?.source.badges, !badges.isEmpty { FormatBadges(badges: badges) }
+            if let source = model.version?.source {
+                let badges = source.badges + [source.bitrateText].compactMap { $0 }
+                if !badges.isEmpty { FormatBadges(badges: badges) }
+            }
             if let overview, !overview.isEmpty {
                 ExpandableText(title: model.pickedEpisode?.name ?? title, text: overview, lines: 3)
                     .focused($focus, equals: .overview)
@@ -287,20 +299,12 @@ private struct MediaContent: View {
     }
 
     private func versionMenu(_ current: TitleVersion) -> some View {
-        Menu {
-            ForEach(model.versions) { version in
-                Button { model.pick(version) } label: {
-                    if version.id == current.id { Image(systemName: "checkmark") }
-                    Text(verbatim: version.source.versionTitle)
-                    if let name = version.source.fileName ?? version.source.name { Text(verbatim: name) }
-                }
-            }
-        } label: {
+        Button { choosingVersion = true } label: {
             Label { Text(verbatim: current.source.shortTitle) } icon: { Image(systemName: "square.stack") }
         }
         .focused($focus, equals: .version)
         .accessibilityLabel(Text("tv.version"))
-        .accessibilityValue(Text(verbatim: current.source.versionTitle))
+        .accessibilityValue(Text(verbatim: current.source.formatTitle))
     }
 
     private func playTitle(_ playable: JFItem, resume: Double?) -> String {

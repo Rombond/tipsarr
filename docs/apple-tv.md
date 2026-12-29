@@ -41,7 +41,9 @@ A thin yellow band in the corner of a title means it was not watched. Once start
 
 ## Several versions of a movie or episode
 
-When Jellyfin has several files, a button next to Play shows the version and lets you choose another. The best one is used first (definition, then HDR, then bitrate); a choice is kept for that title on this Apple TV. It works whether Jellyfin shows the files as one title, or a movie is in two libraries (one for 4K, for example). During playback, files of one title can also be changed in the Video tab.
+When Jellyfin has several files, a button next to Play shows the version and opens the list, with the format, bitrate, size, codecs and full name of each file. The best one is used first (definition, then HDR, then bitrate); a choice is kept for that title on this Apple TV. It works whether Jellyfin shows the files as one title, or a movie is in two libraries (one for 4K, for example). During playback, files of one title can also be changed in the Video tab.
+
+The average bitrate of the file is also shown on the title page, in the file details, and in the Info and Video tabs of the player.
 
 ## Moving through a video
 

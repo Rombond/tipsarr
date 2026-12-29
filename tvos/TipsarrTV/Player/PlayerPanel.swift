@@ -89,7 +89,8 @@ struct PlayerPanel: View {
                         Text(verbatim: [item.episodeCode, item.name].compactMap { $0 }.joined(separator: " · ")).font(.headline).lineLimit(1)
                     }
                     Text(verbatim: facts(item)).font(.callout).foregroundStyle(.secondary)
-                    FormatBadges(badges: model.badges)
+                    // A converted stream has another bitrate than the file.
+                    FormatBadges(badges: model.badges + (model.isConverted ? [] : [model.source?.bitrateText].compactMap { $0 }))
                     if let overview = item.overview { Text(verbatim: overview).font(.callout).lineLimit(3) }
                     if let file = model.source?.fileName {
                         Text(verbatim: file).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
@@ -124,7 +125,8 @@ struct PlayerPanel: View {
         if let versions = model.item?.versions, versions.count > 1 {
             PanelColumn(title: "tv.version") {
                 ForEach(VersionChoice.sorted(versions)) { version in
-                    PanelRow(title: version.source.versionTitle, selected: model.source?.id == version.id) { model.setVersion(version) }
+                    PanelRow(title: version.source.formatTitle, detail: detail(version.source), titleLines: 2,
+                             selected: model.source?.id == version.id) { model.setVersion(version) }
                 }
             }
         }
@@ -147,8 +149,13 @@ struct PlayerPanel: View {
         }
     }
 
+    private func detail(_ source: JFMediaSource) -> String? {
+        let parts = [source.bitrateText, source.sizeText].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     private var original: String? {
-        let parts = [model.source?.video?.codec?.uppercased(), model.source?.bitrate.map { "\((Double($0) / 1_000_000).formatted(.number.precision(.fractionLength(0...1)))) Mb/s" }]
+        let parts = [model.source?.video?.codec?.uppercased(), model.source?.bitrateText]
         let text = parts.compactMap { $0 }.joined(separator: " · ")
         return text.isEmpty ? nil : text
     }
@@ -260,6 +267,7 @@ private struct PanelNote: View {
 private struct PanelRow: View {
     var title: String
     var detail: String?
+    var titleLines = 1
     var selected: Bool
     var action: () -> Void
 
@@ -268,7 +276,7 @@ private struct PanelRow: View {
             HStack(spacing: 16) {
                 Image(systemName: "checkmark").opacity(selected ? 1 : 0).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(verbatim: title).font(.callout).lineLimit(1)
+                    Text(verbatim: title).font(.callout).lineLimit(titleLines).multilineTextAlignment(.leading)
                     if let detail { Text(verbatim: detail).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
                 }
                 Spacer(minLength: 0)

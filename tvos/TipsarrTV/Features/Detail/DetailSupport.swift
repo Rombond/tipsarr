@@ -138,13 +138,17 @@ struct WatchedButton: View {
 struct FileFacts: View {
     var source: JFMediaSource
 
-    /// Size, codecs, picture and sound.
+    /// Bitrate, size, codecs, picture and sound.
     static func text(_ source: JFMediaSource) -> String {
+        ([data(source)] + source.badges).filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    /// "54 Mb/s · 61 GB · HEVC · TRUEHD"
+    static func data(_ source: JFMediaSource) -> String {
         let audio = source.mediaStreams?.filter { $0.type == "Audio" }.compactMap { $0.codec?.uppercased() } ?? []
-        var parts: [String?] = [source.size.map { $0.formatted(.byteCount(style: .file)) }, source.video?.codec?.uppercased()]
         var seen = Set<String>()
-        parts += audio.filter { seen.insert($0).inserted }
-        return (parts.compactMap { $0 } + source.badges).joined(separator: " · ")
+        let parts = [source.bitrateText, source.sizeText, source.video?.codec?.uppercased()] + audio.filter { seen.insert($0).inserted }
+        return parts.compactMap { $0 }.joined(separator: " · ")
     }
 
     var body: some View {

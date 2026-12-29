@@ -53,13 +53,17 @@ extension JFItem {
 }
 
 extension JFMediaSource {
-    /// "4K · Dolby Vision · 62 GB"
-    var versionTitle: String {
-        let parts = badges + [size.map { $0.formatted(.byteCount(style: .file)) }].compactMap { $0 }
-        return parts.isEmpty ? name ?? fileName ?? id : parts.joined(separator: " · ")
+    /// "4K · Dolby Vision · Dolby Atmos"
+    var formatTitle: String { badges.isEmpty ? name ?? fileName ?? id : badges.joined(separator: " · ") }
+    /// "54 Mb/s", the average over the whole file.
+    var bitrateText: String? {
+        guard let bitrate, bitrate > 0 else { return nil }
+        let megabits = Double(bitrate) / 1_000_000
+        return "\(megabits.formatted(.number.precision(.fractionLength(0...(megabits < 10 ? 1 : 0))))) Mb/s"
     }
-    /// "4K", for a button.
-    var shortTitle: String { badges.first ?? name ?? versionTitle }
+    var sizeText: String? { size.map { $0.formatted(.byteCount(style: .file)) } }
+    /// "4K · 54 Mb/s", for a button: two versions can both be 4K.
+    var shortTitle: String { [badges.first ?? name ?? formatTitle, bitrateText].compactMap { $0 }.joined(separator: " · ") }
 }
 
 extension JellyfinClient {
