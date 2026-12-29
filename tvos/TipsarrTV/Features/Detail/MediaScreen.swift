@@ -60,9 +60,6 @@ private struct MediaContent: View {
     @State private var scrolled = false
     @State private var focusPlaced = false
     @State private var requesting = false
-    @State private var trailer: Trailer?
-    /// The server is fetching the trailer.
-    @State private var preparing: Task<Void, Never>?
     @State private var message: String?
     @State private var failure: String?
 
@@ -105,11 +102,9 @@ private struct MediaContent: View {
             focusPlaced = true
         }
         .overlay(alignment: .topTrailing) { toast }
-        .onDisappear { preparing?.cancel() }
-        .fullScreenCover(item: $trailer) { TrailerScreen(trailer: $0) }
         // The remote control starts a video: nothing may stay in front of the player.
         .onChange(of: playback.request) { _, request in
-            if request != nil { trailer = nil }
+            if request != nil { requesting = false }
         }
         .fullScreenCover(isPresented: $requesting) {
             RequestPanel(model: model, context: context) { record in
@@ -248,9 +243,8 @@ private struct MediaContent: View {
             requestButtons
             if let key = detail?.trailerKey, !key.isEmpty {
                 Button { Task { await playTrailer(key) } } label: {
-                    Label(preparing == nil ? "actions.trailer" : "tv.detail.preparing_trailer", systemImage: "movieclapper")
+                    Label("actions.trailer", systemImage: "movieclapper")
                 }
-                .disabled(preparing != nil)
                     .focused($focus, equals: .trailer)
             }
             if detail != nil {
@@ -375,16 +369,10 @@ private struct MediaContent: View {
 
     // MARK: Actions
 
+    /// The trailer kept next to the movie in Jellyfin, else the YouTube app (tvOS has no browser).
     private func playTrailer(_ key: String) async {
-        // A trailer kept next to the movie in Jellyfin plays like any video.
         if let item, let local = try? await context.jellyfin.localTrailers(item.id).first { return playback.play(local.id) }
-        if let found = await Trailer.onServer(key, context) { return trailer = found }
-        preparing = Task {
-            defer { preparing = nil }
-            let found = if let route = model.route { await Trailer.prepared(key, route, context) } else { Trailer?.none }
-            if Task.isCancelled { return }
-            if let found { trailer = found } else { await openYouTube(key) }
-        }
+        await openYouTube(key)
     }
 
     private func openYouTube(_ key: String) async {

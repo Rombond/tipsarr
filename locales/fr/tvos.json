@@ -46,7 +46,6 @@
   "tv.detail.tracked": "Radarr ou Sonarr suit déjà ce titre : il arrivera dès qu’il sera trouvé. Aucune demande n’y est liée.",
   "tv.detail.file": "Fichier",
   "tv.episode.open_show": "Voir la série",
-  "tv.detail.preparing_trailer": "Préparation de la bande-annonce…",
   "tv.player.video": "Vidéo",
   "tv.player.ends_at": "Fin à {time}",
   "tv.player.quality": "Qualité",

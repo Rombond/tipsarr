@@ -19412,22 +19412,6 @@
         }
       }
     },
-    "tv.detail.preparing_trailer": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Preparing the trailer…"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Préparation de la bande-annonce…"
-          }
-        }
-      }
-    },
     "tv.detail.requested_elsewhere": {
       "localizations": {
         "en": {

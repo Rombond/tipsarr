@@ -46,7 +46,6 @@
   "tv.detail.tracked": "Radarr or Sonarr already tracks this title: it will arrive once found. No request is linked to it.",
   "tv.detail.file": "File",
   "tv.episode.open_show": "Go to show",
-  "tv.detail.preparing_trailer": "Preparing the trailer…",
   "tv.player.video": "Video",
   "tv.player.ends_at": "Ends at {time}",
   "tv.player.quality": "Quality",
