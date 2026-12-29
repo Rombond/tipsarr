@@ -37,6 +37,8 @@ type Config struct {
 	// RecheckGrace (TIPSARR_SESSION_RECHECK_GRACE, default 24h): how long sessions keep working while
 	// Jellyfin cannot be asked whether their account still exists.
 	RecheckGrace time.Duration
+	// SeerrAPI (TIPSARR_SEERR_API, default true) serves the Seerr-compatible API under /seerr.
+	SeerrAPI bool
 }
 
 func Load() Config {
@@ -51,6 +53,7 @@ func Load() Config {
 		SecureCookies: isTrue(os.Getenv("TIPSARR_COOKIE_SECURE")),
 		SessionTTL:    duration("TIPSARR_SESSION_TTL", 10*24*time.Hour),
 		RecheckGrace:  duration("TIPSARR_SESSION_RECHECK_GRACE", 24*time.Hour),
+		SeerrAPI:      env("TIPSARR_SEERR_API", "true") != "false" && env("TIPSARR_SEERR_API", "true") != "0",
 	}
 	if v, ok := os.LookupEnv("TIPSARR_TRUSTED_PROXIES"); ok {
 		c.TrustedProxies = v

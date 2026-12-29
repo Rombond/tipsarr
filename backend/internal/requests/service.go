@@ -280,6 +280,8 @@ func (s *Service) view(ctx context.Context, r *store.Request) (*View, error) {
 type ListParams struct {
 	Filter     string // all | mine | pending | approved | available | declined | failed
 	User       string // admins only: list this user's requests
+	MediaType  string // with TMDBID: requests of one title
+	TMDBID     int
 	Take, Skip int
 }
 
@@ -293,7 +295,7 @@ func canSee(u *store.User, r *store.Request) bool {
 }
 
 func (s *Service) List(ctx context.Context, u *store.User, p ListParams) (*ListResult, error) {
-	f := store.RequestFilter{Take: p.Take, Skip: p.Skip}
+	f := store.RequestFilter{Take: p.Take, Skip: p.Skip, MediaType: p.MediaType, TMDBID: int64(p.TMDBID)}
 	if !u.Can(perms.RequestView) || p.Filter == "mine" {
 		f.RequestedBy = u.ID
 	} else if p.User != "" {
