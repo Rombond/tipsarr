@@ -19798,6 +19798,22 @@
         }
       }
     },
+    "tv.home.recent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recently added"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajoutés récemment"
+          }
+        }
+      }
+    },
     "tv.home.resume": {
       "localizations": {
         "en": {

@@ -53,6 +53,8 @@ final class TVSession {
     private(set) var last: TVAccount?
     /// Set when a saved session was refused, shown on the sign-in screen.
     private(set) var expired = false
+    /// Chosen on the Top Shelf, until the signed-in screens follow it.
+    var link: TopShelfLink?
     private var pending: (result: SignInResult, username: String, password: String)?
 
     private let deviceID: String
@@ -108,6 +110,22 @@ final class TVSession {
         last = account
         self.account = account
         phase = .ready
+        shareWithTopShelf(account)
+    }
+
+    private func shareWithTopShelf(_ account: TVAccount?) {
+        TopShelfAccess.save(account.map {
+            TopShelfAccess(profileID: $0.id, jellyfinURL: $0.jellyfinURL, token: $0.jellyfinToken, userID: $0.jellyfinUserID,
+                           deviceID: deviceID, deviceName: Self.deviceName)
+        })
+        TVTopShelfContentProvider.topShelfContentDidChange()
+    }
+
+    /// The title belongs to a profile: choosing it says who is watching.
+    func open(_ url: URL) {
+        guard let link = TopShelfLink(url), let owner = accounts.first(where: { $0.id == link.profileID }) else { return }
+        if account?.id != owner.id { activate(owner) }
+        self.link = link
     }
 
     /// Jellyfin's address, when someone already uses that Tipsarr server.
@@ -147,7 +165,10 @@ final class TVSession {
     private func forget(_ id: String) {
         accounts.removeAll { $0.id == id }
         TVAccountStore.save(accounts)
-        if last?.id == id { last = nil }
+        if last?.id == id {
+            last = nil
+            shareWithTopShelf(nil)
+        }
         if account?.id == id { account = nil }
         readElsewhere()
     }

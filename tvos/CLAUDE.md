@@ -9,6 +9,7 @@ SwiftUI, tvOS 26+, dark only. A Jellyfin client (library, playback) that also di
 - Several profiles (`App/AccountStore.swift`): tokens stay in the Keychain shared by all users of the Apple TV; the app runs as the current Apple TV user, so preferences and iCloud are per user.
 - iCloud key-value storage (`App/SyncedStore.swift`) holds the profile list and settings, never a token: tvOS does not sync the Keychain. A new per-profile setting goes through `SyncedStore`.
 - Home rows: `Features/Home/HomeLayout.swift`. Skip buttons: `Player/Segments.swift` (`TV_SEGMENTS=1` fakes them in Debug).
+- Top Shelf (`TopShelf/`, an extension): asks Jellyfin itself, with the active profile's session that `TopShelfAccess` keeps in the app group's Keychain. Its links (`tipsarr-tv://`) go through `TVSession.open`.
 - The app signs in to Tipsarr as platform `ios`: released servers refuse any other value than `ios` and `android`.
 - Playback: AetherEngine (LGPL-3.0 with an App Store exception, pinned in `project.yml`), only used in `Player/`. Do not copy code from Moonfin, KSPlayer or Sodalite (GPL) or Swiftfin (MPL).
 - Play is only offered for a title that is in the library.

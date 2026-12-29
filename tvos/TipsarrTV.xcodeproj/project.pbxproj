@@ -11,6 +11,7 @@
 		0522DCD30B084B5D2EC5E1BC /* OpenAPIURLSession in Frameworks */ = {isa = PBXBuildFile; productRef = 7DDEC68A671AFF6C853C8AE9 /* OpenAPIURLSession */; };
 		0C96183741B06F4B90CBEE62 /* LibraryModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A780DE81FCC6FF0841A9351 /* LibraryModel.swift */; };
 		13BECEC67D1A69D9A6DC774D /* TipsarrAPI+Profile.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C137A0825A51B10AD198690 /* TipsarrAPI+Profile.swift */; };
+		1976F9E6F144684736976AB7 /* ContentProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D6E5AD74B05D9BEB3C7F63F /* ContentProvider.swift */; };
 		1B77584215D37D541DA3D1DC /* JellyfinModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93E57EFE0DB7C18786E2C032 /* JellyfinModels.swift */; };
 		1BBF29D2821301DABF8974B2 /* ProviderMark.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA3EB0A6951058BEFEC45C4D /* ProviderMark.swift */; };
 		1D3B158C8D5318A1955ECDC0 /* AdminModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1D069C2EAD8AEB634825650 /* AdminModels.swift */; };
@@ -26,6 +27,7 @@
 		3C0D5D1ACE95B61670D45AF8 /* HomeScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16C5E30CE7E70F1DDC41A3BF /* HomeScreen.swift */; };
 		3C417E5F1ECDBF1B0D60246B /* ProfileModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE9B3F4D36709104A53D6C08 /* ProfileModels.swift */; };
 		3CD3052CD9C96F85E4B99C4C /* RatingProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0ADE380476893D608D513EDB /* RatingProvider.swift */; };
+		43F1F337B6FE020348481B11 /* TopShelfAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A6467539E22E9B1DFE20FD /* TopShelfAccess.swift */; };
 		447BF67F701641A48C78A67C /* LText.swift in Sources */ = {isa = PBXBuildFile; fileRef = D082AFB085176BC3EBD42399 /* LText.swift */; };
 		48A8B6785F3A2D2D4A75527E /* AccountStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DCED97FB14C5109277CD2D8 /* AccountStore.swift */; };
 		48B0C80645503EB7973864A2 /* PersonScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7398AE5C146C6839EDB08D40 /* PersonScreen.swift */; };
@@ -47,6 +49,7 @@
 		7BAE5FA3BB17B89F51656B48 /* openapi.yaml in Resources */ = {isa = PBXBuildFile; fileRef = D49DCB3C72B2BFD9DB95CE2E /* openapi.yaml */; };
 		7C4C60C2943BF7062ACB0FB4 /* RemoteInput.swift in Sources */ = {isa = PBXBuildFile; fileRef = E83871895B307A2965EF7FEC /* RemoteInput.swift */; };
 		7C899BBDFFC97A14CD56269B /* PlayerModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = E3397A293D0578A1E07E3B54 /* PlayerModel.swift */; };
+		7CBFC418BF12C27FFBD7C102 /* TopShelf.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = 1E93BE2127E2C4F74B475351 /* TopShelf.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		7F679609D073C808AFEF015D /* RequestLookup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7BE1F960FA07B9EBE39D6B6B /* RequestLookup.swift */; };
 		80AB901CFCA944CC7161A1C5 /* RequestState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55F91B59FF99ADBF4BAEBCDA /* RequestState.swift */; };
 		814AA2C5BE6B7F798C884C4D /* TVSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 484226ACCCA44E89EC25451A /* TVSession.swift */; };
@@ -54,6 +57,7 @@
 		87CF2CB6EEAC6742C3552AAB /* CloudScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE611B7193AC5689AFFA220B /* CloudScreen.swift */; };
 		8C24CC5F8089CD9EF5691E80 /* PlayerControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2461474BEE6EB020E5324AB2 /* PlayerControls.swift */; };
 		8D718EB0821C1BEE2F153F83 /* RequestDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9112F598F5F445B63A2FA56E /* RequestDetailScreen.swift */; };
+		8FEE16FDD872E365C11C2C6E /* JellyfinModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 93E57EFE0DB7C18786E2C032 /* JellyfinModels.swift */; };
 		90A02946A7F7CEF57314930E /* VideoEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DB1B008C42F95952363A85A /* VideoEngine.swift */; };
 		9598166EDE27A21D4111D876 /* SubtitleLayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 49D054D810C29242748C0C14 /* SubtitleLayer.swift */; };
 		964AC0BD4961C3EC52693A25 /* AetherEngine in Frameworks */ = {isa = PBXBuildFile; productRef = D9F7DD916412EE7A4E268B8E /* AetherEngine */; };
@@ -73,12 +77,15 @@
 		C34C873B5E78F1F90A31ADB1 /* DebugLaunch.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3A44F98174A1656DE4B9CB49 /* DebugLaunch.swift */; };
 		C5B056CE86ABBA39F725B7AA /* LibraryModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = 01C76B0F473EC9850EB2ACF0 /* LibraryModels.swift */; };
 		C9CDE4BFA24F65C2AD8E0D72 /* TipsarrAPI+Admin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C6400FEE5566442D20779793 /* TipsarrAPI+Admin.swift */; };
+		CDC74F8BEFFAC8D411E4C3A4 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = EA68E3047512B59ED098C3FD /* Localizable.xcstrings */; };
+		CDE1666AE4C6E54F0F9081BD /* TopShelfAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = 77A6467539E22E9B1DFE20FD /* TopShelfAccess.swift */; };
 		D3138EA406F2A812A6ED43B7 /* ImageLoader.swift in Sources */ = {isa = PBXBuildFile; fileRef = A6B20A9F0A11F80829FD7B9E /* ImageLoader.swift */; };
 		D58F00F57130A65E8A5A4853 /* DiscoverModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD487EDEB49C468314BBC5E5 /* DiscoverModel.swift */; };
 		D7A3B4A2D7C17C7DB264906B /* PlayerPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0403C94D0F39842F353BA51A /* PlayerPanel.swift */; };
 		D7BFA446E6FDE6035B48ABEE /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFD9258E2AEDCE4ACC09657F /* AppSettings.swift */; };
 		DACBE4874302EF215010ED72 /* RequestsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06C5A1C426E7DAC4DC307974 /* RequestsScreen.swift */; };
 		DB37F2167FD6092B1BFDB0C4 /* SearchModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A3665703267A2E7CE53CD95 /* SearchModel.swift */; };
+		E07D20EA5051763929B5B627 /* JellyfinClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF92B34EABF506AF96803AEA /* JellyfinClient.swift */; };
 		E0EF0180B1A8B5B98C64CF9C /* MediaScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2CDF1C9E8D81F961EDF9A844 /* MediaScreen.swift */; };
 		E39A1DD9890F1C92CF185EC6 /* RequestsModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1533CCC79E5EDF5E9E5EC39 /* RequestsModel.swift */; };
 		E564DBA2CA898A9175388331 /* Trailer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8548947B192542BFD563CE49 /* Trailer.swift */; };
@@ -93,6 +100,30 @@
 		FBB3737A0072F88EE3702129 /* FocusColumn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 649343072E9F25A6B51D0E5D /* FocusColumn.swift */; };
 /* End PBXBuildFile section */
 
+/* Begin PBXContainerItemProxy section */
+		F2BF9F8BC7C5C5FD2EAC3252 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = BDDB4D1EB107E0A0B596607B /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 2B77521A9FA559B36DBFC641;
+			remoteInfo = TopShelf;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		F98E07B46343B94403C8ED50 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				7CBFC418BF12C27FFBD7C102 /* TopShelf.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
 /* Begin PBXFileReference section */
 		01C76B0F473EC9850EB2ACF0 /* LibraryModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryModels.swift; sourceTree = "<group>"; };
 		0403C94D0F39842F353BA51A /* PlayerPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerPanel.swift; sourceTree = "<group>"; };
@@ -100,6 +131,7 @@
 		0A31C9762B367AD6D614005E /* TipsarrAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TipsarrAPI.swift; sourceTree = "<group>"; };
 		0ADE380476893D608D513EDB /* RatingProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RatingProvider.swift; sourceTree = "<group>"; };
 		0BB8BEB1C7FCA9C571690F1E /* APIError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIError.swift; sourceTree = "<group>"; };
+		0D6E5AD74B05D9BEB3C7F63F /* ContentProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentProvider.swift; sourceTree = "<group>"; };
 		14D79A549FAC8FDB15EC6016 /* Tokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tokens.swift; sourceTree = "<group>"; };
 		150FA2BAF02A18E63543813F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		1526D34D5A02CAF612E8080F /* TipsarrTV.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TipsarrTV.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -107,7 +139,9 @@
 		1935E2A71124DDBFC4396EE2 /* HomeSettingsScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HomeSettingsScreen.swift; sourceTree = "<group>"; };
 		1B89964699615275CB7E3130 /* SignInScreens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SignInScreens.swift; sourceTree = "<group>"; };
 		1C137A0825A51B10AD198690 /* TipsarrAPI+Profile.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TipsarrAPI+Profile.swift"; sourceTree = "<group>"; };
+		1E93BE2127E2C4F74B475351 /* TopShelf.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = TopShelf.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		1FD54382653168BA6C233DE3 /* ProfilesScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfilesScreen.swift; sourceTree = "<group>"; };
+		22E94E27B565E6878031BEEA /* TopShelf.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = TopShelf.entitlements; sourceTree = "<group>"; };
 		23DF83E9DE83968124BAA993 /* openapi-generator-config.yaml */ = {isa = PBXFileReference; lastKnownFileType = text.yaml; path = "openapi-generator-config.yaml"; sourceTree = "<group>"; };
 		2461474BEE6EB020E5324AB2 /* PlayerControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerControls.swift; sourceTree = "<group>"; };
 		2A8F66EE4387CEBC2D108570 /* SearchScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchScreen.swift; sourceTree = "<group>"; };
@@ -137,12 +171,14 @@
 		7398AE5C146C6839EDB08D40 /* PersonScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonScreen.swift; sourceTree = "<group>"; };
 		7516B3EBD1BF8AB59C1E2FDF /* EpisodesSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpisodesSection.swift; sourceTree = "<group>"; };
 		755816DC5677AF5A6655D2EF /* Theme.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Theme.swift; sourceTree = "<group>"; };
+		77A6467539E22E9B1DFE20FD /* TopShelfAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TopShelfAccess.swift; sourceTree = "<group>"; };
 		78B29A052DF25C22851B2996 /* Middleware.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Middleware.swift; sourceTree = "<group>"; };
 		7BE1F960FA07B9EBE39D6B6B /* RequestLookup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RequestLookup.swift; sourceTree = "<group>"; };
 		8548947B192542BFD563CE49 /* Trailer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Trailer.swift; sourceTree = "<group>"; };
 		8DB1B008C42F95952363A85A /* VideoEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VideoEngine.swift; sourceTree = "<group>"; };
 		9112F598F5F445B63A2FA56E /* RequestDetailScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RequestDetailScreen.swift; sourceTree = "<group>"; };
 		93E57EFE0DB7C18786E2C032 /* JellyfinModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = JellyfinModels.swift; sourceTree = "<group>"; };
+		94188FD2D4CDD45DF6404A6E /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		94E410D87A7F41146B30D89B /* DiscoverScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DiscoverScreen.swift; sourceTree = "<group>"; };
 		9ED83ACC53E3F681CA80A900 /* PermissionModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PermissionModels.swift; sourceTree = "<group>"; };
 		A1A7D11A8916D7512917846B /* RequestPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RequestPanel.swift; sourceTree = "<group>"; };
@@ -274,6 +310,7 @@
 			isa = PBXGroup;
 			children = (
 				1526D34D5A02CAF612E8080F /* TipsarrTV.app */,
+				1E93BE2127E2C4F74B475351 /* TopShelf.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -392,6 +429,7 @@
 				1AFC2B1825E2651B7AA0991C /* Requests */,
 				AFDBAD1510513A4300B95E94 /* Support */,
 				1798FABE6589CD9637C670CA /* TipsarrTV */,
+				FF0CEDAEB3D904E1ACB1664F /* TopShelf */,
 				F7EC9A36C7C68D78C03EC433 /* tvos */,
 				4214BE7AC2FA0457BF5FE698 /* Products */,
 			);
@@ -439,6 +477,7 @@
 				FA6A287A54494412B855B08B /* QuickConnect.swift */,
 				4B27AF4B33210FDEBF122457 /* SyncedStore.swift */,
 				C7AD81545ADDEB8B81A5F7CC /* TipsarrTVApp.swift */,
+				77A6467539E22E9B1DFE20FD /* TopShelfAccess.swift */,
 				484226ACCCA44E89EC25451A /* TVSession.swift */,
 			);
 			path = App;
@@ -467,9 +506,37 @@
 			path = ../design/generated/tvos;
 			sourceTree = "<group>";
 		};
+		FF0CEDAEB3D904E1ACB1664F /* TopShelf */ = {
+			isa = PBXGroup;
+			children = (
+				0D6E5AD74B05D9BEB3C7F63F /* ContentProvider.swift */,
+				94188FD2D4CDD45DF6404A6E /* Info.plist */,
+				22E94E27B565E6878031BEEA /* TopShelf.entitlements */,
+			);
+			path = TopShelf;
+			sourceTree = "<group>";
+		};
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
+		2B77521A9FA559B36DBFC641 /* TopShelf */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = D5A5092B07C09FD38640E45D /* Build configuration list for PBXNativeTarget "TopShelf" */;
+			buildPhases = (
+				93F56F68AAA037A9E3AEA94C /* Sources */,
+				65A05A73BD367184BC4C8F08 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = TopShelf;
+			packageProductDependencies = (
+			);
+			productName = TopShelf;
+			productReference = 1E93BE2127E2C4F74B475351 /* TopShelf.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 		A04C85F38BDF3EBF44788291 /* TipsarrTV */ = {
 			isa = PBXNativeTarget;
 			buildConfigurationList = 55B0A7114251720B6C6BE0EA /* Build configuration list for PBXNativeTarget "TipsarrTV" */;
@@ -477,10 +544,12 @@
 				54BF9BF3AB8974B6C7679F35 /* Sources */,
 				71ABA4015DB4DFCA549A040F /* Resources */,
 				CD3A37310F402A8684A509EC /* Frameworks */,
+				F98E07B46343B94403C8ED50 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				93EB071D47AA0F0989B31DAF /* PBXTargetDependency */,
 				37106EBD5F3102D376DA8505 /* PBXTargetDependency */,
 			);
 			name = TipsarrTV;
@@ -502,6 +571,10 @@
 				BuildIndependentTargetsInParallel = YES;
 				LastUpgradeCheck = 1430;
 				TargetAttributes = {
+					2B77521A9FA559B36DBFC641 = {
+						DevelopmentTeam = HB5P3BML86;
+						ProvisioningStyle = Automatic;
+					};
 					A04C85F38BDF3EBF44788291 = {
 						DevelopmentTeam = HB5P3BML86;
 						ProvisioningStyle = Automatic;
@@ -529,11 +602,20 @@
 			projectRoot = "";
 			targets = (
 				A04C85F38BDF3EBF44788291 /* TipsarrTV */,
+				2B77521A9FA559B36DBFC641 /* TopShelf */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
+		65A05A73BD367184BC4C8F08 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				CDC74F8BEFFAC8D411E4C3A4 /* Localizable.xcstrings in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 		71ABA4015DB4DFCA549A040F /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
@@ -627,8 +709,20 @@
 				60275FCFA03DE2C980D6D687 /* TipsarrClient.swift in Sources */,
 				9C412A9409B0E9B22B1BC438 /* TipsarrTVApp.swift in Sources */,
 				B0794D361BC7A4B71A8E3888 /* Tokens.swift in Sources */,
+				CDE1666AE4C6E54F0F9081BD /* TopShelfAccess.swift in Sources */,
 				E564DBA2CA898A9175388331 /* Trailer.swift in Sources */,
 				90A02946A7F7CEF57314930E /* VideoEngine.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		93F56F68AAA037A9E3AEA94C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				1976F9E6F144684736976AB7 /* ContentProvider.swift in Sources */,
+				E07D20EA5051763929B5B627 /* JellyfinClient.swift in Sources */,
+				8FEE16FDD872E365C11C2C6E /* JellyfinModels.swift in Sources */,
+				43F1F337B6FE020348481B11 /* TopShelfAccess.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -638,6 +732,11 @@
 		37106EBD5F3102D376DA8505 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			productRef = 6EB348F02007DB0DEB1BF4F8 /* OpenAPIGenerator */;
+		};
+		93EB071D47AA0F0989B31DAF /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 2B77521A9FA559B36DBFC641 /* TopShelf */;
+			targetProxy = F2BF9F8BC7C5C5FD2EAC3252 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -730,6 +829,30 @@
 			};
 			name = Debug;
 		};
+		931182822666097927170ADA /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TopShelf/TopShelf.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = HB5P3BML86;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				INFOPLIST_FILE = TopShelf/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.brebond.tipsarr-app.TopShelf";
+				SDKROOT = appletvos;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 3;
+			};
+			name = Release;
+		};
 		B3F92BF69CDB9E59E874CC6E /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -747,6 +870,30 @@
 				);
 				MARKETING_VERSION = 0.1;
 				PRODUCT_BUNDLE_IDENTIFIER = "com.brebond.tipsarr-app";
+				SDKROOT = appletvos;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 3;
+			};
+			name = Debug;
+		};
+		BBD3468897A7CB7B4E4DA5CB /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_ENTITLEMENTS = TopShelf/TopShelf.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = HB5P3BML86;
+				ENABLE_USER_SCRIPT_SANDBOXING = YES;
+				INFOPLIST_FILE = TopShelf/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = "com.brebond.tipsarr-app.TopShelf";
 				SDKROOT = appletvos;
 				SWIFT_APPROACHABLE_CONCURRENCY = YES;
 				SWIFT_DEFAULT_ACTOR_ISOLATION = nonisolated;
@@ -819,6 +966,15 @@
 			buildConfigurations = (
 				B3F92BF69CDB9E59E874CC6E /* Debug */,
 				754AE3913E341BB0EFE9EEDC /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		D5A5092B07C09FD38640E45D /* Build configuration list for PBXNativeTarget "TopShelf" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				BBD3468897A7CB7B4E4DA5CB /* Debug */,
+				931182822666097927170ADA /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

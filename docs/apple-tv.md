@@ -21,6 +21,10 @@ Several people can sign in on one Apple TV. Settings, Switch profile shows them,
 
 Settings, Home sets which rows show and in which order. Every Jellyfin library has its own row of recently added titles, hidden at first like favorites, sagas and trending titles.
 
+## On the Apple TV home screen
+
+Put Tipsarr in the top row of the Apple TV home screen: when it is selected, the titles to resume and the next episodes show above the apps, with recently added titles when there are few of them. The center button opens the title, the play button plays it. They are those of the last profile used.
+
 ## Several Apple TVs
 
 iCloud shares the list of profiles, the Home screen and the sort order of the libraries between the Apple TVs that use the same Apple account. Passwords and sessions are never shared: a profile from another Apple TV shows as "Sign in", and needs one sign-in on each. Sound and subtitle settings stay on each Apple TV.

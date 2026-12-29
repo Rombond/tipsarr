@@ -16,6 +16,7 @@ struct JellyfinDevice: Sendable, Equatable {
 /// The few Jellyfin calls the app needs. Tipsarr stays the source for discovery and requests.
 struct JellyfinClient: Sendable, Equatable {
     static let clientName = "Tipsarr TV"
+    private static let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
 
     let baseURL: URL
     let device: JellyfinDevice
@@ -31,7 +32,7 @@ struct JellyfinClient: Sendable, Equatable {
 
     /// Value of the `Authorization` header; also needed by the player for its own HTTP calls.
     var authorization: String {
-        var parts = [("Client", Self.clientName), ("Device", device.name), ("DeviceId", device.id), ("Version", TipsarrClient.appVersion)]
+        var parts = [("Client", Self.clientName), ("Device", device.name), ("DeviceId", device.id), ("Version", Self.version)]
         if let token { parts.append(("Token", token)) }
         return "MediaBrowser " + parts.map { key, value in
             "\(key)=\"\(value.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? "")\""

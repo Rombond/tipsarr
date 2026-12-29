@@ -1,9 +1,11 @@
 import SwiftUI
+import TVServices
 
 @main
 struct TipsarrTVApp: App {
     @State private var session = TVSession()
     @State private var playback = PlaybackCenter()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -12,6 +14,11 @@ struct TipsarrTVApp: App {
                 .environment(playback)
                 .preferredColorScheme(.dark)
                 .task { await session.followCloud() }
+                .onOpenURL { session.open($0) }
+                // Back on the home screen: progress has changed.
+                .onChange(of: scenePhase) { _, now in
+                    if now == .background { TVTopShelfContentProvider.topShelfContentDidChange() }
+                }
                 #if DEBUG
                 .task { await DebugLaunch.signIn(session) }
                 #endif
@@ -48,7 +55,7 @@ private struct SignedInView: View {
 
     var body: some View {
         @Bindable var playback = playback
-        MainTabs()
+        MainTabs(context: context)
             .environment(\.tvContext, context)
             .environment(\.imageSource, context.imageSource)
             .environment(home)
@@ -66,6 +73,8 @@ private struct SignedInView: View {
 }
 
 private struct MainTabs: View {
+    let context: TVContext
+    @Environment(TVSession.self) private var session
     @Environment(PlaybackCenter.self) private var playback
     @State private var selection = "home"
     @State private var paths: [String: NavigationPath] = [:]
@@ -79,6 +88,7 @@ private struct MainTabs: View {
             Tab(value: "search", role: .search) { stack("search") { SearchScreen() } }
             Tab(value: "settings") { stack("settings") { SettingsScreen() } } label: { Image(systemName: "gearshape").accessibilityLabel(Text("nav.settings")) }
         }
+        .task(id: session.link) { await follow() }
         #if DEBUG
         .onAppear {
             if let tab = DebugLaunch.tab { selection = tab }
@@ -86,6 +96,19 @@ private struct MainTabs: View {
             if let item = DebugLaunch.play { playback.play(item) }
         }
         #endif
+    }
+
+    private func follow() async {
+        guard let link = session.link, link.profileID == context.account.id else { return }
+        if link.plays {
+            playback.play(link.itemID)
+        } else if let item = try? await context.jellyfin.item(link.itemID) {
+            if playback.request != nil { playback.finished() }
+            selection = "home"
+            paths["home"] = NavigationPath([TVRoute(item)])
+        }
+        guard !Task.isCancelled else { return }
+        session.link = nil
     }
 
     private func stack(_ tab: String, @ViewBuilder _ root: () -> some View) -> some View {

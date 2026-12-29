@@ -42,6 +42,7 @@ targets:
       - package: OpenAPIRuntime
       - package: OpenAPIURLSession
       - package: AetherEngine
+      - target: TopShelf
     buildToolPlugins:
       - plugin: OpenAPIGenerator
         package: OpenAPIGenerator
@@ -49,6 +50,10 @@ targets:
       path: TipsarrTV/Info.plist
       properties:
         CFBundleDisplayName: Tipsarr
+        # Titles chosen on the Top Shelf.
+        CFBundleURLTypes:
+          - CFBundleURLName: com.brebond.tipsarr-app.topshelf
+            CFBundleURLSchemes: [tipsarr-tv]
         CFBundleShortVersionString: $(MARKETING_VERSION)
         CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleLocalizations: [en, fr]
@@ -63,11 +68,52 @@ targets:
       properties:
         # Each Apple TV user has their own preferences and iCloud; accounts are shared through the common keychain.
         com.apple.developer.user-management: [runs-as-current-user-with-user-independent-keychain]
+        com.apple.security.application-groups: [group.com.brebond.tipsarr-app]
         com.apple.developer.ubiquity-kvstore-identifier: $(TeamIdentifierPrefix)$(CFBundleIdentifier)
     settings:
       base:
         # The same as the iPhone app: one App Store page for both, and the Apple TV can find the iPhone app.
         PRODUCT_BUNDLE_IDENTIFIER: com.brebond.tipsarr-app
+        MARKETING_VERSION: "0.1"
+        CURRENT_PROJECT_VERSION: "1"
+        DEVELOPMENT_TEAM: HB5P3BML86
+        CODE_SIGN_STYLE: Automatic
+        SWIFT_VERSION: "6.0"
+        SWIFT_DEFAULT_ACTOR_ISOLATION: nonisolated
+        SWIFT_APPROACHABLE_CONCURRENCY: YES
+        TARGETED_DEVICE_FAMILY: "3"
+        ENABLE_USER_SCRIPT_SANDBOXING: YES
+  # What the Apple TV home screen shows above the apps.
+  TopShelf:
+    # Not `tv-app-extension`: that type starts the way old Top Shelf extensions did, and tvOS closes it at once.
+    type: app-extension
+    platform: tvOS
+    sources:
+      - path: TopShelf
+      - path: TipsarrTV/App/TopShelfAccess.swift
+      - path: TipsarrTV/Jellyfin
+        includes: [JellyfinClient.swift, JellyfinModels.swift]
+      - path: ../design/generated/tvos/Localizable.xcstrings
+    info:
+      path: TopShelf/Info.plist
+      properties:
+        CFBundleDisplayName: Tipsarr
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        CFBundleLocalizations: [en, fr]
+        NSAppTransportSecurity:
+          NSAllowsLocalNetworking: true
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.tv-top-shelf
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).ContentProvider
+    entitlements:
+      path: TopShelf/TopShelf.entitlements
+      properties:
+        com.apple.developer.user-management: [runs-as-current-user-with-user-independent-keychain]
+        com.apple.security.application-groups: [group.com.brebond.tipsarr-app]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.brebond.tipsarr-app.TopShelf
         MARKETING_VERSION: "0.1"
         CURRENT_PROJECT_VERSION: "1"
         DEVELOPMENT_TEAM: HB5P3BML86

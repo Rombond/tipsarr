@@ -111,5 +111,6 @@
   "tv.player.mark_recap": "recap",
   "tv.player.mark_credits": "credits",
   "tv.player.mark_preview": "preview",
-  "tv.player.mark_ads": "ads"
+  "tv.player.mark_ads": "ads",
+  "tv.home.recent": "Recently added"
 }

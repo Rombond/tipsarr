@@ -111,5 +111,6 @@
   "tv.player.mark_recap": "récap",
   "tv.player.mark_credits": "générique",
   "tv.player.mark_preview": "aperçu",
-  "tv.player.mark_ads": "pub"
+  "tv.player.mark_ads": "pub",
+  "tv.home.recent": "Ajoutés récemment"
 }
