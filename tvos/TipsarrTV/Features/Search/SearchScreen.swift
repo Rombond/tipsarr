@@ -50,7 +50,7 @@ struct SearchScreen: View {
             }
             LazyVGrid(columns: PosterGrid.columns, spacing: 48) {
                 ForEach(model.items) { item in
-                    PosterTile(title: item.title, subtitle: subtitle(item), state: item.state) {
+                    PosterTile(title: item.title, subtitle: subtitle(item), state: RequestMarks.shared.state(of: item)) {
                         openRoute(.media(item.route))
                     } artwork: {
                         RemoteImage(path: item.posterPath, size: .w500) { PosterPlaceholder(title: item.title) }

@@ -1,0 +1,88 @@
+import Observation
+import SwiftUI
+
+/// Badges changed by this Apple TV since a list was loaded, so posters follow without a reload (and without losing focus).
+@MainActor @Observable
+final class RequestMarks {
+    static let shared = RequestMarks()
+    private var changed: [String: RequestState?] = [:]
+
+    func set(_ state: RequestState?, type: MediaType, tmdbId: Int) { changed["\(type.rawValue)-\(tmdbId)"] = .some(state) }
+    func reset() { changed = [:] }
+
+    func state(of item: MediaItem) -> RequestState? {
+        if let state = changed[item.id] { state } else { item.state }
+    }
+}
+
+enum TimeText {
+    /// "12:34" or "1:02:03".
+    static func position(_ seconds: Double) -> String {
+        Duration.seconds(seconds.rounded(.down)).formatted(.time(pattern: seconds >= 3600 ? .hourMinuteSecond : .minuteSecond))
+    }
+
+    /// "1h 27m".
+    static func runtime(_ seconds: Double) -> String {
+        Duration.seconds(seconds).formatted(.units(allowed: [.hours, .minutes], width: .narrow))
+    }
+
+    /// A TMDB date (`yyyy-MM-dd`) written out.
+    static func date(_ text: String) -> String? {
+        (try? Date(text, strategy: .iso8601.year().month().day()))?.formatted(date: .long, time: .omitted)
+    }
+}
+
+/// A few lines of a long text; a press shows all of it.
+struct ExpandableText: View {
+    var title: String
+    var text: String
+    var lines: Int
+    @State private var open = false
+
+    var body: some View {
+        Button { open = true } label: {
+            Text(verbatim: text)
+                .font(.callout)
+                .lineLimit(lines)
+                .multilineTextAlignment(.leading)
+                .frame(maxWidth: 1000, alignment: .leading)
+                .padding(16)
+        }
+        .buttonStyle(.plain)
+        // The text lines up with what is above and below; the focus platter sticks out sideways only, so it covers nothing.
+        .padding(.horizontal, -16)
+        .fullScreenCover(isPresented: $open) { FullTextScreen(title: title, text: text) }
+    }
+}
+
+private struct FullTextScreen: View {
+    var title: String
+    var text: String
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) {
+                Text(verbatim: title).font(.title2.weight(.bold))
+                // One focus stop per paragraph, so the remote can scroll a long biography.
+                ForEach(Array(paragraphs.enumerated()), id: \.offset) { _, paragraph in
+                    Text(verbatim: paragraph).font(.body).focusable()
+                }
+            }
+            .frame(maxWidth: 1200, alignment: .leading)
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 60)
+        }
+        .background(Tokens.palette.bg.ignoresSafeArea())
+    }
+
+    private var paragraphs: [String] {
+        text.split(separator: "\n").map(String.init).flatMap { line -> [String] in
+            var chunks = [""]
+            line.enumerateSubstrings(in: line.startIndex..., options: .bySentences) { sentence, _, _, _ in
+                if chunks[chunks.count - 1].count > 500 { chunks.append("") }
+                chunks[chunks.count - 1] += sentence ?? ""
+            }
+            return chunks.filter { !$0.isEmpty }
+        }
+    }
+}

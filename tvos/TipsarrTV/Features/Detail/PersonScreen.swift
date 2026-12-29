@@ -2,5 +2,94 @@ import SwiftUI
 
 struct PersonScreen: View {
     let route: PersonRoute
-    var body: some View { ProgressView() }
+    @Environment(\.tvContext) private var context
+    @Environment(\.openRoute) private var openRoute
+    @State private var person: PersonDetail?
+    @State private var error: APIError?
+
+    var body: some View {
+        Group {
+            if let person {
+                content(person)
+            } else if let error {
+                MessageView(symbol: "exclamationmark.triangle", title: .verbatim(error.localizedMessage)) {
+                    Task { await load() }
+                }
+            } else {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .background(Tokens.palette.bg.ignoresSafeArea())
+        .toolbar(.hidden, for: .tabBar)
+        .task { await load() }
+    }
+
+    private func load() async {
+        guard person == nil, let context else { return }
+        error = nil
+        do {
+            var loaded = try await context.api.person(id: route.id)
+            // One poster per title, whatever the number of roles.
+            var seen = Set<String>()
+            loaded.credits = loaded.credits.filter { seen.insert($0.id).inserted }
+            person = loaded
+        } catch {
+            if !Task.isCancelled { self.error = APIError.from(error) }
+        }
+    }
+
+    private func content(_ person: PersonDetail) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: TVLayout.sectionSpacing) {
+                header(person)
+                if !person.credits.isEmpty {
+                    VStack(alignment: .leading, spacing: 32) {
+                        Text("m.person.known_for").font(.title3.weight(.semibold))
+                        LazyVGrid(columns: Array(repeating: GridItem(.fixed(TVLayout.posterWidth), spacing: TVLayout.railSpacing, alignment: .top), count: 6), spacing: 48) {
+                            ForEach(person.credits) { item in
+                                PosterTile(title: item.title, subtitle: item.releaseYear, state: RequestMarks.shared.state(of: item),
+                                           action: { openRoute(.media(item.route)) }) {
+                                    RemoteImage(path: item.posterPath, size: .w500) { PosterPlaceholder(title: item.title) }
+                                }
+                            }
+                        }
+                        .frame(maxWidth: .infinity)
+                    }
+                    .focusSection()
+                }
+            }
+            .padding(.vertical, 40)
+        }
+        .scrollClipDisabled()
+    }
+
+    private func header(_ person: PersonDetail) -> some View {
+        HStack(alignment: .top, spacing: 60) {
+            RemoteImage(path: person.profilePath, size: .w500) {
+                Tokens.palette.card.overlay { Image(systemName: "person.fill").font(.system(size: 90)).foregroundStyle(Tokens.palette.mutedFg) }
+            }
+            .frame(width: 280, height: 420)
+            .clipShape(.rect(cornerRadius: Tokens.Radius.lg))
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 20) {
+                Text(verbatim: person.name).font(.title.weight(.bold)).accessibilityAddTraits(.isHeader)
+                Text(verbatim: facts(person)).font(.callout).foregroundStyle(Tokens.palette.mutedFg)
+                if let biography = person.biography {
+                    ExpandableText(title: person.name, text: biography, lines: 6)
+                } else {
+                    Text("person.no_bio").foregroundStyle(Tokens.palette.mutedFg)
+                }
+            }
+            Spacer(minLength: 0)
+        }
+        .focusSection()
+    }
+
+    private func facts(_ person: PersonDetail) -> String {
+        [person.department.flatMap { $0.isEmpty ? nil : L10n.department($0) },
+         person.birthday.flatMap(TimeText.date).map { L10n.string("m.person.born", $0) },
+         person.deathday.flatMap(TimeText.date).map { L10n.string("m.person.died", $0) }]
+            .compactMap { $0 }
+            .joined(separator: " · ")
+    }
 }
