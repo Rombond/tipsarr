@@ -27,8 +27,10 @@ final class MediaScreenModel {
     /// Every episode the server knows, by season: also those the library does not have. Loaded when a season is shown.
     private(set) var announced: [Int: SeasonEpisodes] = [:]
     private(set) var seasonNames: [Int: String] = [:]
-    /// The episode the main button plays.
+    /// The episode Jellyfin suggests.
     private(set) var upNext: JFItem?
+    /// The episode the person came for or chose in the list.
+    private var picked: JFItem?
     /// The other movies of the saga.
     private(set) var saga: CollectionDetail?
     private(set) var ratings = RatingsSummary()
@@ -44,8 +46,26 @@ final class MediaScreenModel {
         source = nil
     }
 
+    /// An episode opens its show, on that episode.
     init(item: JFItem) {
         source = item
+        if item.isEpisode, item.seriesId != nil { picked = item }
+    }
+
+    // MARK: Episode
+
+    /// The chosen episode, with its latest state.
+    var pickedEpisode: JFItem? { picked.map { choice in episodes.first { $0.id == choice.id } ?? choice } }
+    /// The episode the main button plays, and where the lists below start.
+    var target: JFItem? { pickedEpisode ?? upNext }
+
+    func pick(_ episode: JFItem) { picked = episode }
+
+    /// After playback: an episode just finished gives way to the next one.
+    func playbackEnded(_ context: TVContext) async {
+        let before = pickedEpisode?.userData?.played == true
+        await loadLibrary(context)
+        if !before, pickedEpisode?.userData?.played == true { picked = nil }
     }
 
     // MARK: Loading
@@ -247,11 +267,13 @@ final class MediaScreenModel {
         flags.watchlisted = on
     }
 
-    var watched: Bool { item?.userData?.played == true }
+    /// What the watched button is about: the chosen episode, else the movie or the whole show.
+    private var marked: JFItem? { pickedEpisode ?? item }
+    var watched: Bool { marked?.userData?.played == true }
 
     func toggleWatched(_ context: TVContext) async throws {
-        guard let item else { return }
-        try await context.jellyfin.setPlayed(!watched, itemID: item.id)
+        guard let marked else { return }
+        try await context.jellyfin.setPlayed(!watched, itemID: marked.id)
         await loadLibrary(context)
     }
 }

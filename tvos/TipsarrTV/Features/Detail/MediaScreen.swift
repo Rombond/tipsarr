@@ -40,7 +40,7 @@ struct MediaScreen: View {
             Task {
                 // Jellyfin records the position just after the player closes.
                 try? await Task.sleep(for: .seconds(1))
-                await model.loadLibrary(context)
+                await model.playbackEnded(context)
             }
         }
     }
@@ -69,8 +69,9 @@ private struct MediaContent: View {
     private var item: JFItem? { model.item }
     private var title: String { detail?.title ?? item?.name ?? model.route?.title ?? "" }
     private var isShow: Bool { detail.map { $0.type == .tv } ?? item?.isSeries ?? false }
-    /// What the Play button plays: the movie, or the show's next episode.
-    private var playable: JFItem? { isShow ? model.upNext : item }
+    /// What the Play button plays: the movie, or the chosen or next episode of the show.
+    private var playable: JFItem? { isShow ? model.target : item }
+    private var overview: String? { model.pickedEpisode?.overview.flatMap { $0.isEmpty ? nil : $0 } ?? detail?.overview ?? item?.overview }
 
     var body: some View {
         ZStack {
@@ -136,9 +137,14 @@ private struct MediaContent: View {
                 .frame(maxWidth: 1300, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
             facts
+            if let episode = model.pickedEpisode {
+                Text(verbatim: [episode.episodeCode, episode.name, episode.runtimeSeconds.map(TimeText.runtime)].compactMap { $0 }.joined(separator: " · "))
+                    .font(.title3.weight(.semibold))
+                    .lineLimit(1)
+            }
             if let badges = playable?.mediaSources?.first?.badges, !badges.isEmpty { FormatBadges(badges: badges) }
-            if let overview = detail?.overview ?? item?.overview, !overview.isEmpty {
-                ExpandableText(title: title, text: overview, lines: 3)
+            if let overview, !overview.isEmpty {
+                ExpandableText(title: model.pickedEpisode?.name ?? title, text: overview, lines: 3)
                     .focused($focus, equals: .overview)
             }
             if let note {
@@ -341,7 +347,10 @@ private struct MediaContent: View {
 
     @ViewBuilder private var sections: some View {
         if isShow, item != nil || !model.regularSeasons.isEmpty {
-            EpisodesSection(model: model, context: context, target: model.upNext) { openRoute(.episode($0)) }
+            EpisodesSection(model: model, context: context, target: model.target) { episode in
+                model.pick(episode)
+                focus = .play
+            }
         }
         if let detail, !detail.cast.isEmpty {
             Rail(title: "detail.cast", items: Array(detail.cast.prefix(20))) { member in

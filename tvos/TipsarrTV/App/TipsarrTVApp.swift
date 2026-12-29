@@ -97,7 +97,6 @@ extension View {
             switch route {
             case .media(let media): MediaScreen(route: media)
             case .libraryItem(let item): MediaScreen(item: item)
-            case .episode(let item): EpisodeScreen(item: item)
             case .person(let person): PersonScreen(route: person)
             case .library(let library): LibraryContentScreen(library: library)
             case .request(let record, let linksToTitle): RequestDetailScreen(record: record, linksToTitle: linksToTitle)

@@ -19493,22 +19493,6 @@
         }
       }
     },
-    "tv.episode.open_show": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Go to show"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Voir la série"
-          }
-        }
-      }
-    },
     "tv.episodes": {
       "localizations": {
         "en": {

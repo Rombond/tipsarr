@@ -5,10 +5,8 @@ import SwiftUI
 enum TVRoute: Hashable {
     /// A title by its TMDB id, in the library or not.
     case media(MediaRoute)
-    /// A Jellyfin title without a TMDB id: playable, but nothing to request.
+    /// A Jellyfin title without a TMDB id (playable, but nothing to request), or an episode: its show opens on it.
     case libraryItem(JFItem)
-    /// An episode of the library.
-    case episode(JFItem)
     case person(PersonRoute)
     /// A Jellyfin library, saga or folder.
     case library(JFLibrary)
