@@ -127,6 +127,51 @@ func registerTeaserFiles(api huma.API, d Deps) {
 	})
 }
 
+// preparedTrailer is the state of a title's trailer file.
+type preparedTrailer struct {
+	Status   string `json:"status" enum:"ready,preparing,failed"`
+	VideoURL string `json:"videoUrl,omitempty" doc:"Path of the MP4 file on this server, once ready (same login as the API, Range supported)"`
+}
+
+// registerTrailer lets an app without a browser (Apple TV) play the trailer of a title. The key comes from the title
+// itself: a person cannot make the server fetch any other video.
+func registerTrailer(api huma.API, d Deps) {
+	huma.Register(api, huma.Operation{
+		OperationID: "prepareTrailer", Method: http.MethodPost, Path: "/media/{type}/{id}/trailer",
+		Summary:     "Prepare the trailer file of a title",
+		Description: "Asks the trailer resolver for the file and answers at once: call again every second or two while the status is `preparing`. Answers 404 (code teasers_disabled) when trailer files are not set up on this server, or trailer_not_found when the title has no trailer.",
+		Tags:        []string{"media"}, Security: []map[string][]string{{"session": {}}, {"bearer": {}}},
+		Errors: []int{http.StatusUnauthorized, http.StatusNotFound, http.StatusBadGateway},
+	}, func(ctx context.Context, in *struct {
+		Type string `path:"type" enum:"movie,tv"`
+		ID   int    `path:"id" minimum:"1"`
+	}) (*struct{ Body *preparedTrailer }, error) {
+		o, err := prefs(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if !d.Trailers.Enabled(ctx) {
+			return nil, errTeasersDisabled()
+		}
+		detail, err := d.Media.Detail(ctx, o, in.Type, in.ID)
+		if err != nil {
+			return nil, mediaErr(err)
+		}
+		if detail.TrailerKey == "" {
+			return nil, fail(404, "trailer_not_found", "this title has no trailer")
+		}
+		status, err := d.Trailers.Prepare(ctx, detail.TrailerKey)
+		if err != nil {
+			return nil, trailerErr(err)
+		}
+		out := &preparedTrailer{Status: status}
+		if status == "ready" {
+			out.VideoURL = "/api/v1/teasers/video/" + detail.TrailerKey
+		}
+		return &struct{ Body *preparedTrailer }{out}, nil
+	})
+}
+
 // trailerErr maps the trailers package errors to API errors.
 func trailerErr(err error) error {
 	switch {

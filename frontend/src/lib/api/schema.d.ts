@@ -1289,6 +1289,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/media/{type}/{id}/trailer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Prepare the trailer file of a title
+         * @description Asks the trailer resolver for the file and answers at once: call again every second or two while the status is `preparing`. Answers 404 (code teasers_disabled) when trailer files are not set up on this server, or trailer_not_found when the title has no trailer.
+         */
+        post: operations["prepareTrailer"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/person/{id}": {
         parameters: {
             query?: never;
@@ -2563,6 +2583,12 @@ export interface components {
             region?: string;
             /** @description Telegram chat id (empty clears it) */
             telegramChatId?: string;
+        };
+        PreparedTrailer: {
+            /** @enum {string} */
+            status: "ready" | "preparing" | "failed";
+            /** @description Path of the MP4 file on this server, once ready (same login as the API, Range supported) */
+            videoUrl?: string;
         };
         Preset: {
             /** @enum {string} */
@@ -8528,6 +8554,74 @@ export interface operations {
             };
             /** @description Internal Server Error */
             500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+        };
+    };
+    prepareTrailer: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: "movie" | "tv";
+                id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PreparedTrailer"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Unprocessable Entity */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Internal Server Error */
+            500: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ErrorModel"];
+                };
+            };
+            /** @description Bad Gateway */
+            502: {
                 headers: {
                     [name: string]: unknown;
                 };

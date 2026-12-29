@@ -509,6 +509,48 @@ func TestTeaserVideoEndpoint(t *testing.T) {
 	}
 }
 
+func TestPrepareTrailer(t *testing.T) {
+	t.Parallel()
+	e := newEnv(t, true)
+	_, admin, bob := setupUsers(t, e)
+	const path = "/api/v1/media/movie/1/trailer"
+	if resp, _ := call(t, e.app, "POST", path, ""); resp.StatusCode != 401 {
+		t.Fatalf("anonymous = %d", resp.StatusCode)
+	}
+	if resp, body := call(t, e.app, "POST", path, "", bob); resp.StatusCode != 404 || !strings.Contains(body, "teasers_disabled") {
+		t.Fatalf("files off = %d %s", resp.StatusCode, body)
+	}
+	f := newFakeResolver(t, e.files.Dir(), false)
+	enableFiles(t, e, admin, f)
+	want := func(status string) {
+		t.Helper()
+		resp, body := call(t, e.app, "POST", path, "", bob)
+		if resp.StatusCode != 200 || !strings.Contains(body, `"status":"`+status+`"`) || strings.Contains(body, "videoUrl") != (status == "ready") {
+			t.Fatalf("want %s, got %d %s", status, resp.StatusCode, body)
+		}
+	}
+	want("preparing")
+	want("preparing")
+	// only the title's own trailer is asked for, and once
+	if got := f.resolvedKeys(); len(got) != 1 || got[0] != "OFFICIAL001" {
+		t.Fatalf("resolver calls = %v", got)
+	}
+	// ready without waiting for the sync job
+	f.finish(t, "OFFICIAL001")
+	want("ready")
+
+	// a file the resolver cannot get
+	e2 := newEnv(t, true)
+	_, admin2, bob2 := setupUsers(t, e2)
+	f2 := newFakeResolver(t, e2.files.Dir(), false)
+	enableFiles(t, e2, admin2, f2)
+	_, _ = call(t, e2.app, "POST", path, "", bob2)
+	f2.fail("OFFICIAL001", "private video", true)
+	if resp, body := call(t, e2.app, "POST", path, "", bob2); resp.StatusCode != 200 || !strings.Contains(body, `"status":"failed"`) {
+		t.Fatalf("failed = %d %s", resp.StatusCode, body)
+	}
+}
+
 func TestYtdlpUpdateJob(t *testing.T) {
 	t.Parallel()
 	e := newEnv(t, true)
