@@ -88,6 +88,7 @@ struct RequestDetailScreen: View {
     private func cancel() async {
         await run { context in
             try await context.api.deleteRequest(id: record.id)
+            RequestLookup.shared.reset()
             RequestMarks.shared.set(nil, type: record.type, tmdbId: record.tmdbId)
             dismiss()
         }

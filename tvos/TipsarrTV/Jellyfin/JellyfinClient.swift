@@ -168,6 +168,17 @@ struct JellyfinClient: Sendable, Equatable {
         return url("Items/\(source.id)/Images/\(kind.rawValue)", ["tag": source.tag, "maxWidth": "\(maxWidth)", "quality": "90"])
     }
 
+    /// The wide artwork of the movie or of the show: a still of the episode does not say which show it is.
+    func wideURL(_ item: JFItem) -> URL? {
+        (item.isEpisode ? nil : imageURL(item, .thumb, maxWidth: 840))
+            ?? imageURL(item, .backdrop, maxWidth: 840) ?? imageURL(item, .primary, maxWidth: 840)
+    }
+
+    /// Trailers kept next to the movie on the server.
+    func localTrailers(_ id: String) async throws -> [JFItem] {
+        try await get("Items/\(id)/LocalTrailers", query: ["userId": userID])
+    }
+
     /// The poster (2:3); an episode shows its show's.
     func posterURL(_ item: JFItem, maxWidth: Int = 500) -> URL? {
         if item.isEpisode, let id = item.seriesId, let tag = item.seriesPrimaryImageTag {

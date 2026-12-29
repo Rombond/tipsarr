@@ -38,8 +38,6 @@ final class TVSession {
 
     private(set) var phase: Phase
     private(set) var account: TVAccount?
-    /// Optional, set in Settings: tells several Apple TVs apart in Jellyfin.
-    private(set) var roomName: String
     /// Set when a saved session was refused, shown on the sign-in screen.
     private(set) var expired = false
     private var pending: (result: SignInResult, username: String, password: String)?
@@ -48,7 +46,6 @@ final class TVSession {
 
     init() {
         let defaults = UserDefaults.standard
-        roomName = defaults.string(forKey: "roomName") ?? ""
         if let id = defaults.string(forKey: "deviceID") {
             deviceID = id
         } else {
@@ -61,7 +58,17 @@ final class TVSession {
         if account != nil { phase = .ready }
     }
 
-    var device: JellyfinDevice { JellyfinDevice(id: deviceID, name: roomName.isEmpty ? "Apple TV" : roomName) }
+    var device: JellyfinDevice { JellyfinDevice(id: deviceID, name: Self.deviceName) }
+
+    /// The name given to the Apple TV in tvOS, so Jellyfin tells several apart. `UIDevice.name` only says "Apple TV";
+    /// the network name is made from the real one ("Living-Room.local").
+    private static let deviceName: String = {
+        var buffer = [CChar](repeating: 0, count: 256)
+        guard gethostname(&buffer, buffer.count - 1) == 0 else { return "Apple TV" }
+        let host = String(decoding: buffer.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)
+        let name = (host.split(separator: ".").first.map(String.init) ?? "").replacingOccurrences(of: "-", with: " ")
+        return name.isEmpty || name.lowercased() == "localhost" ? "Apple TV" : name
+    }()
 
     var context: TVContext? {
         account.map { TVContext(account: $0, device: device) }
@@ -166,15 +173,6 @@ final class TVSession {
               let link = try? await api.detail(item.type, id: item.tmdbId).watchURL,
               let end = link.absoluteString.range(of: "/web/") else { return nil }
         return URL(string: String(link.absoluteString[..<end.lowerBound]))
-    }
-
-    // MARK: Room
-
-    func setRoom(_ name: String) {
-        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !name.isEmpty else { return }
-        roomName = name
-        UserDefaults.standard.set(name, forKey: "roomName")
     }
 
     // MARK: Account

@@ -86,3 +86,43 @@ struct FullTextScreen: View {
         }
     }
 }
+
+/// Watched or not, in words: a check mark alone does not say what it does.
+struct WatchedButton: View {
+    var watched: Bool
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Label { Text(choose(watched, "library.watched", "tv.mark_watched")) } icon: { Image(systemName: watched ? "eye.fill" : "eye") }
+        }
+        .accessibilityLabel(Text(choose(watched, "tv.mark_unwatched", "tv.mark_watched")))
+    }
+}
+
+/// The file behind a title, at the very bottom of its page.
+struct FileFacts: View {
+    var source: JFMediaSource
+
+    private var facts: String {
+        let audio = source.mediaStreams?.filter { $0.type == "Audio" }.compactMap { $0.codec?.uppercased() } ?? []
+        var parts: [String?] = [source.size.map { $0.formatted(.byteCount(style: .file)) }, source.video?.codec?.uppercased()]
+        var seen = Set<String>()
+        parts += audio.filter { seen.insert($0).inserted }
+        return (parts.compactMap { $0 } + source.badges).joined(separator: " · ")
+    }
+
+    var body: some View {
+        if let name = source.fileName ?? source.name {
+            VStack(alignment: .leading, spacing: 6) {
+                Text("tv.detail.file").font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                Text(verbatim: name).font(.callout)
+                Text(verbatim: facts).font(.caption).foregroundStyle(Tokens.palette.mutedFg)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, TVLayout.edge)
+            // The focus is what scrolls on Apple TV.
+            .focusable()
+        }
+    }
+}

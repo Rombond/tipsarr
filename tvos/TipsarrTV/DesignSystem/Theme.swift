@@ -46,7 +46,7 @@ struct PosterTile<Artwork: View>: View {
     var subtitle: String?
     var state: RequestState?
     var progress: Double?
-    var watched = false
+    var unwatched = false
     var width: CGFloat = TVLayout.posterWidth
     var action: () -> Void
     @ViewBuilder var artwork: Artwork
@@ -55,7 +55,8 @@ struct PosterTile<Artwork: View>: View {
         Button(action: action) {
             artwork
                 .frame(width: width, height: width * Tokens.Size.posterRatio)
-                .overlay(alignment: .topTrailing) { TileBadge(state: state, watched: watched) }
+                .overlay(alignment: .topTrailing) { TileBadge(state: state, watched: false) }
+                .overlay(alignment: .topTrailing) { if unwatched { UnwatchedBand() } }
                 .overlay(alignment: .bottom) { TileProgress(value: progress) }
                 // Keeps the corners round once the focus effect lifts the artwork.
                 .clipShape(.rect(cornerRadius: Tokens.Radius.lg))
@@ -63,7 +64,7 @@ struct PosterTile<Artwork: View>: View {
             TileCaption(title: title, subtitle: subtitle, width: width)
         }
         .buttonStyle(.borderless)
-        .accessibilityLabel(Text(verbatim: [title, subtitle, state?.title.resolved].compactMap { $0 }.joined(separator: ", ")))
+        .accessibilityLabel(Text(verbatim: [title, subtitle, state?.title.resolved, unwatched ? L10n.string("m.library.unwatched") : nil].compactMap { $0 }.joined(separator: ", ")))
     }
 }
 
@@ -136,24 +137,59 @@ private struct TileProgress: View {
     }
 }
 
-/// A titled horizontal row. Focus moves straight up and down between rows.
-struct Rail<Content: View>: View {
-    var title: LText
-    @ViewBuilder var content: Content
+/// A titled horizontal row. It starts on its first tile and, coming back to it, on the one left last:
+/// left to the system, moving between rows lands in the middle of the screen.
+struct Rail<Item: Identifiable, Tile: View>: View {
+    var title: LText?
+    var items: [Item]
+    /// Where the row starts instead of its first tile.
+    var start: Item.ID?
+    var onFocus: (Item) -> Void = { _ in }
+    @ViewBuilder var tile: (Item) -> Tile
+
+    @FocusState private var focused: Item.ID?
+    @State private var last: Item.ID?
+
+    private var entry: Item.ID? {
+        for id in [last, start].compactMap({ $0 }) where items.contains(where: { $0.id == id }) { return id }
+        return items.first?.id
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
-            Text(title).font(.title3.weight(.semibold)).padding(.horizontal, TVLayout.edge)
+            if let title {
+                Text(title).font(.title3.weight(.semibold)).padding(.horizontal, TVLayout.edge).accessibilityAddTraits(.isHeader)
+            }
             ScrollView(.horizontal) {
-                LazyHStack(alignment: .top, spacing: TVLayout.railSpacing) { content }
-                    .padding(.horizontal, TVLayout.edge)
-                    // Room for the focused tile to grow.
-                    .padding(.vertical, 24)
+                LazyHStack(alignment: .top, spacing: TVLayout.railSpacing) {
+                    ForEach(items) { item in tile(item).focused($focused, equals: item.id) }
+                }
+                .padding(.horizontal, TVLayout.edge)
+                // Room for the focused tile to grow.
+                .padding(.vertical, 24)
             }
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
         }
         .focusSection()
+        .defaultFocus($focused, entry, priority: .userInitiated)
+        .onChange(of: focused) { _, id in
+            guard let id else { return }
+            last = id
+            if let item = items.first(where: { $0.id == id }) { onFocus(item) }
+        }
+    }
+}
+
+/// A thin diagonal band in the corner: not watched yet.
+private struct UnwatchedBand: View {
+    var body: some View {
+        Rectangle().fill(Tokens.Status.requested)
+            .frame(width: 130, height: 16)
+            .rotationEffect(.degrees(45))
+            .offset(x: 40, y: 22)
+            .shadow(color: .black.opacity(0.4), radius: 3)
+            .accessibilityHidden(true)
     }
 }
 

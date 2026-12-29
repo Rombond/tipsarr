@@ -152,7 +152,7 @@ struct LibraryContentScreen: View {
             }
         } else {
             PosterTile(title: item.name, subtitle: item.productionYear.map(String.init), progress: item.progress,
-                       watched: watched, action: open) {
+                       unwatched: !watched, action: open) {
                 JellyfinImage(url: context?.jellyfin.posterURL(item)) { PosterPlaceholder(title: item.name) }
             }
         }

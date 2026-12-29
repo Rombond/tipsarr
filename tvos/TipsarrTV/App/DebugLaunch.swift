@@ -22,7 +22,6 @@ enum DebugLaunch {
 
     @MainActor static func signIn(_ session: TVSession) async {
         guard session.account == nil, let server = value("TV_SERVER"), let user = value("TV_USER") else { return }
-        if session.roomName.isEmpty { session.setRoom(value("TV_ROOM") ?? "Salon") }
         do {
             try await session.connect(to: server)
             guard case .login(let found) = session.phase else { return }

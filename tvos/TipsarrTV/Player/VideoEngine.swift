@@ -51,12 +51,31 @@ struct VideoSource {
     /// Position of the wanted audio stream inside the file.
     var audioStream: Int?
     var subtitles: [Subtitle] = []
+    var sound = SoundOptions()
 
     struct Subtitle {
         var url: URL
         var language: String?
         var name: String?
     }
+}
+
+/// How the sound is reworked. Kept from one title to the next: it depends on the room, not on the film.
+struct SoundOptions: Codable, Equatable, Sendable {
+    /// Decibels added to the voices.
+    var dialogue = 0.0
+    /// Loud scenes come down, quiet ones come up.
+    var night = false
+    /// Seconds; positive plays the sound later.
+    var delay = 0.0
+    /// The engine has to decode the track itself: no Dolby Atmos then.
+    var reworks: Bool { dialogue > 0 || night }
+}
+
+struct VideoChapter: Identifiable, Equatable, Sendable {
+    var id: Int
+    var title: String?
+    var start: Double
 }
 
 /// One engine for the life of the app: rebuilding it would reset the audio session and the TV's mode switching.
@@ -74,6 +93,7 @@ final class VideoEngine {
     var onTracks: (() -> Void)?
     var onCues: (([VideoCue]) -> Void)?
     var onRange: (() -> Void)?
+    var onChapters: (() -> Void)?
     var onCommand: ((SystemCommand) -> Void)?
 
     private let engine: AetherEngine?
@@ -115,6 +135,8 @@ final class VideoEngine {
         Publishers.Merge(engine.$audioTracks.map { _ in () }, engine.$subtitleTracks.map { _ in () })
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.onTracks?() }.store(in: &subscriptions)
+        engine.$mediaChapters.map { _ in () }.receive(on: DispatchQueue.main)
+            .sink { [weak self] in self?.onChapters?() }.store(in: &subscriptions)
         Publishers.Merge(engine.$videoFormat.map { _ in () }, engine.$sourceVideoFormat.map { _ in () })
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.onRange?() }.store(in: &subscriptions)
@@ -130,6 +152,8 @@ final class VideoEngine {
         options.externalSubtitles = source.subtitles.map {
             ExternalSubtitleTrack(url: $0.url, name: $0.name, language: $0.language, httpHeaders: source.headers)
         }
+        options.audioShaping = Self.shaping(source.sound)
+        options.audioDelaySeconds = source.sound.delay
         try await engine.load(url: source.url, startPosition: source.start > 0 ? source.start : nil, options: options,
                               audioSourceStreamIndex: source.audioStream.map(Int32.init))
     }
@@ -149,6 +173,27 @@ final class VideoEngine {
     func selectAudio(_ id: Int) { engine?.selectAudioTrack(index: id) }
     func selectSubtitle(_ id: Int?) {
         if let id { engine?.selectSubtitleTrack(index: id) } else { engine?.clearSubtitle() }
+    }
+
+    // MARK: Sound, subtitles, picture
+
+    func setSound(_ sound: SoundOptions) {
+        engine?.setAudioShaping(Self.shaping(sound))
+        engine?.setAudioDelay(sound.delay)
+    }
+
+    private static func shaping(_ sound: SoundOptions) -> AudioShaping {
+        AudioShaping(dialogueGainDB: sound.dialogue, compressor: sound.night ? .night : nil)
+    }
+
+    /// Only tells the engine how far to read: the app shifts the cues it draws.
+    func setSubtitleDelay(_ seconds: Double) { engine?.setSoftwareSubtitleDelay(seconds) }
+
+    /// Fills the screen, cutting the black bars and the edges of the picture.
+    func setFill(_ fill: Bool) { engine?.videoGravity = fill ? .resizeAspectFill : .resizeAspect }
+
+    var chapters: [VideoChapter] {
+        (engine?.mediaChapters ?? []).map { VideoChapter(id: $0.id, title: $0.name.isEmpty ? nil : $0.name, start: $0.startSeconds) }
     }
 
     // MARK: Dynamic range

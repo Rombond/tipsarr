@@ -11,6 +11,8 @@ final class TVSearchModel {
     /// The text the shown results answer; empty means this week's trending titles.
     private(set) var shownQuery = ""
 
+    /// Reading on to fill a filtered list.
+    private(set) var filling = false
     private var query = ""
     private var page = 0
     private var hasMore = false
@@ -43,9 +45,23 @@ final class TVSearchModel {
         }
     }
 
+    /// Loads further pages until enough titles pass the filter (the server cannot filter a search).
+    func fill(_ api: TipsarrAPI, matching: (MediaItem) -> Bool) async {
+        filling = true
+        defer { filling = false }
+        for _ in 0..<5 {
+            guard !Task.isCancelled, phase == .loaded, hasMore, items.filter(matching).count < 18 else { return }
+            await loadNext(api)
+        }
+    }
+
     func loadMore(_ api: TipsarrAPI, after item: MediaItem) async {
-        guard phase == .loaded, hasMore, !loadingMore, query == shownQuery,
-              let index = items.firstIndex(of: item), index >= items.count - 12 else { return }
+        guard let index = items.firstIndex(of: item), index >= items.count - 12 else { return }
+        await loadNext(api)
+    }
+
+    private func loadNext(_ api: TipsarrAPI) async {
+        guard phase == .loaded, hasMore, !loadingMore, query == shownQuery else { return }
         loadingMore = true
         defer { loadingMore = false }
         let text = shownQuery

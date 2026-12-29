@@ -70,6 +70,7 @@ struct JFMediaSource: Codable, Sendable, Hashable, Identifiable {
     var id: String
     var name: String?
     var container: String?
+    var path: String?
     var size: Int64?
     var bitrate: Int?
     var supportsDirectPlay: Bool?
@@ -81,12 +82,14 @@ struct JFMediaSource: Codable, Sendable, Hashable, Identifiable {
     var mediaStreams: [JFMediaStream]?
 
     enum CodingKeys: String, CodingKey {
-        case id = "Id", name = "Name", container = "Container", size = "Size", bitrate = "Bitrate"
+        case id = "Id", name = "Name", container = "Container", path = "Path", size = "Size", bitrate = "Bitrate"
         case supportsDirectPlay = "SupportsDirectPlay", supportsDirectStream = "SupportsDirectStream"
         case transcodingUrl = "TranscodingUrl", eTag = "ETag", mediaStreams = "MediaStreams"
         case defaultAudioStreamIndex = "DefaultAudioStreamIndex", defaultSubtitleStreamIndex = "DefaultSubtitleStreamIndex"
     }
 
+    /// The file's name on the server.
+    var fileName: String? { path.flatMap { $0.split(whereSeparator: { $0 == "/" || $0 == "\\" }).last.map(String.init) } }
     var video: JFMediaStream? { mediaStreams?.first { $0.type == "Video" } }
     /// Short technical badges: "4K", "Dolby Vision", "Atmos"...
     var badges: [String] {

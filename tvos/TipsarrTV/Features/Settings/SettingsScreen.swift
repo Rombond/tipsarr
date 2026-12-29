@@ -5,8 +5,6 @@ struct SettingsScreen: View {
     @Environment(TVSession.self) private var session
     @State private var tipsarrVersion: String?
     @State private var jellyfinVersion: String?
-    @State private var renaming = false
-    @State private var newName = ""
     @State private var confirmSignOut = false
 
     var body: some View {
@@ -33,21 +31,6 @@ struct SettingsScreen: View {
 
     private var actions: some View {
         VStack(spacing: 24) {
-            Button {
-                newName = session.roomName
-                renaming = true
-            } label: {
-                LabeledContent {
-                    Text(verbatim: session.device.name)
-                } label: {
-                    Text("tv.settings.room")
-                }
-                .frame(maxWidth: .infinity)
-            }
-            Text("tv.settings.room_hint")
-                .font(.caption).foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 24).padding(.bottom, 16)
             NavigationLink {
                 AcknowledgementsScreen()
             } label: {
@@ -63,11 +46,6 @@ struct SettingsScreen: View {
         }
         .frame(width: 700)
         .focusSection()
-        .alert(Text("tv.settings.room"), isPresented: $renaming) {
-            TextField(text: $newName) { Text("tv.settings.room") }
-            Button { session.setRoom(newName) } label: { Text("common.save") }
-            Button(role: .cancel) {} label: { Text("common.cancel") }
-        }
         .confirmationDialog(Text("m.settings.sign_out_confirm"), isPresented: $confirmSignOut, titleVisibility: .visible) {
             Button(role: .destructive) { Task { await session.signOut() } } label: { Text("m.settings.sign_out") }
             Button(role: .cancel) {} label: { Text("common.cancel") }

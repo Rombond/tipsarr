@@ -39,14 +39,12 @@ private struct DiscoverRailView: View {
     @Environment(\.openRoute) private var openRoute
 
     var body: some View {
-        Rail(title: rail.title) {
-            ForEach(rail.entries) { entry in
-                PosterTile(title: entry.item.title, subtitle: entry.subtitle, state: RequestMarks.shared.state(of: entry.item),
-                           action: { openRoute(.media(entry.item.route)) }) {
-                    RemoteImage(path: entry.item.posterPath, size: .w500) { PosterPlaceholder(title: entry.item.title) }
-                }
-                .task { await rail.loadMore(after: entry) }
+        Rail(title: rail.title, items: rail.entries) { entry in
+            PosterTile(title: entry.item.title, subtitle: entry.subtitle, state: RequestMarks.shared.state(of: entry.item),
+                       action: { openRoute(.media(entry.item.route)) }) {
+                RemoteImage(path: entry.item.posterPath, size: .w500) { PosterPlaceholder(title: entry.item.title) }
             }
+            .task { await rail.loadMore(after: entry) }
         }
     }
 }

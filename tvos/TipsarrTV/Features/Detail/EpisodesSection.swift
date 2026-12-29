@@ -104,15 +104,7 @@ struct EpisodesSection: View {
                     .padding(.horizontal, TVLayout.edge)
                     .frame(height: 200, alignment: .topLeading)
             } else {
-                ScrollView(.horizontal) {
-                    LazyHStack(alignment: .top, spacing: TVLayout.railSpacing) {
-                        ForEach(episodes) { episode in tile(episode, partial: !season.episodes.isEmpty) }
-                    }
-                    .padding(.horizontal, TVLayout.edge)
-                    .padding(.vertical, 24)
-                }
-                .scrollIndicators(.hidden)
-                .scrollClipDisabled()
+                Rail(title: nil, items: episodes, start: model.upNext?.id) { tile($0, partial: !season.episodes.isEmpty) }
                 .id(season.number)
             }
             if model.announced[season.number]?.fromTVDB == true {

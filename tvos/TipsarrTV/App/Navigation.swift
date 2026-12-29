@@ -7,6 +7,8 @@ enum TVRoute: Hashable {
     case media(MediaRoute)
     /// A Jellyfin title without a TMDB id: playable, but nothing to request.
     case libraryItem(JFItem)
+    /// An episode of the library.
+    case episode(JFItem)
     case person(PersonRoute)
     /// A Jellyfin library, saga or folder.
     case library(JFLibrary)

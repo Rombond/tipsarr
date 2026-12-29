@@ -19364,6 +19364,22 @@
         }
       }
     },
+    "tv.detail.file": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichier"
+          }
+        }
+      }
+    },
     "tv.detail.jellyfin_failed": {
       "localizations": {
         "en": {
@@ -19392,6 +19408,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Installe l’appli YouTube sur cette Apple TV pour voir la bande-annonce."
+          }
+        }
+      }
+    },
+    "tv.detail.preparing_trailer": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparing the trailer…"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparation de la bande-annonce…"
+          }
+        }
+      }
+    },
+    "tv.detail.requested_elsewhere": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Someone else already requested this title."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quelqu’un d’autre a déjà demandé ce titre."
           }
         }
       }
@@ -19425,6 +19473,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Dans ta bibliothèque : %1$@ épisodes sur %2$@"
+          }
+        }
+      }
+    },
+    "tv.detail.tracked": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radarr or Sonarr already tracks this title: it will arrive once found. No request is linked to it."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Radarr ou Sonarr suit déjà ce titre : il arrivera dès qu’il sera trouvé. Aucune demande n’y est liée."
+          }
+        }
+      }
+    },
+    "tv.episode.open_show": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Go to show"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir la série"
           }
         }
       }
@@ -19686,22 +19766,6 @@
         }
       }
     },
-    "tv.more_info": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "More info"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Plus d’infos"
-          }
-        }
-      }
-    },
     "tv.person.in_library": {
       "localizations": {
         "en": {
@@ -19723,13 +19787,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Other titles"
+            "value": "Other movies and shows"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Le reste de sa filmographie"
+            "value": "Ses autres films et séries"
           }
         }
       }
@@ -19783,6 +19847,22 @@
         }
       }
     },
+    "tv.player.chapter": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapter"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chapitre"
+          }
+        }
+      }
+    },
     "tv.player.chapters": {
       "localizations": {
         "en": {
@@ -19811,6 +19891,104 @@
           "stringUnit": {
             "state": "translated",
             "value": "Fermer"
+          }
+        }
+      }
+    },
+    "tv.player.delay": {
+      "comment": "placeholders: seconds",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delay: %@ s"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Décalage : %@ s"
+          }
+        }
+      }
+    },
+    "tv.player.dialogue": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dialogue"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dialogues"
+          }
+        }
+      }
+    },
+    "tv.player.dialogue_more": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Louder"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Renforcés"
+          }
+        }
+      }
+    },
+    "tv.player.dialogue_most": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Much louder"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Très renforcés"
+          }
+        }
+      }
+    },
+    "tv.player.earlier": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Earlier"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus tôt"
+          }
+        }
+      }
+    },
+    "tv.player.ends_at": {
+      "comment": "placeholders: time",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ends at %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fin à %@"
           }
         }
       }
@@ -19863,6 +20041,22 @@
         }
       }
     },
+    "tv.player.later": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Later"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plus tard"
+          }
+        }
+      }
+    },
     "tv.player.loading": {
       "localizations": {
         "en": {
@@ -19875,6 +20069,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Chargement"
+          }
+        }
+      }
+    },
+    "tv.player.loud": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Loud sounds"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sons forts"
+          }
+        }
+      }
+    },
+    "tv.player.loud_less": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Reduced"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réduits"
           }
         }
       }
@@ -19895,6 +20121,22 @@
         }
       }
     },
+    "tv.player.normal": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Normal"
+          }
+        }
+      }
+    },
     "tv.player.output": {
       "comment": "placeholders: format",
       "localizations": {
@@ -19908,6 +20150,166 @@
           "stringUnit": {
             "state": "translated",
             "value": "Sortie TV : %@"
+          }
+        }
+      }
+    },
+    "tv.player.picture": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Picture"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Image"
+          }
+        }
+      }
+    },
+    "tv.player.picture_fill": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fill the screen"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remplir l’écran"
+          }
+        }
+      }
+    },
+    "tv.player.picture_fit": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Whole"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entière"
+          }
+        }
+      }
+    },
+    "tv.player.quality": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quality"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qualité"
+          }
+        }
+      }
+    },
+    "tv.player.quality_original": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Original"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Originale"
+          }
+        }
+      }
+    },
+    "tv.player.size": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Size"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Taille"
+          }
+        }
+      }
+    },
+    "tv.player.size_large": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Large"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Grande"
+          }
+        }
+      }
+    },
+    "tv.player.size_small": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Small"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Petite"
+          }
+        }
+      }
+    },
+    "tv.player.sound_converted": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sound settings are unavailable: the server is converting the video."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages du son indisponibles : le serveur convertit la vidéo."
+          }
+        }
+      }
+    },
+    "tv.player.sound_no_atmos": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dolby Atmos is off while the sound is adjusted."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dolby Atmos est coupé tant que le son est modifié."
           }
         }
       }
@@ -19956,6 +20358,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "Désactivés"
+          }
+        }
+      }
+    },
+    "tv.player.timing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Timing"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Synchronisation"
+          }
+        }
+      }
+    },
+    "tv.player.track": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Track"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Piste"
+          }
+        }
+      }
+    },
+    "tv.player.video": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vidéo"
           }
         }
       }
@@ -20039,38 +20489,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Remerciements"
-          }
-        }
-      }
-    },
-    "tv.settings.room": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Name of this Apple TV"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Nom de cette Apple TV"
-          }
-        }
-      }
-    },
-    "tv.settings.room_hint": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Shown in Jellyfin and in your remote controls. Useful with several Apple TVs, to choose which one starts a movie."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Affiché dans Jellyfin et dans tes télécommandes. Utile si tu as plusieurs Apple TV, pour choisir celle qui doit lancer un film."
           }
         }
       }

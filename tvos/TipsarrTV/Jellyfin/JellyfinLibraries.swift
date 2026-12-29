@@ -33,6 +33,8 @@ extension TVRoute {
     init(_ item: JFItem) {
         if item.isSaga || item.isFolder {
             self = .library(JFLibrary(id: item.id, name: item.name, kind: item.isSaga ? .saga : .folder))
+        } else if item.isEpisode {
+            self = .episode(item)
         } else if let tmdbId = item.tmdbId, item.isSeries || item.type == "Movie" {
             self = .media(MediaRoute(type: item.isSeries ? .tv : .movie, tmdbId: tmdbId, title: item.name))
         } else {

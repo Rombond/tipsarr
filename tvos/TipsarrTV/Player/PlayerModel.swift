@@ -10,6 +10,7 @@ struct PlaybackTarget: Sendable, Equatable {
     /// Jellyfin stream indexes; -1 turns subtitles off, nil follows the person's Jellyfin preferences.
     var audioIndex: Int?
     var subtitleIndex: Int?
+    var quality = PlaybackQuality.original
 }
 
 extension PlaybackTarget {
@@ -26,6 +27,35 @@ final class PlayerModel {
     static let shared = PlayerModel()
     private static let log = Logger(subsystem: "com.brebond.tipsarr-tv", category: "player")
     static let speeds = [0.75, 1, 1.25, 1.5, 2]
+    static let subtitleSizes: [Double] = [36, 46, 60]
+
+    /// Kept from one title to the next.
+    private struct Preferences: Codable {
+        var sound = SoundOptions()
+        var subtitleSize = 46.0
+
+        static func load() -> Preferences {
+            UserDefaults.standard.data(forKey: "player").flatMap { try? JSONDecoder().decode(Preferences.self, from: $0) } ?? Preferences()
+        }
+
+        func save() { UserDefaults.standard.set(try? JSONEncoder().encode(self), forKey: "player") }
+    }
+
+    private var preferences = Preferences.load() { didSet { preferences.save() } }
+    var sound: SoundOptions { preferences.sound }
+    var subtitleSize: Double {
+        get { preferences.subtitleSize }
+        set { preferences.subtitleSize = newValue }
+    }
+    private(set) var quality = PlaybackQuality.original
+    /// Seconds; positive shows the subtitles later. For this title only: a file is off, not the room.
+    private(set) var subtitleDelay = 0.0
+    private(set) var fills = false
+    private(set) var chapters: [VideoChapter] = []
+    /// The episodes of the show being played.
+    private(set) var episodes: [JFItem] = []
+    /// The file is converted by the server: its sound cannot be reworked here.
+    var isConverted: Bool { isTranscode }
 
     struct Track: Identifiable, Equatable {
         /// Jellyfin stream index.
@@ -74,9 +104,9 @@ final class PlayerModel {
     @ObservationIgnored private var target: PlaybackTarget?
     /// Ids asked for by the remote control, played one after the other.
     @ObservationIgnored private var queue: [String] = []
-    @ObservationIgnored private var source: JFMediaSource?
+    private(set) var source: JFMediaSource?
     @ObservationIgnored private var playSessionID: String?
-    @ObservationIgnored private var isTranscode = false
+    private var isTranscode = false
     /// Jellyfin indexes of the subtitle files handed to the engine, in that order.
     @ObservationIgnored private var sidecars: [Int] = []
     /// The engine holds the current title.
@@ -113,6 +143,7 @@ final class PlayerModel {
         }
         video.onTracks = { [weak self] in self?.tracksChanged() }
         video.onRange = { [weak self] in self?.updateBadges() }
+        video.onChapters = { [weak self] in self?.chapters = self?.video.chapters ?? [] }
         video.onCommand = { [weak self] in self?.perform($0) }
     }
 
@@ -153,6 +184,8 @@ final class PlayerModel {
         reset()
         state = .idle
         item = nil
+        quality = .original
+        setFill(false)
         queue = []
         target = nil
         UIApplication.shared.isIdleTimerDisabled = false
@@ -213,6 +246,10 @@ final class PlayerModel {
         allCues = []
         cues = []
         next = nil
+        chapters = []
+        episodes = []
+        subtitleDelay = 0
+        video.setSubtitleDelay(0)
         nextDismissed = false
         isOver = false
         scrub = nil
@@ -268,12 +305,14 @@ final class PlayerModel {
 
     private func mount(_ item: JFItem, target: PlaybackTarget, from start: Double, transcode: Bool,
                        client: JellyfinClient, generation: Int) async throws {
-        isTranscode = transcode
+        let converts = transcode || target.quality != .original
+        quality = target.quality
+        isTranscode = converts
         let info = try await client.playbackInfo(item.id, start: start, audio: target.audioIndex,
-                                                 subtitle: target.subtitleIndex, transcode: transcode)
+                                                 subtitle: target.subtitleIndex, transcode: converts, quality: target.quality)
         guard generation == self.generation else { throw CancellationError() }
         guard let source = info.mediaSources.first else { throw JellyfinError.invalidResponse }
-        let transcode = transcode || (source.supportsDirectPlay == false && source.transcodingUrl != nil)
+        let transcode = converts || (source.supportsDirectPlay == false && source.transcodingUrl != nil)
         let streams = source.mediaStreams ?? []
         let wantedAudio = target.audioIndex ?? source.defaultAudioStreamIndex
         let files = streams.filter { $0.type == "Subtitle" && $0.deliveryUrl != nil && (transcode || $0.isExternal == true) }
@@ -285,7 +324,7 @@ final class PlayerModel {
             url = client.streamURL(item.id, source: source)
         }
         var video = VideoSource(url: url, headers: ["Authorization": client.authorization], start: start,
-                                isTranscode: transcode, audioStream: nil)
+                                isTranscode: transcode, audioStream: nil, sound: sound)
         // Jellyfin counts the files next to the video in its indexes, the file itself does not.
         if !transcode, let wantedAudio, streams.contains(where: { $0.type == "Audio" && $0.index == wantedAudio }) {
             video.audioStream = wantedAudio - streams.filter { $0.isExternal == true && $0.index < wantedAudio }.count
@@ -337,6 +376,7 @@ final class PlayerModel {
             found = try? await client.item(id)
         } else if queue.isEmpty, let series = item.seriesId, let all = try? await client.episodes(series),
                   let index = all.firstIndex(where: { $0.id == item.id }) {
+            if generation == self.generation { episodes = all.filter { $0.mediaSources?.isEmpty == false && $0.parentIndexNumber == item.parentIndexNumber } }
             found = all[(index + 1)...].first { $0.mediaSources?.isEmpty == false }
         }
         guard generation == self.generation else { return }
@@ -408,7 +448,8 @@ final class PlayerModel {
     }
 
     private func showCues() {
-        let visible = subtitleIndex == nil ? [] : allCues.filter { $0.start <= pictureTime && pictureTime < $0.end }
+        let time = pictureTime - subtitleDelay
+        let visible = subtitleIndex == nil ? [] : allCues.filter { $0.start <= time && time < $0.end }
         if visible != cues { cues = visible }
     }
 
@@ -540,10 +581,40 @@ final class PlayerModel {
         send(.progress, event: "PlaybackRateChange")
     }
 
+    func setSound(_ sound: SoundOptions) {
+        guard sound != self.sound else { return }
+        preferences.sound = sound
+        if isLoaded, !isTranscode { video.setSound(sound) }
+    }
+
+    func setSubtitleDelay(_ seconds: Double) {
+        subtitleDelay = min(max(seconds, -30), 30)
+        video.setSubtitleDelay(subtitleDelay)
+        showCues()
+    }
+
+    func setFill(_ fill: Bool) {
+        fills = fill
+        video.setFill(fill)
+    }
+
+    /// The server converts the file for anything but the original.
+    func setQuality(_ quality: PlaybackQuality) {
+        guard isLoaded, quality != self.quality else { return }
+        self.quality = quality
+        reopen(audio: audioIndex, subtitle: subtitleIndex ?? -1)
+    }
+
+    /// Another episode of the show.
+    func play(episode: JFItem) {
+        guard let context, episode.id != item?.id else { return }
+        open(PlaybackTarget(itemID: episode.id), context: context)
+    }
+
     private func reopen(audio: Int?, subtitle: Int?) {
         guard let item, let context else { return }
         let ids = queue
-        open(PlaybackTarget(itemID: item.id, startAt: time, audioIndex: audio, subtitleIndex: subtitle), context: context)
+        open(PlaybackTarget(itemID: item.id, startAt: time, audioIndex: audio, subtitleIndex: subtitle, quality: quality), context: context)
         queue = ids
     }
 

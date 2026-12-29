@@ -1,18 +1,32 @@
 import Foundation
 
+/// Picture quality asked for. Anything but the original is converted by the server.
+enum PlaybackQuality: String, CaseIterable, Sendable {
+    case original, high, medium, low, minimal
+
+    var width: Int { switch self { case .original, .high: 1920; case .medium, .low: 1280; case .minimal: 854 } }
+    var megabits: Double { switch self { case .original: 400; case .high: 20; case .medium: 8; case .low: 4; case .minimal: 1.5 } }
+    /// "1080p · 20 Mb/s"
+    var label: String {
+        let height = switch self { case .original, .high: "1080p"; case .medium, .low: "720p"; case .minimal: "480p" }
+        return "\(height) · \(megabits.formatted()) Mb/s"
+    }
+}
+
 /// The Jellyfin calls of one playback: what to open, and what to tell the server while it runs.
 extension JellyfinClient {
     /// `transcode` asks for the server's HLS stream instead of the original file.
-    func playbackInfo(_ itemID: String, start: Double, audio: Int?, subtitle: Int?, transcode: Bool) async throws -> JFPlaybackInfo {
+    func playbackInfo(_ itemID: String, start: Double, audio: Int?, subtitle: Int?, transcode: Bool,
+                      quality: PlaybackQuality = .original) async throws -> JFPlaybackInfo {
         var body: [String: Any] = [
             "UserId": userID,
             "StartTimeTicks": JFTicks.ticks(start),
-            "MaxStreamingBitrate": Self.maxBitrate,
+            "MaxStreamingBitrate": Int(quality.megabits * 1_000_000),
             "EnableDirectPlay": !transcode,
             "EnableDirectStream": !transcode,
             "EnableTranscoding": true,
             "AutoOpenLiveStream": true,
-            "DeviceProfile": Self.deviceProfile,
+            "DeviceProfile": Self.deviceProfile(quality),
         ]
         if let audio { body["AudioStreamIndex"] = audio }
         if let subtitle { body["SubtitleStreamIndex"] = subtitle }
@@ -22,7 +36,7 @@ extension JellyfinClient {
     private static var maxBitrate: Int { 400_000_000 }
 
     /// The engine reads nearly everything, so the server has no reason to transcode.
-    private static var deviceProfile: [String: Any] {
+    private static func deviceProfile(_ quality: PlaybackQuality) -> [String: Any] {
         let text = ["srt", "subrip", "ass", "ssa", "vtt", "webvtt", "mov_text"]
         let bitmap = ["pgssub", "pgs", "dvdsub", "dvbsub", "sup"]
         let subtitles = (text + bitmap).map { ["Format": $0, "Method": "Embed"] }
@@ -40,6 +54,10 @@ extension JellyfinClient {
                 "BreakOnNonKeyFrames": true,
             ]],
             "SubtitleProfiles": subtitles,
+            "CodecProfiles": quality == .original ? [] : [[
+                "Type": "Video",
+                "Conditions": [["Condition": "LessThanEqual", "Property": "Width", "Value": "\(quality.width)", "IsRequired": false]],
+            ]],
         ]
     }
 

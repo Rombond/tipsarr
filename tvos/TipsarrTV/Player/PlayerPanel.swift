@@ -1,53 +1,231 @@
 import SwiftUI
 
-/// Audio, subtitles and speed, over the lower half of the picture. Plain buttons: a tvOS `Menu` blinks during playback.
+/// What the film is and every setting, one tab each, over the lower half of the picture.
+/// Plain buttons: a tvOS `Menu` blinks during playback.
 struct PlayerPanel: View {
     let model: PlayerModel
-    @FocusState private var focus: String?
+    @Environment(\.tvContext) private var context
+    @State private var tab = Tab.info
+    @FocusState private var focusedTab: Tab?
+
+    private enum Tab: Hashable {
+        case info, video, audio, subtitles, chapters, episodes
+
+        var title: LText {
+            switch self {
+            case .info: "tv.player.info"
+            case .video: "tv.player.video"
+            case .audio: "tv.player.audio"
+            case .subtitles: "tv.player.subtitles"
+            case .chapters: "tv.player.chapters"
+            case .episodes: "tv.episodes"
+            }
+        }
+    }
+
+    private var tabs: [Tab] {
+        var out: [Tab] = [.info, .video, .audio, .subtitles]
+        if model.chapters.count > 1 { out.append(.chapters) }
+        if model.episodes.count > 1 { out.append(.episodes) }
+        return out
+    }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 24) {
-            HStack(alignment: .top, spacing: 60) {
-                if !model.audio.isEmpty {
-                    PanelColumn(title: "tv.player.audio") {
-                        ForEach(model.audio) { track in
-                            PanelRow(title: track.title, detail: track.detail, selected: model.audioIndex == track.id) {
-                                model.selectAudio(track.id)
-                            }
-                            .focused($focus, equals: "audio-\(track.id)")
-                        }
+        VStack(alignment: .leading, spacing: 28) {
+            HStack(spacing: 20) {
+                ForEach(tabs, id: \.self) { item in
+                    Button { tab = item } label: {
+                        Text(item.title).font(.callout.weight(tab == item ? .bold : .regular))
                     }
-                }
-                PanelColumn(title: "tv.player.subtitles") {
-                    PanelRow(title: L10n.string("tv.player.subtitles_off"), selected: model.subtitleIndex == nil) {
-                        model.selectSubtitle(nil)
-                    }
-                    ForEach(model.subtitles) { track in
-                        PanelRow(title: track.title, detail: track.detail, selected: model.subtitleIndex == track.id) {
-                            model.selectSubtitle(track.id)
-                        }
-                    }
-                }
-                PanelColumn(title: "tv.player.speed") {
-                    ForEach(PlayerModel.speeds, id: \.self) { speed in
-                        PanelRow(title: speed.formatted() + "×", selected: model.speed == speed) {
-                            model.setSpeed(speed)
-                        }
-                    }
+                    .focused($focusedTab, equals: item)
+                    .accessibilityAddTraits(tab == item ? .isSelected : [])
                 }
             }
-            // For checking on the real TV that HDR and Dolby Vision are really sent out.
-            Text(verbatim: L10n.string("tv.player.output", model.outputRange.badge ?? "SDR"))
-                .font(.caption).foregroundStyle(.secondary)
+            .padding(.horizontal, TVLayout.edge)
+            .focusSection()
+            // Coming back up from the settings lands on the open tab.
+            .defaultFocus($focusedTab, tab, priority: .userInitiated)
+            content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .padding(.horizontal, TVLayout.edge)
-        .padding(.top, 40).padding(.bottom, 60)
-        .frame(height: 620, alignment: .top)
+        .padding(.top, 40)
+        .frame(height: 660, alignment: .top)
         // Bright pictures would wash the material out.
         .background(.black.opacity(0.6))
         .background(.ultraThinMaterial)
         .frame(maxHeight: .infinity, alignment: .bottom)
-        .defaultFocus($focus, "audio-\(model.audioIndex ?? -1)")
+        .defaultFocus($focusedTab, .info)
+        // Moving over a tab opens it.
+        .onChange(of: focusedTab) { _, now in if let now { tab = now } }
+    }
+
+    @ViewBuilder private var content: some View {
+        switch tab {
+        case .info: info
+        case .video: columns { video }
+        case .audio: columns { audio }
+        case .subtitles: columns { subtitles }
+        case .chapters: chapters
+        case .episodes: episodes
+        }
+    }
+
+    private func columns(@ViewBuilder _ content: () -> some View) -> some View {
+        HStack(alignment: .top, spacing: 60) { content() }.padding(.horizontal, TVLayout.edge)
+    }
+
+    // MARK: Info
+
+    private var info: some View {
+        HStack(alignment: .top, spacing: 48) {
+            if let item = model.item {
+                JellyfinImage(url: context?.jellyfin.posterURL(item)) { PosterPlaceholder(title: item.headline) }
+                    .frame(width: 270, height: 405)
+                    .clipShape(.rect(cornerRadius: Tokens.Radius.lg))
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 16) {
+                    Text(verbatim: item.headline).font(.title2.weight(.bold)).lineLimit(1)
+                    if item.isEpisode {
+                        Text(verbatim: [item.episodeCode, item.name].compactMap { $0 }.joined(separator: " · ")).font(.headline).lineLimit(1)
+                    }
+                    Text(verbatim: facts(item)).font(.callout).foregroundStyle(.secondary)
+                    FormatBadges(badges: model.badges)
+                    if let overview = item.overview { Text(verbatim: overview).font(.callout).lineLimit(5) }
+                    if let file = model.source?.fileName {
+                        Text(verbatim: file).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityElement(children: .combine)
+                Button {
+                    model.seek(to: 0)
+                    model.panelVisible = false
+                } label: { Label("tv.restart", systemImage: "arrow.counterclockwise") }
+            }
+        }
+        .padding(.horizontal, TVLayout.edge)
+        .focusSection()
+    }
+
+    private func facts(_ item: JFItem) -> String {
+        let left = max(0, model.duration - model.time) / max(model.speed, 0.1)
+        let end = L10n.string("tv.player.ends_at", Date.now.addingTimeInterval(left).formatted(date: .omitted, time: .shortened))
+        let parts: [String?] = [item.productionYear.map(String.init), item.runtimeSeconds.map(TimeText.runtime), item.officialRating,
+                                item.genres?.prefix(2).joined(separator: ", "), model.duration > 0 ? end : nil]
+        return parts.compactMap { $0 }.filter { !$0.isEmpty }.joined(separator: " · ")
+    }
+
+    // MARK: Video
+
+    @ViewBuilder private var video: some View {
+        PanelColumn(title: "tv.player.quality") {
+            ForEach(PlaybackQuality.allCases, id: \.self) { quality in
+                PanelRow(title: quality == .original ? L10n.string("tv.player.quality_original") : quality.label,
+                         detail: quality == .original ? original : nil, selected: model.quality == quality) { model.setQuality(quality) }
+            }
+        }
+        PanelColumn(title: "tv.player.speed") {
+            ForEach(PlayerModel.speeds, id: \.self) { speed in
+                PanelRow(title: speed.formatted() + "×", selected: model.speed == speed) { model.setSpeed(speed) }
+            }
+        }
+        PanelColumn(title: "tv.player.picture") {
+            PanelRow(title: L10n.string("tv.player.picture_fit"), selected: !model.fills) { model.setFill(false) }
+            PanelRow(title: L10n.string("tv.player.picture_fill"), selected: model.fills) { model.setFill(true) }
+            // For checking on the real TV that HDR and Dolby Vision are really sent out.
+            PanelNote(text: L10n.string("tv.player.output", model.outputRange.badge ?? "SDR"))
+        }
+    }
+
+    private var original: String? {
+        let parts = [model.source?.video?.codec?.uppercased(), model.source?.bitrate.map { "\((Double($0) / 1_000_000).formatted(.number.precision(.fractionLength(0...1)))) Mb/s" }]
+        let text = parts.compactMap { $0 }.joined(separator: " · ")
+        return text.isEmpty ? nil : text
+    }
+
+    // MARK: Audio
+
+    @ViewBuilder private var audio: some View {
+        PanelColumn(title: "tv.player.track") {
+            ForEach(model.audio) { track in
+                PanelRow(title: track.title, detail: track.detail, selected: model.audioIndex == track.id) { model.selectAudio(track.id) }
+            }
+        }
+        PanelColumn(title: "tv.player.dialogue") {
+            ForEach([0.0, 4, 8], id: \.self) { gain in
+                let title = gain == 0 ? "tv.player.normal" : gain == 4 ? "tv.player.dialogue_more" : "tv.player.dialogue_most"
+                PanelRow(title: L10n.string(title), selected: model.sound.dialogue == gain) { change { $0.dialogue = gain } }
+            }
+            if model.isConverted {
+                PanelNote(text: L10n.string("tv.player.sound_converted"))
+            } else if model.sound.reworks {
+                PanelNote(text: L10n.string("tv.player.sound_no_atmos"))
+            }
+        }
+        .disabled(model.isConverted)
+        VStack(alignment: .leading, spacing: 12) {
+            PanelColumn(title: "tv.player.loud") {
+                PanelRow(title: L10n.string("tv.player.normal"), selected: !model.sound.night) { change { $0.night = false } }
+                PanelRow(title: L10n.string("tv.player.loud_less"), selected: model.sound.night) { change { $0.night = true } }
+                PanelDelay(value: model.sound.delay, step: 0.05) { value in change { $0.delay = min(max(value, -2), 2) } }
+            }
+        }
+        .disabled(model.isConverted)
+    }
+
+    private func change(_ edit: (inout SoundOptions) -> Void) {
+        var sound = model.sound
+        edit(&sound)
+        model.setSound(sound)
+    }
+
+    // MARK: Subtitles
+
+    @ViewBuilder private var subtitles: some View {
+        PanelColumn(title: "tv.player.track") {
+            PanelRow(title: L10n.string("tv.player.subtitles_off"), selected: model.subtitleIndex == nil) { model.selectSubtitle(nil) }
+            ForEach(model.subtitles) { track in
+                PanelRow(title: track.title, detail: track.detail, selected: model.subtitleIndex == track.id) { model.selectSubtitle(track.id) }
+            }
+        }
+        PanelColumn(title: "tv.player.size") {
+            ForEach(PlayerModel.subtitleSizes, id: \.self) { size in
+                let title = size < 40 ? "tv.player.size_small" : size < 50 ? "tv.player.normal" : "tv.player.size_large"
+                PanelRow(title: L10n.string(title), selected: model.subtitleSize == size) { model.subtitleSize = size }
+            }
+        }
+        PanelColumn(title: "tv.player.timing") {
+            PanelDelay(value: model.subtitleDelay, step: 0.25) { model.setSubtitleDelay($0) }
+        }
+    }
+
+    // MARK: Chapters and episodes
+
+    private var chapters: some View {
+        let current = model.chapters.last { $0.start <= model.time }
+        return ScrollView {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 32), count: 3), spacing: 20) {
+                ForEach(Array(model.chapters.enumerated()), id: \.element.id) { index, chapter in
+                    PanelRow(title: chapter.title ?? "\(L10n.string("tv.player.chapter")) \(index + 1)", detail: TimeText.position(chapter.start),
+                             selected: chapter.id == current?.id) {
+                        model.seek(to: chapter.start)
+                        model.panelVisible = false
+                    }
+                }
+            }
+            .padding(.horizontal, TVLayout.edge).padding(.vertical, 16)
+        }
+        .focusSection()
+    }
+
+    private var episodes: some View {
+        Rail(title: nil, items: model.episodes, start: model.item?.id) { episode in
+            LandscapeTile(title: "\(episode.indexNumber ?? 0). \(episode.name)", progress: episode.progress,
+                          watched: episode.userData?.played == true) {
+                model.play(episode: episode)
+            } artwork: {
+                JellyfinImage(url: context?.jellyfin.imageURL(episode, .primary, maxWidth: 840)) { PosterPlaceholder(title: episode.name) }
+            }
+        }
     }
 }
 
@@ -56,17 +234,23 @@ private struct PanelColumn<Rows: View>: View {
     @ViewBuilder var rows: Rows
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 8) {
             Text(title).font(.headline).foregroundStyle(.secondary).accessibilityAddTraits(.isHeader)
             ScrollView {
-                VStack(spacing: 12) { rows }
+                VStack(alignment: .leading, spacing: 12) { rows }
                     // Room for the focused row to grow.
                     .padding(.horizontal, 20).padding(.vertical, 12)
             }
+            .padding(.horizontal, -20)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .focusSection()
     }
+}
+
+private struct PanelNote: View {
+    var text: String
+    var body: some View { Text(verbatim: text).font(.caption2).foregroundStyle(.secondary).padding(.top, 8) }
 }
 
 private struct PanelRow: View {
@@ -88,5 +272,26 @@ private struct PanelRow: View {
             .frame(maxWidth: .infinity)
         }
         .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
+/// Earlier, later, and the value in between.
+private struct PanelDelay: View {
+    var value: Double
+    var step: Double
+    var set: (Double) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text(verbatim: L10n.string("tv.player.delay", value.formatted(.number.precision(.fractionLength(2)).sign(strategy: .always(includingZero: false)))))
+                .font(.callout)
+            HStack(spacing: 20) {
+                Button { set(value - step) } label: { Image(systemName: "minus") }.accessibilityLabel(Text("tv.player.earlier"))
+                Button { set(value + step) } label: { Image(systemName: "plus") }.accessibilityLabel(Text("tv.player.later"))
+                Button { set(0) } label: { Image(systemName: "arrow.counterclockwise") }.disabled(value == 0)
+                    .accessibilityLabel(Text("library.reset"))
+            }
+        }
+        .padding(.top, 12)
     }
 }

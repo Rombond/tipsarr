@@ -17,7 +17,7 @@ struct SubtitleLayer: View {
                     ForEach(model.cues) { cue in
                         if case .text(let text) = cue.body {
                             Text(text)
-                                .font(.system(size: 46, weight: .semibold))
+                                .font(.system(size: model.subtitleSize, weight: .semibold))
                                 .multilineTextAlignment(.center)
                                 .foregroundStyle(.white)
                                 .shadow(color: .black, radius: 2)

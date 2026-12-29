@@ -60,6 +60,8 @@ private struct MediaContent: View {
     @State private var focusPlaced = false
     @State private var requesting = false
     @State private var trailer: Trailer?
+    /// The server is fetching the trailer.
+    @State private var preparing: Task<Void, Never>?
     @State private var message: String?
     @State private var failure: String?
 
@@ -102,6 +104,7 @@ private struct MediaContent: View {
             focusPlaced = true
         }
         .overlay(alignment: .topTrailing) { toast }
+        .onDisappear { preparing?.cancel() }
         .fullScreenCover(item: $trailer) { TrailerScreen(trailer: $0) }
         // The remote control starts a video: nothing may stay in front of the player.
         .onChange(of: playback.request) { _, request in
@@ -150,21 +153,31 @@ private struct MediaContent: View {
         .padding(.horizontal, TVLayout.edge)
         .frame(maxWidth: .infinity, alignment: .leading)
         .containerRelativeFrame(.vertical, alignment: .bottomLeading) { height, _ in height - 110 }
+        .overlay(alignment: .topTrailing) { scoreStrip }
     }
 
     private var facts: some View {
         HStack(spacing: 32) {
             if !factsText.isEmpty { Text(verbatim: factsText) }
+        }
+        .font(.callout.weight(.medium))
+        .foregroundStyle(.white.opacity(0.85))
+    }
+
+    private var scoreStrip: some View {
+        HStack(spacing: 32) {
             ForEach(scores, id: \.source) { score in
                 HStack(spacing: 10) {
-                    ProviderMark(source: score.source, value: score.value, height: 22)
+                    ProviderMark(source: score.source, value: score.value, height: 24)
                     Text(verbatim: score.text)
                 }
                 .accessibilityElement(children: .combine)
             }
         }
-        .font(.callout.weight(.medium))
-        .foregroundStyle(.white.opacity(0.85))
+        .font(.callout.weight(.semibold))
+        .shadow(color: .black.opacity(0.6), radius: 6)
+        .padding(.top, 56)
+        .padding(.trailing, TVLayout.edge)
     }
 
     private var factsText: String {
@@ -229,7 +242,10 @@ private struct MediaContent: View {
             }
             requestButtons
             if let key = detail?.trailerKey, !key.isEmpty {
-                Button { Task { await playTrailer(key) } } label: { Label("actions.trailer", systemImage: "movieclapper") }
+                Button { Task { await playTrailer(key) } } label: {
+                    Label(preparing == nil ? "actions.trailer" : "tv.detail.preparing_trailer", systemImage: "movieclapper")
+                }
+                .disabled(preparing != nil)
                     .focused($focus, equals: .trailer)
             }
             if detail != nil {
@@ -240,10 +256,7 @@ private struct MediaContent: View {
                 .focused($focus, equals: .watchlist)
             }
             if item != nil {
-                iconButton(model.watched ? "checkmark.circle.fill" : "checkmark.circle",
-                           label: choose(model.watched, "tv.mark_unwatched", "tv.mark_watched")) {
-                    run { try await model.toggleWatched(context) }
-                }
+                WatchedButton(watched: model.watched) { run { try await model.toggleWatched(context) } }
                 .focused($focus, equals: .watched)
             }
         }
@@ -283,7 +296,11 @@ private struct MediaContent: View {
             if mine {
                 requestLink(state)
             } else {
-                stateLabel(state).font(.headline).foregroundStyle(state.color).padding(.horizontal, 12)
+                // Same look as the others; without a request to open, it says why.
+                Button { failure = L10n.string(state == .requested ? "tv.detail.requested_elsewhere" : "tv.detail.tracked") } label: {
+                    stateLabel(state)
+                }
+                .focused($focus, equals: .state)
             }
         case .failed:
             requestLink(.failed)
@@ -326,30 +343,47 @@ private struct MediaContent: View {
             EpisodesSection(model: model, context: context)
         }
         if let detail, !detail.cast.isEmpty {
-            Rail(title: "detail.cast") {
-                ForEach(detail.cast.prefix(20)) { member in
-                    CastTile(member: member) { openRoute(.person(PersonRoute(id: member.id, name: member.name))) }
+            Rail(title: "detail.cast", items: Array(detail.cast.prefix(20))) { member in
+                CastTile(member: member) { openRoute(.person(PersonRoute(id: member.id, name: member.name))) }
+            }
+        }
+        if let saga = model.saga, saga.parts.count > 1 {
+            Rail(title: .verbatim(saga.name), items: saga.parts, start: model.route?.tmdbId) { part in
+                PosterTile(title: part.item.title, subtitle: part.item.releaseYear,
+                           state: part.isAvailable ? .available : part.isRequested ? .requested : nil) {
+                    if part.item.tmdbId != model.route?.tmdbId { openRoute(.media(part.route)) }
+                } artwork: {
+                    RemoteImage(path: part.item.posterPath, size: .w500) { PosterPlaceholder(title: part.item.title) }
                 }
             }
         }
         if let detail, !detail.recommendations.isEmpty {
-            Rail(title: "detail.more_like") {
-                ForEach(detail.recommendations) { other in
-                    PosterTile(title: other.title, subtitle: other.releaseYear, state: RequestMarks.shared.state(of: other),
-                               action: { openRoute(.media(other.route)) }) {
-                        RemoteImage(path: other.posterPath, size: .w500) { PosterPlaceholder(title: other.title) }
-                    }
+            Rail(title: "detail.more_like", items: detail.recommendations) { other in
+                PosterTile(title: other.title, subtitle: other.releaseYear, state: RequestMarks.shared.state(of: other),
+                           action: { openRoute(.media(other.route)) }) {
+                    RemoteImage(path: other.posterPath, size: .w500) { PosterPlaceholder(title: other.title) }
                 }
             }
         }
+        if !isShow, let source = item?.mediaSources?.first { FileFacts(source: source) }
     }
 
     // MARK: Actions
 
     private func playTrailer(_ key: String) async {
-        if let found = await Trailer.onServer(key, context) {
-            trailer = found
-        } else if !(await Trailer.openYouTube(key)) {
+        // A trailer kept next to the movie in Jellyfin plays like any video.
+        if let item, let local = try? await context.jellyfin.localTrailers(item.id).first { return playback.play(local.id) }
+        if let found = await Trailer.onServer(key, context) { return trailer = found }
+        preparing = Task {
+            defer { preparing = nil }
+            let found = if let route = model.route { await Trailer.prepared(key, route, context) } else { Trailer?.none }
+            if Task.isCancelled { return }
+            if let found { trailer = found } else { await openYouTube(key) }
+        }
+    }
+
+    private func openYouTube(_ key: String) async {
+        if !(await Trailer.openYouTube(key)) {
             failure = L10n.string("tv.detail.no_youtube")
         }
     }

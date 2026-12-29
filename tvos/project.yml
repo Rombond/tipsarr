@@ -35,6 +35,7 @@ targets:
         includes: [AppContext.swift, AppSettings.swift, LText.swift, Plural.swift, RatingProvider.swift]
       - path: ../ios/Tipsarr/Tipsarr/DesignSystem
         includes: [Tokens.swift, RequestState.swift, ProviderMark.swift]
+      - path: ../ios/Tipsarr/Tipsarr/Features/Requests/RequestsModel.swift
       # Built from locales/ by `make generate`.
       - path: ../design/generated/tvos/Localizable.xcstrings
     dependencies:

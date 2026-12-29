@@ -137,42 +137,27 @@ private struct HomeRailView: View {
     @Environment(\.tvContext) private var context
     @Environment(\.openRoute) private var openRoute
     @Environment(PlaybackCenter.self) private var playback
-    @FocusState private var focused: String?
     @State private var failed = false
 
     var body: some View {
-        Rail(title: rail.kind.title) {
-            ForEach(rail.items) { item in
-                tile(item)
-                    .focused($focused, equals: item.id)
-                    .contextMenu { menu(item) }
-            }
-        }
-        .onChange(of: focused) { _, id in
-            if let item = rail.items.first(where: { $0.id == id }) { model.focused = item }
+        Rail(title: rail.kind.title, items: rail.items, onFocus: { model.focused = $0 }) { item in
+            tile(item).contextMenu { menu(item) }
         }
         .alert(Text("m.connect.unreachable"), isPresented: $failed) {}
     }
 
     @ViewBuilder private func tile(_ item: JFItem) -> some View {
         switch rail.kind {
-        case .resume:
+        case .resume, .nextUp:
             LandscapeTile(title: item.headline, subtitle: subtitle(item), progress: item.progress) {
-                playback.play(item.id)
+                openRoute(TVRoute(item))
             } artwork: {
-                JellyfinImage(url: wideURL(item)) { PosterPlaceholder(title: item.headline) }
-            }
-        case .nextUp:
-            // The show's poster says more than a still of an episode not seen yet.
-            PosterTile(title: item.headline, subtitle: item.episodeCode) {
-                playback.play(item.id)
-            } artwork: {
-                JellyfinImage(url: context?.jellyfin.posterURL(item)) { PosterPlaceholder(title: item.headline) }
+                JellyfinImage(url: context?.jellyfin.wideURL(item)) { PosterPlaceholder(title: item.headline) }
             }
         case .movies, .shows:
             PosterTile(title: item.name, subtitle: item.productionYear.map(String.init), progress: item.progress,
-                       watched: item.userData?.played == true) {
-                open(item)
+                       unwatched: item.userData?.played != true) {
+                openRoute(TVRoute(item))
             } artwork: {
                 JellyfinImage(url: context?.jellyfin.posterURL(item)) { PosterPlaceholder(title: item.name) }
             }
@@ -180,8 +165,8 @@ private struct HomeRailView: View {
     }
 
     @ViewBuilder private func menu(_ item: JFItem) -> some View {
-        Button { open(item) } label: {
-            Label { Text("tv.more_info") } icon: { Image(systemName: "info.circle") }
+        if !item.isSeries {
+            Button { playback.play(item.id) } label: { Label { Text("tv.play") } icon: { Image(systemName: "play") } }
         }
         if item.progress != nil {
             Button { playback.play(item.id, startAt: 0) } label: {
@@ -201,24 +186,6 @@ private struct HomeRailView: View {
         guard let total = item.runtimeSeconds, item.progress != nil else { return item.productionYear.map(String.init) }
         return L10n.string("tv.minutes_left", max(1, Int(((total - item.resumeSeconds) / 60).rounded())))
     }
-
-    /// The wide artwork of the movie or of the show: a still of the episode does not say which show it is.
-    private func wideURL(_ item: JFItem) -> URL? {
-        guard let jellyfin = context?.jellyfin else { return nil }
-        return (item.isEpisode ? nil : jellyfin.imageURL(item, .thumb, maxWidth: 840))
-            ?? jellyfin.imageURL(item, .backdrop, maxWidth: 840) ?? jellyfin.imageURL(item, .primary, maxWidth: 840)
-    }
-
-    /// An episode has its own ids: its page is the show's.
-    private func open(_ item: JFItem) {
-        guard item.isEpisode, let seriesID = item.seriesId else { return push(item) }
-        guard let jellyfin = context?.jellyfin else { return }
-        Task {
-            do { push(try await jellyfin.item(seriesID)) } catch { failed = true }
-        }
-    }
-
-    private func push(_ item: JFItem) { openRoute(TVRoute(item)) }
 
     private func setWatched(_ watched: Bool, _ item: JFItem) {
         guard let jellyfin = context?.jellyfin else { return }

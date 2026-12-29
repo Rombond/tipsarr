@@ -29,6 +29,8 @@ final class MediaScreenModel {
     private(set) var seasonNames: [Int: String] = [:]
     /// The episode the main button plays.
     private(set) var upNext: JFItem?
+    /// The other movies of the saga.
+    private(set) var saga: CollectionDetail?
     private(set) var ratings = RatingsSummary()
     private(set) var flags = TitleFlags()
     private(set) var request: RequestRecord?
@@ -128,16 +130,30 @@ final class MediaScreenModel {
     private func loadMine(_ context: TVContext) async {
         guard let route, detail != nil else { return }
         async let titleFlags = try? context.api.flags(route.type, id: route.tmdbId)
-        async let mine = try? context.api.myRequests()
+        async let found = findRequests(route, context)
         if let titleFlags = await titleFlags { flags = titleFlags }
-        if let mine = await mine { apply(requests: mine) }
+        apply(await found, context.profile)
+        if route.type == .movie, saga == nil, let id = detail?.collectionId { saga = try? await context.api.collection(id: id) }
     }
 
-    private func apply(requests all: [RequestRecord]) {
-        guard let route else { return }
-        let forTitle = all.filter { $0.type == route.type && $0.tmdbId == route.tmdbId }
-        request = forTitle.max { $0.createdAt < $1.createdAt }
-        coveredSeasons = Set(forTitle.filter { $0.state != .declined && $0.state != .failed }.flatMap(\.seasons))
+    /// The known request is read again by its id: the list is only looked through when there is none.
+    private func findRequests(_ route: MediaRoute, _ context: TVContext) async -> [RequestRecord] {
+        var all = await RequestLookup.shared.requests(route.type, route.tmdbId, context)
+        for index in all.indices where all[index].isOpen {
+            do {
+                all[index] = try await context.api.request(id: all[index].id)
+            } catch {
+                // Cancelled since.
+                if APIError.from(error).code == "not_found" { all[index].state = .declined }
+            }
+        }
+        return all
+    }
+
+    private func apply(_ all: [RequestRecord], _ profile: Profile) {
+        // Someone else's refusal or failure says nothing to this person.
+        request = all.first(where: \.isOpen) ?? all.first { $0.requestedBy == nil || $0.requestedBy == profile.name }
+        coveredSeasons = Set(all.filter { $0.state != .declined && $0.state != .failed }.flatMap(\.seasons))
     }
 
     private func loadScores(_ context: TVContext) async {
@@ -152,7 +168,7 @@ final class MediaScreenModel {
     /// Progress of the request while the screen is open.
     func refreshRequest(_ context: TVContext) async {
         guard let route else { return }
-        if let mine = try? await context.api.myRequests() { apply(requests: mine) }
+        apply(await findRequests(route, context), context.profile)
         if let loaded = try? await context.api.detail(route.type, id: route.tmdbId) {
             detail = loaded
             if item == nil { await loadLibrary(context) }
@@ -213,6 +229,7 @@ final class MediaScreenModel {
             let record = try await context.api.createRequest(route.type, tmdbId: route.tmdbId, seasons: seasons, profileID: profileID, folder: folder,
                                                              seasonNumbering: route.type == .tv ? detail?.seasonNumbering : nil)
             request = record
+            RequestLookup.shared.reset()
             coveredSeasons.formUnion(record.seasons)
             detail?.requestOpen = true
             RequestMarks.shared.set(detail?.availability == .partial ? .partial : record.state, type: route.type, tmdbId: route.tmdbId)

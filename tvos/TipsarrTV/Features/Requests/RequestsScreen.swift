@@ -1,39 +1,54 @@
-import Observation
 import SwiftUI
 
-/// The signed-in person's requests. No approval here.
+/// The requests: the person's own, or everyone's for people allowed to see them (as on iOS). No approval here.
 struct RequestsScreen: View {
     @Environment(\.tvContext) private var context
-    @Environment(\.openRoute) private var openRoute
-    @State private var records: [RequestRecord]?
-    @State private var error: APIError?
-    @State private var filter: RequestFilter = .all
-    @State private var reloads = 0
-
-    private var active: Bool { records?.contains { [.requested, .approved, .searching, .downloading].contains($0.state) } ?? false }
-    private var shown: [RequestRecord] { (records ?? []).filter { Self.matches($0, filter) } }
+    @State private var model: RequestsModel?
 
     var body: some View {
         Group {
-            if let records {
-                if records.isEmpty {
-                    MessageView(symbol: "tray", title: "requests.empty_all", message: "requests.empty_hint") { reloads += 1 }
-                } else {
-                    list
-                }
-            } else if let error {
+            if let model { RequestList(model: model) } else { Color.clear }
+        }
+        .onAppear {
+            guard model == nil, let context else { return }
+            let manages = context.profile.can(.manageRequests)
+            model = RequestsModel(api: context.api, canManage: manages, canViewAll: context.profile.can(.requestView))
+        }
+    }
+}
+
+private struct RequestList: View {
+    let model: RequestsModel
+    @Environment(\.openRoute) private var openRoute
+    @State private var filter: RequestFilter = .all
+    @State private var reloads = 0
+
+    private struct LoadKey: Equatable {
+        var filter: RequestFilter
+        var reloads: Int
+    }
+
+    private var active: Bool { model.items.contains { [.requested, .approved, .searching, .downloading].contains($0.state) } }
+
+    var body: some View {
+        Group {
+            switch model.phase {
+            case .idle, .loading: ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .failed(let error):
                 MessageView(symbol: "exclamationmark.triangle", title: .verbatim(error.localizedMessage)) { reloads += 1 }
-            } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .loaded where filter == .all && model.items.isEmpty:
+                MessageView(symbol: "tray", title: "requests.empty_all", message: "requests.empty_hint") { reloads += 1 }
+            case .loaded: list
             }
         }
         // Cancelled when the screen leaves; refreshes while something is still moving.
-        .task(id: reloads) {
-            await load()
+        .task(id: LoadKey(filter: filter, reloads: reloads)) {
+            await model.load(filter)
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(15))
                 if Task.isCancelled { return }
-                if active || records == nil { await load() }
+                // Reading the first page again would cut a list scrolled further.
+                if active, model.items.count <= 20 { await model.load(filter) }
             }
         }
     }
@@ -43,20 +58,26 @@ struct RequestsScreen: View {
             VStack(spacing: 32) {
                 Picker(selection: $filter) {
                     ForEach(RequestFilter.allCases, id: \.self) { item in
-                        Text(verbatim: "\(item.title.resolved) (\(records?.filter { Self.matches($0, item) }.count ?? 0))").tag(item)
+                        Text(verbatim: "\(item.title.resolved) (\(model.counts.count(item)))").tag(item)
                     }
                 } label: {
                     Text("requests.tabs_aria")
                 }
                 .pickerStyle(.segmented)
                 .focusSection()
-                if shown.isEmpty {
+                if model.items.isEmpty {
                     Text(verbatim: L10n.string("requests.empty_tab", filter.title.resolved))
                         .foregroundStyle(Tokens.palette.mutedFg)
                         .padding(.top, 120)
                 } else {
                     LazyVStack(spacing: 28) {
-                        ForEach(shown) { record in row(record) }
+                        ForEach(model.items) { record in
+                            Button { openRoute(.request(record, linksToTitle: true)) } label: {
+                                RequestRow(record: record, showsRequester: model.canViewAll)
+                            }
+                            .buttonStyle(.card)
+                            .task { await model.loadMore(after: record) }
+                        }
                     }
                     .focusSection()
                 }
@@ -66,42 +87,11 @@ struct RequestsScreen: View {
             .padding(.vertical, 40)
         }
     }
-
-    private func row(_ record: RequestRecord) -> some View {
-        Button { openRoute(.request(record, linksToTitle: true)) } label: { RequestRow(record: record) }
-            .buttonStyle(.card)
-    }
-
-    private func load() async {
-        guard let context else { return }
-        do {
-            let loaded = try await context.api.myRequests()
-            records = loaded
-            error = nil
-            // Newest first: the newest request of a title decides its badge.
-            var seen = Set<String>()
-            for record in loaded where seen.insert("\(record.type.rawValue)-\(record.tmdbId)").inserted && record.isOpen {
-                RequestMarks.shared.set(record.state, type: record.type, tmdbId: record.tmdbId)
-            }
-        } catch {
-            if !Task.isCancelled, records == nil { self.error = APIError.from(error) }
-        }
-    }
-
-    private static func matches(_ record: RequestRecord, _ filter: RequestFilter) -> Bool {
-        switch filter {
-        case .all: true
-        case .pending: record.state == .requested
-        case .approved: [.approved, .searching, .downloading].contains(record.state)
-        case .available: record.state == .available
-        case .declined: record.state == .declined
-        case .failed: record.state == .failed
-        }
-    }
 }
 
 private struct RequestRow: View {
     let record: RequestRecord
+    let showsRequester: Bool
 
     var body: some View {
         HStack(spacing: 32) {
@@ -139,6 +129,7 @@ private struct RequestRow: View {
         if record.createdAt.timeIntervalSince1970 > 0 {
             parts.append(L10n.string("m.requests.requested_ago", record.createdAt.formatted(.relative(presentation: .named))))
         }
+        if showsRequester, let name = record.requestedBy, !name.isEmpty { parts.append(L10n.string("m.request.approved_by", name)) }
         return parts.joined(separator: " · ")
     }
 
