@@ -16,7 +16,7 @@ enum PlaybackQuality: String, CaseIterable, Sendable {
 /// The Jellyfin calls of one playback: what to open, and what to tell the server while it runs.
 extension JellyfinClient {
     /// `transcode` asks for the server's HLS stream instead of the original file.
-    func playbackInfo(_ itemID: String, start: Double, audio: Int?, subtitle: Int?, transcode: Bool,
+    func playbackInfo(_ itemID: String, source: String?, start: Double, audio: Int?, subtitle: Int?, transcode: Bool,
                       quality: PlaybackQuality = .original) async throws -> JFPlaybackInfo {
         var body: [String: Any] = [
             "UserId": userID,
@@ -28,6 +28,7 @@ extension JellyfinClient {
             "AutoOpenLiveStream": true,
             "DeviceProfile": Self.deviceProfile(quality),
         ]
+        if let source { body["MediaSourceId"] = source }
         if let audio { body["AudioStreamIndex"] = audio }
         if let subtitle { body["SubtitleStreamIndex"] = subtitle }
         return try await post("Items/\(itemID)/PlaybackInfo", json: body)

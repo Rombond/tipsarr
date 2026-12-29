@@ -84,6 +84,7 @@
 		D58F00F57130A65E8A5A4853 /* DiscoverModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD487EDEB49C468314BBC5E5 /* DiscoverModel.swift */; };
 		D7A3B4A2D7C17C7DB264906B /* PlayerPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0403C94D0F39842F353BA51A /* PlayerPanel.swift */; };
 		D7BFA446E6FDE6035B48ABEE /* AppSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFD9258E2AEDCE4ACC09657F /* AppSettings.swift */; };
+		D8025CB43C7C68E1F7894A66 /* TitleVersions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0D0DD7CEAC277BADAEBC06C5 /* TitleVersions.swift */; };
 		DACBE4874302EF215010ED72 /* RequestsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 06C5A1C426E7DAC4DC307974 /* RequestsScreen.swift */; };
 		DB37F2167FD6092B1BFDB0C4 /* SearchModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A3665703267A2E7CE53CD95 /* SearchModel.swift */; };
 		E07D20EA5051763929B5B627 /* JellyfinClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF92B34EABF506AF96803AEA /* JellyfinClient.swift */; };
@@ -132,6 +133,7 @@
 		0A31C9762B367AD6D614005E /* TipsarrAPI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TipsarrAPI.swift; sourceTree = "<group>"; };
 		0ADE380476893D608D513EDB /* RatingProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RatingProvider.swift; sourceTree = "<group>"; };
 		0BB8BEB1C7FCA9C571690F1E /* APIError.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = APIError.swift; sourceTree = "<group>"; };
+		0D0DD7CEAC277BADAEBC06C5 /* TitleVersions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TitleVersions.swift; sourceTree = "<group>"; };
 		0D6E5AD74B05D9BEB3C7F63F /* ContentProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentProvider.swift; sourceTree = "<group>"; };
 		14D79A549FAC8FDB15EC6016 /* Tokens.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Tokens.swift; sourceTree = "<group>"; };
 		150FA2BAF02A18E63543813F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -271,6 +273,7 @@
 				DF92B34EABF506AF96803AEA /* JellyfinClient.swift */,
 				C60569983E53880C45C6E0EA /* JellyfinLibraries.swift */,
 				93E57EFE0DB7C18786E2C032 /* JellyfinModels.swift */,
+				0D0DD7CEAC277BADAEBC06C5 /* TitleVersions.swift */,
 			);
 			path = Jellyfin;
 			sourceTree = "<group>";
@@ -712,6 +715,7 @@
 				F1554B6E14CBED8F0D382757 /* TipsarrAPI.swift in Sources */,
 				60275FCFA03DE2C980D6D687 /* TipsarrClient.swift in Sources */,
 				9C412A9409B0E9B22B1BC438 /* TipsarrTVApp.swift in Sources */,
+				D8025CB43C7C68E1F7894A66 /* TitleVersions.swift in Sources */,
 				B0794D361BC7A4B71A8E3888 /* Tokens.swift in Sources */,
 				CDE1666AE4C6E54F0F9081BD /* TopShelfAccess.swift in Sources */,
 				E564DBA2CA898A9175388331 /* Trailer.swift in Sources */,

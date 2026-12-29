@@ -21184,6 +21184,22 @@
         }
       }
     },
+    "tv.version": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Version"
+          }
+        }
+      }
+    },
     "tv.watched_share": {
       "comment": "placeholders: percent",
       "localizations": {

@@ -21,6 +21,10 @@ final class MediaScreenModel {
     private(set) var detail: MediaDetail?
     /// The movie or show in the library. Non-nil is what makes a title playable.
     private(set) var item: JFItem?
+    /// The same movie as other titles in Jellyfin.
+    private var twins: [JFItem] = []
+    /// Goes up when another version is chosen.
+    private var versionPicks = 0
     /// Tipsarr says the title is there but Jellyfin did not answer.
     private(set) var jellyfinFailed = false
     private(set) var episodes: [JFItem] = []
@@ -60,6 +64,24 @@ final class MediaScreenModel {
     var target: JFItem? { pickedEpisode ?? upNext }
 
     func pick(_ episode: JFItem) { picked = episode }
+
+    // MARK: Versions
+
+    /// The files of what the main button plays, the best first.
+    var versions: [TitleVersion] {
+        let titles = item?.isSeries == true ? [target].compactMap { $0 } : [item].compactMap { $0 } + twins
+        return VersionChoice.sorted(titles.flatMap(\.versions))
+    }
+
+    var version: TitleVersion? {
+        _ = versionPicks
+        return VersionChoice.current(versions)
+    }
+
+    func pick(_ version: TitleVersion) {
+        VersionChoice.pick(version, among: versions)
+        versionPicks += 1
+    }
 
     /// After playback: an episode just finished gives way to the next one.
     func playbackEnded(_ context: TVContext) async {
@@ -122,11 +144,14 @@ final class MediaScreenModel {
                 episodes = files
                 upNext = files.first { $0.id == suggested?.id } ?? Self.fallbackEpisode(files)
             }
+            // Without an answer, the known ones stay.
+            if let others = try? await jellyfin.twins(of: found) { twins = others }
             item = found
             jellyfinFailed = false
         } catch is CancellationError {
         } catch JellyfinError.http(404), JellyfinError.http(400) {
             item = nil
+            twins = []
             episodes = []
             upNext = nil
             jellyfinFailed = false

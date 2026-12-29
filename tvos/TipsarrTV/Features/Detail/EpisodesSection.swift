@@ -150,7 +150,7 @@ struct EpisodesSection: View {
     /// Same height whatever the episode: the row below must not move.
     private func details(_ episode: Episode) -> some View {
         let name = episode.file?.name ?? episode.info?.name ?? ""
-        let source = episode.file?.mediaSources?.first
+        let source = episode.file?.preferredSource
         let overview = [episode.info?.overview, episode.file?.overview].compactMap { $0 }.first { !$0.isEmpty }
         return VStack(alignment: .leading, spacing: 10) {
             Text(verbatim: "\(episode.number). \(name)").font(.headline).lineLimit(1)

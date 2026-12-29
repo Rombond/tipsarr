@@ -10,13 +10,15 @@ struct PlaybackTarget: Sendable, Equatable {
     /// Jellyfin stream indexes; -1 turns subtitles off, nil follows the person's Jellyfin preferences.
     var audioIndex: Int?
     var subtitleIndex: Int?
+    /// The version of the title; nil plays the usual one.
+    var sourceID: String?
     var quality = PlaybackQuality.original
 }
 
 extension PlaybackTarget {
     init(_ request: PlaybackRequest) {
         self.init(itemID: request.itemID, startAt: request.startAt, audioIndex: request.audioIndex,
-                  subtitleIndex: request.subtitleIndex)
+                  subtitleIndex: request.subtitleIndex, sourceID: request.sourceID)
     }
 }
 
@@ -305,7 +307,11 @@ final class PlayerModel {
             if duration > 0, start > duration * 0.95 { start = 0 }
             time = start
             updateNowPlaying(item, client: client, generation: generation)
-            findSegments(item.id, client: client, generation: generation)
+            var target = target
+            let wanted = target.sourceID.flatMap { id in item.mediaSources?.first { $0.id == id } } ?? item.preferredSource
+            target.sourceID = wanted?.id
+            // A version has marks of its own: its id is that of the file's title in Jellyfin.
+            findSegments(wanted?.id ?? item.id, client: client, generation: generation)
             #if DEBUG
             // `TV_TRANSCODE=1` exercises the server-converted path, which real files rarely take.
             let converted = ProcessInfo.processInfo.environment["TV_TRANSCODE"] != nil
@@ -335,10 +341,10 @@ final class PlayerModel {
         let converts = transcode || target.quality != .original
         quality = target.quality
         isTranscode = converts
-        let info = try await client.playbackInfo(item.id, start: start, audio: target.audioIndex,
+        let info = try await client.playbackInfo(item.id, source: target.sourceID, start: start, audio: target.audioIndex,
                                                  subtitle: target.subtitleIndex, transcode: converts, quality: target.quality)
         guard generation == self.generation else { throw CancellationError() }
-        guard let source = info.mediaSources.first else { throw JellyfinError.invalidResponse }
+        guard let source = info.mediaSources.first(where: { $0.id == target.sourceID }) ?? info.mediaSources.first else { throw JellyfinError.invalidResponse }
         let transcode = converts || (source.supportsDirectPlay == false && source.transcodingUrl != nil)
         let streams = source.mediaStreams ?? []
         let wantedAudio = target.audioIndex ?? source.defaultAudioStreamIndex
@@ -441,6 +447,7 @@ final class PlayerModel {
                 // The file opened but cannot be played through: try the server's conversion.
                 target.itemID = item.id
                 target.startAt = time
+                target.sourceID = source?.id
                 return reopenTranscoded(item, target: target, context: context)
             }
             return fail()
@@ -650,6 +657,15 @@ final class PlayerModel {
         video.setFill(fill)
     }
 
+    /// Another file of the same title, from the same moment. Its tracks are not numbered the same.
+    func setVersion(_ version: TitleVersion) {
+        guard isLoaded, let context, version.id != source?.id else { return }
+        VersionChoice.pick(version, among: version.item.versions)
+        let ids = queue
+        open(PlaybackTarget(itemID: version.item.id, startAt: time, sourceID: version.id, quality: quality), context: context)
+        queue = ids
+    }
+
     /// The server converts the file for anything but the original.
     func setQuality(_ quality: PlaybackQuality) {
         guard isLoaded, quality != self.quality else { return }
@@ -660,7 +676,7 @@ final class PlayerModel {
     private func reopen(audio: Int?, subtitle: Int?) {
         guard let item, let context else { return }
         let ids = queue
-        open(PlaybackTarget(itemID: item.id, startAt: time, audioIndex: audio, subtitleIndex: subtitle, quality: quality), context: context)
+        open(PlaybackTarget(itemID: item.id, startAt: time, audioIndex: audio, subtitleIndex: subtitle, sourceID: source?.id, quality: quality), context: context)
         queue = ids
     }
 

@@ -140,6 +140,7 @@ private final class RemoteLink {
         var StartPositionTicks: Int64?
         var AudioStreamIndex: Int?
         var SubtitleStreamIndex: Int?
+        var MediaSourceId: String?
     }
 
     private struct StateOrder: Decodable {
@@ -182,14 +183,15 @@ private final class RemoteLink {
         let index = order.StartIndex.flatMap { ids.indices.contains($0) ? $0 : nil } ?? 0
         let target = PlaybackTarget(
             itemID: ids[index], startAt: order.StartPositionTicks.map(JFTicks.seconds),
-            audioIndex: order.AudioStreamIndex, subtitleIndex: order.SubtitleStreamIndex)
+            audioIndex: order.AudioStreamIndex, subtitleIndex: order.SubtitleStreamIndex,
+            sourceID: order.MediaSourceId)
         // A single title (or show) keeps its own "next episode".
         model.setQueue(ids.count > 1 ? ids : [])
         if playing {
             model.open(target, context: context)
         } else {
             playback.play(target.itemID, startAt: target.startAt, audioIndex: target.audioIndex,
-                          subtitleIndex: target.subtitleIndex)
+                          subtitleIndex: target.subtitleIndex, sourceID: target.sourceID)
         }
     }
 

@@ -123,7 +123,7 @@ private struct HomeHeader: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
-                if case .library(let item) = title { FormatBadges(badges: item.mediaSources?.first?.badges ?? []) }
+                if case .library(let item) = title { FormatBadges(badges: item.preferredSource?.badges ?? []) }
             }
         }
         .frame(maxWidth: 1000, alignment: .leading)

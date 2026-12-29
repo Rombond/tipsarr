@@ -121,6 +121,13 @@ struct PlayerPanel: View {
     // MARK: Video
 
     @ViewBuilder private var video: some View {
+        if let versions = model.item?.versions, versions.count > 1 {
+            PanelColumn(title: "tv.version") {
+                ForEach(VersionChoice.sorted(versions)) { version in
+                    PanelRow(title: version.source.versionTitle, selected: model.source?.id == version.id) { model.setVersion(version) }
+                }
+            }
+        }
         PanelColumn(title: "tv.player.quality") {
             ForEach(PlaybackQuality.allCases, id: \.self) { quality in
                 PanelRow(title: quality == .original ? L10n.string("tv.player.quality_original") : quality.label,

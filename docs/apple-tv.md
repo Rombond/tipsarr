@@ -39,6 +39,10 @@ A button skips the intro, the recap or the credits: press the center of the remo
 
 A thin yellow band in the corner of a title means it was not watched. Once started, the band is wider and shows how far you are: in the movie or episode, or in the whole show. A watched title has no band.
 
+## Several versions of a movie or episode
+
+When Jellyfin has several files, a button next to Play shows the version and lets you choose another. The best one is used first (definition, then HDR, then bitrate); a choice is kept for that title on this Apple TV. It works whether Jellyfin shows the files as one title, or a movie is in two libraries (one for 4K, for example). During playback, files of one title can also be changed in the Video tab.
+
 ## Moving through a video
 
 Pause, then swipe left or right: a small picture above the timeline shows where you are. It is read from the video itself, so nothing has to be prepared in Jellyfin.

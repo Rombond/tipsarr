@@ -24,6 +24,8 @@ struct PlaybackRequest: Identifiable, Equatable {
     /// Remote control only: tracks asked for by `PlayNow`, as Jellyfin stream indexes.
     var audioIndex: Int?
     var subtitleIndex: Int?
+    /// The version of the title; nil plays the usual one.
+    var sourceID: String?
 }
 
 @MainActor @Observable
@@ -32,8 +34,9 @@ final class PlaybackCenter {
     /// Goes up when playback ends, so screens can reload progress.
     private(set) var finishedCount = 0
 
-    func play(_ itemID: String, startAt: Double? = nil, audioIndex: Int? = nil, subtitleIndex: Int? = nil) {
-        request = PlaybackRequest(itemID: itemID, startAt: startAt, audioIndex: audioIndex, subtitleIndex: subtitleIndex)
+    func play(_ itemID: String, startAt: Double? = nil, audioIndex: Int? = nil, subtitleIndex: Int? = nil,
+              sourceID: String? = nil) {
+        request = PlaybackRequest(itemID: itemID, startAt: startAt, audioIndex: audioIndex, subtitleIndex: subtitleIndex, sourceID: sourceID)
     }
 
     func finished() {

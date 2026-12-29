@@ -113,5 +113,6 @@
   "tv.player.mark_preview": "preview",
   "tv.player.mark_ads": "ads",
   "tv.home.recent": "Recently added",
-  "tv.watched_share": "{percent} watched"
+  "tv.watched_share": "{percent} watched",
+  "tv.version": "Version"
 }

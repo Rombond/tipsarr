@@ -63,14 +63,14 @@ private struct MediaContent: View {
     @State private var message: String?
     @State private var failure: String?
 
-    private enum HeroFocus: Hashable { case overview, play, restart, request, state, trailer, watchlist, watched, retry }
+    private enum HeroFocus: Hashable { case overview, play, restart, request, state, version, trailer, watchlist, watched, retry }
 
     private var detail: MediaDetail? { model.detail }
     private var item: JFItem? { model.item }
     private var title: String { detail?.title ?? item?.name ?? model.route?.title ?? "" }
     private var isShow: Bool { detail.map { $0.type == .tv } ?? item?.isSeries ?? false }
     /// What the Play button plays: the movie, or the chosen or next episode of the show.
-    private var playable: JFItem? { isShow ? model.target : item }
+    private var playable: JFItem? { isShow ? model.target : model.version?.item ?? item }
     private var overview: String? { model.pickedEpisode?.overview.flatMap { $0.isEmpty ? nil : $0 } ?? detail?.overview ?? item?.overview }
 
     var body: some View {
@@ -142,7 +142,7 @@ private struct MediaContent: View {
                     .font(.title3.weight(.semibold))
                     .lineLimit(1)
             }
-            if let badges = playable?.mediaSources?.first?.badges, !badges.isEmpty { FormatBadges(badges: badges) }
+            if let badges = model.version?.source.badges, !badges.isEmpty { FormatBadges(badges: badges) }
             if let overview, !overview.isEmpty {
                 ExpandableText(title: model.pickedEpisode?.name ?? title, text: overview, lines: 3)
                     .focused($focus, equals: .overview)
@@ -243,6 +243,7 @@ private struct MediaContent: View {
     private var buttons: some View {
         HStack(spacing: 28) {
             if let playable { playButtons(playable) }
+            if playable != nil, model.versions.count > 1, let version = model.version { versionMenu(version) }
             if model.jellyfinFailed {
                 Button { Task { await model.loadLibrary(context) } } label: { Label("common.retry", systemImage: "arrow.clockwise") }
                     .focused($focus, equals: .retry)
@@ -275,14 +276,31 @@ private struct MediaContent: View {
 
     @ViewBuilder private func playButtons(_ playable: JFItem) -> some View {
         let resume = playable.resumeSeconds > 0 ? playable.resumeSeconds : nil
-        Button { playback.play(playable.id, startAt: resume) } label: {
+        Button { playback.play(playable.id, startAt: resume, sourceID: model.version?.id) } label: {
             Label { Text(verbatim: playTitle(playable, resume: resume)) } icon: { Image(systemName: "play.fill") }
         }
         .focused($focus, equals: .play)
         if resume != nil {
-            iconButton("arrow.counterclockwise", label: "tv.restart") { playback.play(playable.id, startAt: 0) }
+            iconButton("arrow.counterclockwise", label: "tv.restart") { playback.play(playable.id, startAt: 0, sourceID: model.version?.id) }
                 .focused($focus, equals: .restart)
         }
+    }
+
+    private func versionMenu(_ current: TitleVersion) -> some View {
+        Menu {
+            ForEach(model.versions) { version in
+                Button { model.pick(version) } label: {
+                    if version.id == current.id { Image(systemName: "checkmark") }
+                    Text(verbatim: version.source.versionTitle)
+                    if let name = version.source.fileName ?? version.source.name { Text(verbatim: name) }
+                }
+            }
+        } label: {
+            Label { Text(verbatim: current.source.shortTitle) } icon: { Image(systemName: "square.stack") }
+        }
+        .focused($focus, equals: .version)
+        .accessibilityLabel(Text("tv.version"))
+        .accessibilityValue(Text(verbatim: current.source.versionTitle))
     }
 
     private func playTitle(_ playable: JFItem, resume: Double?) -> String {
@@ -376,7 +394,7 @@ private struct MediaContent: View {
                 }
             }
         }
-        if !isShow, let source = item?.mediaSources?.first { FileFacts(source: source) }
+        if !isShow, let source = model.version?.source { FileFacts(source: source) }
     }
 
     // MARK: Actions
