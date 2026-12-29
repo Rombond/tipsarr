@@ -126,7 +126,9 @@ struct SearchScreen: View {
     }
 
     private var people: some View {
-        Rail(title: "type.people", items: peopleShown) { PersonTile(person: $0) }
+        Rail(title: "type.people", items: peopleShown) { person in
+            PersonTile(name: person.name, photoPath: person.profilePath) { openRoute(.person(person.route)) }
+        }
     }
 
     /// The state is written as well as badged: the library's titles must be easy to tell apart.
@@ -138,29 +140,5 @@ struct SearchScreen: View {
     private func retry() {
         guard let api = context?.api else { return }
         Task { await model.search(api, query, force: true) }
-    }
-}
-
-private struct PersonTile: View {
-    let person: PersonSummary
-    @Environment(\.openRoute) private var openRoute
-
-    var body: some View {
-        Button {
-            openRoute(.person(person.route))
-        } label: {
-            RemoteImage(path: person.profilePath, size: .w185) {
-                Tokens.palette.card.overlay {
-                    Image(systemName: "person.fill").font(.title).foregroundStyle(Tokens.palette.mutedFg)
-                }
-            }
-            .frame(width: 180, height: 180)
-            .clipShape(.circle)
-            .hoverEffect(.highlight)
-            Text(verbatim: person.name).font(.caption).lineLimit(1).frame(width: 220)
-        }
-        .buttonStyle(.borderless)
-        .buttonBorderShape(.circle)
-        .accessibilityLabel(Text(verbatim: person.name))
     }
 }

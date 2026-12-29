@@ -33,7 +33,7 @@ struct PlayerScreen: View {
                     NextEpisodeHint(next: next, raised: model.controlsVisible)
                 }
                 if model.panelVisible {
-                    PlayerPanel(model: model).transition(.move(edge: .bottom))
+                    PlayerPanel(model: model).transition(.move(edge: .top))
                 }
             }
             if let message = model.message {

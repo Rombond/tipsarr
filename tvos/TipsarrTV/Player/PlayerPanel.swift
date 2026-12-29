@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// What the film is and every setting, one tab each, over the lower half of the picture.
+/// What the film is and every setting, one tab each, on a page that comes down over the picture.
 /// Plain buttons: a tvOS `Menu` blinks during playback.
 struct PlayerPanel: View {
     let model: PlayerModel
@@ -32,30 +32,31 @@ struct PlayerPanel: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 28) {
-            HStack(spacing: 20) {
+            HStack(spacing: 0) {
                 ForEach(tabs, id: \.self) { item in
-                    Button { tab = item } label: {
-                        Text(item.title).font(.callout.weight(tab == item ? .bold : .regular))
-                    }
+                    Button { tab = item } label: { Text(item.title) }
+                    .buttonStyle(PanelTabStyle(selected: tab == item))
                     .focused($focusedTab, equals: item)
                     .accessibilityAddTraits(tab == item ? .isSelected : [])
                 }
             }
-            .padding(.horizontal, TVLayout.edge)
+            .padding(6)
+            .glassEffect(.regular, in: .capsule)
             // As wide as the screen: up from any setting finds the tabs.
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity)
             .focusSection()
             // Coming back up from the settings lands on the open tab.
             .defaultFocus($focusedTab, tab, priority: .userInitiated)
             content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         }
-        .padding(.top, 40)
-        .frame(height: 660, alignment: .top)
+        // Where the app's own tab bar is.
+        .padding(.top, 46)
+        .frame(height: 680, alignment: .top)
         // Bright pictures would wash the material out.
         .background(.black.opacity(0.6))
         .background(.ultraThinMaterial)
-        .clipShape(.rect(topLeadingRadius: 48, topTrailingRadius: 48))
-        .frame(maxHeight: .infinity, alignment: .bottom)
+        .clipShape(.rect(bottomLeadingRadius: 48, bottomTrailingRadius: 48))
+        .frame(maxHeight: .infinity, alignment: .top)
         .defaultFocus($focusedTab, .info)
         // Moving over a tab opens it.
         .onChange(of: focusedTab) { _, now in if let now { tab = now } }
@@ -226,6 +227,29 @@ struct PlayerPanel: View {
             } artwork: {
                 JellyfinImage(url: context?.jellyfin.imageURL(episode, .primary, maxWidth: 840)) { PosterPlaceholder(title: episode.name) }
             }
+        }
+    }
+}
+
+/// The look of the app's tab bar: a white capsule on the focused tab, a faint one on the open tab.
+private struct PanelTabStyle: ButtonStyle {
+    var selected: Bool
+
+    func makeBody(configuration: Configuration) -> some View { Content(configuration: configuration, selected: selected) }
+
+    private struct Content: View {
+        let configuration: Configuration
+        let selected: Bool
+        @Environment(\.isFocused) private var isFocused
+
+        var body: some View {
+            configuration.label
+                .font(.system(size: 26, weight: .semibold))
+                .foregroundStyle(isFocused ? .black : .white)
+                .padding(.horizontal, 32)
+                .frame(height: 56)
+                .background(isFocused ? .white : .white.opacity(selected ? 0.2 : 0), in: .capsule)
+                .animation(.easeOut(duration: Tokens.Motion.fast), value: isFocused)
         }
     }
 }

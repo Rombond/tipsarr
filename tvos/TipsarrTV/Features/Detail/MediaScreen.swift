@@ -343,7 +343,7 @@ private struct MediaContent: View {
         }
         if let detail, !detail.cast.isEmpty {
             Rail(title: "detail.cast", items: Array(detail.cast.prefix(20))) { member in
-                CastTile(member: member) { openRoute(.person(PersonRoute(id: member.id, name: member.name))) }
+                PersonTile(name: member.name, detail: member.character, photoPath: member.profilePath) { openRoute(.person(PersonRoute(id: member.id, name: member.name))) }
             }
         }
         if let saga = model.saga, saga.parts.count > 1 {
@@ -414,27 +414,5 @@ private struct MediaContent: View {
             }
         }
         .animation(.easeInOut(duration: Tokens.Motion.slow), value: message)
-    }
-}
-
-private struct CastTile: View {
-    var member: CastMember
-    var action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            RemoteImage(path: member.profilePath, size: .w342) {
-                Tokens.palette.card.overlay { Image(systemName: "person.fill").font(.system(size: 60)).foregroundStyle(Tokens.palette.mutedFg) }
-            }
-            .frame(width: 190, height: 190)
-            .clipShape(.circle)
-            Text(verbatim: member.name).font(.callout).lineLimit(1).frame(width: 210)
-            if let character = member.character, !character.isEmpty {
-                Text(verbatim: character).font(.caption2).foregroundStyle(.secondary).lineLimit(1).frame(width: 210)
-            }
-        }
-        .buttonStyle(.borderless)
-        .buttonBorderShape(.circle)
-        .accessibilityLabel(Text(verbatim: [member.name, member.character].compactMap { $0 }.joined(separator: ", ")))
     }
 }

@@ -173,6 +173,56 @@ struct Rail<Item: Identifiable, Tile: View>: View {
     }
 }
 
+/// A person: round photo that grows and gets a white ring with the focus. The system's own effect hardly shows on a circle.
+struct PersonTile: View {
+    var name: String
+    var detail: String?
+    var photoPath: String?
+    var action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            RemoteImage(path: photoPath, size: .w342) {
+                Tokens.palette.card.overlay { Image(systemName: "person.fill").font(.system(size: 60)).foregroundStyle(Tokens.palette.mutedFg) }
+            }
+        }
+        .buttonStyle(PersonTileStyle(name: name, detail: detail))
+        .accessibilityLabel(Text(verbatim: [name, detail].compactMap { $0 }.joined(separator: ", ")))
+    }
+}
+
+private struct PersonTileStyle: ButtonStyle {
+    var name: String
+    var detail: String?
+
+    func makeBody(configuration: Configuration) -> some View { Content(configuration: configuration, name: name, detail: detail) }
+
+    private struct Content: View {
+        let configuration: Configuration
+        let name: String
+        let detail: String?
+        @Environment(\.isFocused) private var isFocused
+
+        var body: some View {
+            VStack(spacing: 6) {
+                configuration.label
+                    .frame(width: 190, height: 190)
+                    .clipShape(.circle)
+                    .overlay { Circle().strokeBorder(.white, lineWidth: isFocused ? 7 : 0) }
+                    .shadow(color: .black.opacity(isFocused ? 0.6 : 0), radius: 20, y: 12)
+                    .scaleEffect(isFocused ? 1.18 : 1)
+                    .scaleEffect(configuration.isPressed ? 0.95 : 1)
+                    .padding(.bottom, 18)
+                Text(verbatim: name).font(.callout.weight(isFocused ? .bold : .regular)).lineLimit(1)
+                    .foregroundStyle(isFocused ? .primary : .secondary)
+                if let detail, !detail.isEmpty { Text(verbatim: detail).font(.caption2).foregroundStyle(.secondary).lineLimit(1) }
+            }
+            .frame(width: 210)
+            .animation(.easeOut(duration: Tokens.Motion.fast), value: isFocused)
+        }
+    }
+}
+
 /// A thin diagonal band in the corner: not watched yet.
 private struct UnwatchedBand: View {
     var body: some View {

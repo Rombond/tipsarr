@@ -38,35 +38,51 @@ struct ExpandableText: View {
     var text: String
     var lines: Int
     @State private var open = false
+    @State private var shownHeight: CGFloat = 0
+    @State private var fullHeight: CGFloat = 0
+
+    private var isCut: Bool { fullHeight > shownHeight + 1 }
 
     var body: some View {
         Button { open = true } label: {
             Text(verbatim: text)
-                .font(.callout)
                 .lineLimit(lines)
+                .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { shownHeight = $0 }
+                .background(alignment: .top) {
+                    Text(verbatim: text).fixedSize(horizontal: false, vertical: true).hidden()
+                        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { fullHeight = $0 }
+                }
+                .font(.callout)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: 1000, alignment: .leading)
         }
-        .buttonStyle(QuietTextStyle())
+        .buttonStyle(QuietTextStyle(isCut: isCut))
+        // Nothing more to read: nothing to select.
+        .disabled(!isCut)
         .fullScreenCover(isPresented: $open) { FullTextScreen(title: title, text: text) }
     }
 }
 
-/// The system lights a plate as large as the text; here only a small "Read more" says that it has the focus.
+/// The system lights a plate as large as the text; here only the small "Read more" does.
 private struct QuietTextStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View { Content(configuration: configuration) }
+    var isCut: Bool
+
+    func makeBody(configuration: Configuration) -> some View { Content(configuration: configuration, isCut: isCut) }
 
     private struct Content: View {
         let configuration: Configuration
+        let isCut: Bool
         @Environment(\.isFocused) private var isFocused
 
         var body: some View {
             VStack(alignment: .leading, spacing: 10) {
-                configuration.label.opacity(isFocused ? 1 : 0.85)
-                Text("person.read_more").font(.caption.weight(.semibold)).foregroundStyle(.black)
-                    .padding(.horizontal, 20).padding(.vertical, 6)
-                    .background(.white, in: .capsule)
-                    .opacity(isFocused ? 1 : 0)
+                configuration.label
+                if isCut {
+                    Text("person.read_more").font(.caption.weight(.semibold)).foregroundStyle(isFocused ? .black : .white)
+                        .padding(.horizontal, 20).padding(.vertical, 6)
+                        .background(isFocused ? .white : .white.opacity(0.2), in: .capsule)
+                        .scaleEffect(isFocused ? 1.08 : 1, anchor: .leading)
+                }
             }
             .animation(.easeOut(duration: Tokens.Motion.fast), value: isFocused)
         }
