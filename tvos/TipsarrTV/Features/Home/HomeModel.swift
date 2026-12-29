@@ -18,6 +18,21 @@ struct HomeRail: Identifiable, Equatable {
     var kind: HomeRailKind
     var items: [JFItem]
     var id: HomeRailKind { kind }
+    /// Already being watched: above the watchlist.
+    var isStarted: Bool { kind == .resume || kind == .nextUp }
+}
+
+/// What the header and the backdrop can show: a title of the library, or one of the watchlist.
+enum HomeTitle: Equatable {
+    case library(JFItem)
+    case saved(MediaItem)
+
+    var id: String {
+        switch self {
+        case .library(let item): item.id
+        case .saved(let item): item.id
+        }
+    }
 }
 
 @MainActor @Observable
@@ -26,10 +41,12 @@ final class HomeModel {
 
     private(set) var phase = Phase.loading
     private(set) var rails: [HomeRail] = []
+    /// Tipsarr's watchlist: also titles the library does not have.
+    private(set) var watchlist: [MediaItem] = []
     /// The tile under focus, before the debounce.
-    var focused: JFItem?
+    var focused: HomeTitle?
     /// The title the backdrop and the header show.
-    var featured: JFItem?
+    var featured: HomeTitle?
 
     private var loadedAt: Date?
     private var seenFinished = 0
@@ -45,6 +62,20 @@ final class HomeModel {
             return
         }
         await load(jellyfin)
+    }
+
+    /// Read each time the screen shows: titles are added and removed on their own page.
+    func loadWatchlist(_ api: TipsarrAPI) async {
+        guard let items = try? await api.watchlist(), !Task.isCancelled else { return }
+        var seen = Set<String>()
+        watchlist = items.filter { seen.insert($0.id).inserted }
+        if case .saved(let shown) = featured, !seen.contains(shown.id) { featured = nil }
+        if featured == nil { featured = rails.first?.items.first.map(HomeTitle.library) ?? watchlist.first.map(HomeTitle.saved) }
+    }
+
+    func removeFromWatchlist(_ item: MediaItem, _ api: TipsarrAPI) async throws {
+        try await api.setWatchlisted(false, item.type, id: item.tmdbId)
+        watchlist.removeAll { $0.id == item.id }
     }
 
     func retry(_ jellyfin: JellyfinClient) async {
@@ -75,8 +106,9 @@ final class HomeModel {
         phase = !next.isEmpty ? .loaded : failed ? .failed : .empty
         loadedAt = failed ? nil : .now
 
+        if case .saved = featured, phase == .loaded, focused != nil { return }
         let all = next.flatMap(\.items)
-        featured = all.first { $0.id == featured?.id } ?? all.first
+        featured = (all.first { $0.id == featured?.id } ?? all.first).map(HomeTitle.library) ?? watchlist.first.map(HomeTitle.saved)
     }
 
     private static func attempt(_ fetch: @Sendable () async throws -> [JFItem]) async -> [JFItem]? {

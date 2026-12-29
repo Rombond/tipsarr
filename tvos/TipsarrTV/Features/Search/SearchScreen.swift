@@ -59,6 +59,7 @@ struct SearchScreen: View {
             if kind != .people { choice("tv.person.in_library", selected: ownedOnly) { ownedOnly.toggle() } }
         }
         .padding(.horizontal, TVLayout.edge)
+        .frame(maxWidth: .infinity, alignment: .leading)
         .focusSection()
     }
 

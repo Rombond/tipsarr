@@ -171,6 +171,7 @@ private struct LibraryControls: View {
             if model.library.kind == .movies { toggle("tv.library.group_sagas", $model.options.groupSagas) }
             if model.library.kind != .sagas { toggle("tv.library.unwatched_only", $model.options.unwatchedOnly) }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .focusSection()
     }
 

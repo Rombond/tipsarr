@@ -77,7 +77,10 @@ struct EpisodeScreen: View {
                 Button { Task { await openShow() } } label: { Label("tv.episode.open_show", systemImage: "tv") }
                 WatchedButton(watched: item.userData?.played == true) { Task { await toggleWatched() } }
             }
+            // As wide as the screen: up from any season or tile below finds the buttons.
+            .frame(maxWidth: .infinity, alignment: .leading)
             .focusSection()
+            .defaultFocus($playFocused, true, priority: .userInitiated)
         }
         .padding(.horizontal, TVLayout.edge)
         .frame(maxWidth: .infinity, alignment: .leading)

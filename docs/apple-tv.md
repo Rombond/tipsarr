@@ -2,6 +2,10 @@
 
 The Apple TV app is in testing and not published yet. It plays your Jellyfin library, and finds and requests titles through Tipsarr.
 
+## Watchlist
+
+The bookmark button of a title adds it to your watchlist, the same one as on the web and in the phone apps. The Home screen shows it as a row, also for titles that are not in the library yet. Hold a poster to remove it.
+
 ## Trailers
 
 The Trailer button plays the trailer stored next to the movie in Jellyfin. Without one, it opens the YouTube app, which must be installed on the Apple TV: tvOS has no browser, and Tipsarr only knows the YouTube link of a trailer.

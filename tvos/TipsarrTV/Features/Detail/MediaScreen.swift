@@ -259,6 +259,8 @@ private struct MediaContent: View {
                 .focused($focus, equals: .watched)
             }
         }
+        // As wide as the screen: up from any season or tile below finds the buttons.
+        .frame(maxWidth: .infinity, alignment: .leading)
         .focusSection()
         // Coming down from the overview lands on the main button, not on whatever is nearest.
         .defaultFocus($focus, firstButton, priority: .userInitiated)
