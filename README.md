@@ -151,6 +151,7 @@ Details: [docs/push-notifications.md](docs/push-notifications.md) and [PRIVACY.m
 - [Authentication](docs/authentication.md): Jellyfin, OpenID Connect, LDAP
 - [Notifications (webhooks)](docs/notifications.md) and [push notifications](docs/push-notifications.md)
 - [Mobile apps](docs/mobile-apps.md)
+- [Apple TV app](docs/apple-tv.md) (in testing)
 - [API](docs/api.md)
 - [Upgrading](docs/upgrading.md)
 - [FAQ and troubleshooting](docs/faq.md)

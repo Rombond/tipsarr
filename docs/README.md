@@ -8,6 +8,7 @@
 | [Notifications](notifications.md) | Outgoing webhooks: events, Liquid templates, presets |
 | [Push notifications](push-notifications.md) | How push to the mobile apps works, the relay, quota, privacy |
 | [Mobile apps](mobile-apps.md) | iOS and Android apps |
+| [Apple TV app](apple-tv.md) | Apple TV app (in testing): trailers |
 | [Media players](media-players.md) | Using Tipsarr from Moonfin and other players that support Seerr |
 | [Demo](demo.md) | How the public demo works and how to run your own |
 | [API](api.md) | OpenAPI spec, authentication, read-only API key |
