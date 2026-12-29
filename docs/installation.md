@@ -102,6 +102,7 @@ stored in the database.
 | `TIPSARR_IMDB_URL` | `https://datasets.imdbws.com/` | Where the daily IMDb dataset files are downloaded from |
 | `TIPSARR_TVDB` | `true` | `false` (or `0`) never contacts [TheTVDB](configuration.md#thetvdb) |
 | `TIPSARR_TVDB_API_KEY` | (empty) | TheTVDB project key used instead of the one Tipsarr ships, unless one is saved in the settings |
+| `TIPSARR_SEERR_API` | `true` | `false` (or `0`) turns off the [Seerr-compatible API](media-players.md) under `/seerr` |
 | `PUID` / `PGID` | `65532` | User and group the container runs as |
 
 Variables used only for development and the demo (`TIPSARR_TMDB_URL`, `TIPSARR_TMDB_IMAGE_URL`, `TIPSARR_TVDB_URL`, `TIPSARR_TVDB_IMAGE_URL`, `TIPSARR_BOXOFFICE_URL`,
