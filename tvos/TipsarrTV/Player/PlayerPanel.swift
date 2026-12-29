@@ -7,6 +7,7 @@ struct PlayerPanel: View {
     @Environment(\.tvContext) private var context
     @State private var tab = Tab.info
     @FocusState private var focusedTab: Tab?
+    @State private var tabsReached = Date.now
 
     private enum Tab: Hashable {
         case info, video, audio, subtitles, chapters, episodes
@@ -45,6 +46,10 @@ struct PlayerPanel: View {
             // As wide as the screen: up from any setting finds the tabs.
             .frame(maxWidth: .infinity)
             .focusSection()
+            // Down opened the page, up from the tabs closes it. Not in the same swipe that came up from the settings.
+            .onMoveCommand { direction in
+                if direction == .up, Date.now.timeIntervalSince(tabsReached) > 0.4 { model.panelVisible = false }
+            }
             // Coming back up from the settings lands on the open tab.
             .defaultFocus($focusedTab, tab, priority: .userInitiated)
             content.frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
@@ -59,7 +64,10 @@ struct PlayerPanel: View {
         .frame(maxHeight: .infinity, alignment: .top)
         .defaultFocus($focusedTab, .info)
         // Moving over a tab opens it.
-        .onChange(of: focusedTab) { _, now in if let now { tab = now } }
+        .onChange(of: focusedTab) { before, now in
+            if let now { tab = now }
+            if before == nil { tabsReached = .now }
+        }
     }
 
     @ViewBuilder private var content: some View {
