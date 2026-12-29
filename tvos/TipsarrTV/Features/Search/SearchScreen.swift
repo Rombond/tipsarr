@@ -110,8 +110,7 @@ struct SearchScreen: View {
             if model.shownQuery.isEmpty {
                 Text("discover.trending").font(.title3.weight(.semibold))
             }
-            LazyVGrid(columns: PosterGrid.columns, spacing: 48) {
-                ForEach(titlesShown) { item in
+            TileGrid(items: titlesShown) { item in
                     PosterTile(title: item.title, subtitle: subtitle(item), state: RequestMarks.shared.state(of: item)) {
                         openRoute(.media(item.route))
                     } artwork: {
@@ -121,11 +120,9 @@ struct SearchScreen: View {
                         guard let api = context?.api else { return }
                         await model.loadMore(api, after: item)
                     }
-                }
             }
         }
         .padding(.horizontal, TVLayout.edge)
-        .focusSection()
     }
 
     private var people: some View {

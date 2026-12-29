@@ -1,14 +1,9 @@
 import SwiftUI
 
-/// Six posters fill the safe width, edges aligned with the titles above them.
-enum PosterGrid {
-    static let columns = Array(repeating: GridItem(.fixed(TVLayout.posterWidth), spacing: 64), count: 6)
-}
-
-/// Four wide tiles on the same width: the libraries, home videos.
+/// Four wide tiles fill the safe width, as six posters do: the libraries, home videos.
 enum LandscapeGrid {
     static let tileWidth: CGFloat = 392
-    static let columns = Array(repeating: GridItem(.fixed(tileWidth), spacing: 64, alignment: .top), count: 4)
+    static let columns = 4
 }
 
 /// The person's Jellyfin libraries, in the order chosen in Jellyfin.
@@ -22,8 +17,7 @@ struct LibraryScreen: View {
         Group {
             if let libraries, !libraries.isEmpty {
                 ScrollView {
-                    LazyVGrid(columns: LandscapeGrid.columns, spacing: 56) {
-                        ForEach(libraries) { library in
+                    TileGrid(items: libraries, columns: LandscapeGrid.columns, rowSpacing: 56) { library in
                             LandscapeTile(title: library.name, width: LandscapeGrid.tileWidth) {
                                 openRoute(.library(library))
                             } artwork: {
@@ -33,7 +27,6 @@ struct LibraryScreen: View {
                                     }
                                 }
                             }
-                        }
                     }
                     .padding(.horizontal, TVLayout.edge)
                     .padding(.vertical, 40)
@@ -124,15 +117,12 @@ struct LibraryContentScreen: View {
     }
 
     private var grid: some View {
-        LazyVGrid(columns: model.library.isWide ? LandscapeGrid.columns : PosterGrid.columns, spacing: 48) {
-            ForEach(model.items) { item in
-                tile(item).task {
-                    guard let jellyfin = context?.jellyfin else { return }
-                    await model.loadMore(jellyfin, after: item)
-                }
+        TileGrid(items: model.items, columns: model.library.isWide ? LandscapeGrid.columns : 6) { item in
+            tile(item).task {
+                guard let jellyfin = context?.jellyfin else { return }
+                await model.loadMore(jellyfin, after: item)
             }
         }
-        .focusSection()
     }
 
     @ViewBuilder private func tile(_ item: JFItem) -> some View {

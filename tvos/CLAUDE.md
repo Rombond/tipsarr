@@ -11,7 +11,8 @@ SwiftUI, tvOS 26+, dark only. A Jellyfin client (library, playback) that also di
 - Play is only offered for a title that is in the library.
 - Jellyfin shows the Apple TV under its own name, read from its network name (`TVSession.deviceName`). Home assistants should target the Jellyfin device id: it does not change when the TV is renamed.
 - Trailers play in the app: Jellyfin's local trailer, else the file the server prepares (`POST /media/{type}/{id}/trailer`, needs the trailer resolver), else the YouTube app.
-- Rows of tiles go through `Rail` (`DesignSystem/Theme.swift`): it decides which tile gets the focus.
+- Tiles go through `Rail` (`DesignSystem/Theme.swift`) or `TileGrid`, never `LazyVGrid`: up and down keep the column (`DesignSystem/FocusColumn.swift`).
+- A pushed screen always holds something focusable, its spinner included: without focus, Menu leaves the app instead of going back.
 - Icon and Top Shelf images: `swift design/icon/build-tvos.swift`.
 
 ## Run it from the terminal

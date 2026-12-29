@@ -43,6 +43,24 @@ final class RequestsModel {
         if let freshCounts = await freshCounts { counts = freshCounts }
     }
 
+    /// Reads everything shown again, however far the list was scrolled: `load` would cut it back to its first page.
+    func refresh() async {
+        guard phase == .loaded, !loadingMore else { return }
+        let filter = currentFilter, wanted = max(items.count, 20)
+        var fresh: [RequestRecord] = [], known = Set<String>(), count = 0, offset = 0
+        repeat {
+            guard let page = try? await api.requests(filter, skip: offset, take: min(100, wanted - offset)) else { return }
+            fresh += page.items.filter { known.insert($0.id).inserted }
+            count = page.total
+            offset += page.items.count
+            if page.items.isEmpty { break }
+        } while offset < min(wanted, count)
+        guard currentFilter == filter, items.count <= wanted, !Task.isCancelled else { return }
+        items = fresh
+        total = count
+        await refreshCounts()
+    }
+
     func loadMore(after record: RequestRecord) async {
         guard phase == .loaded, !loadingMore, items.count < total,
               let index = items.firstIndex(of: record), index >= items.count - 4 else { return }

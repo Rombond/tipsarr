@@ -42,6 +42,8 @@ struct PlayerPanel: View {
                 }
             }
             .padding(.horizontal, TVLayout.edge)
+            // As wide as the screen: up from any setting finds the tabs.
+            .frame(maxWidth: .infinity, alignment: .leading)
             .focusSection()
             // Coming back up from the settings lands on the open tab.
             .defaultFocus($focusedTab, tab, priority: .userInitiated)
@@ -52,6 +54,7 @@ struct PlayerPanel: View {
         // Bright pictures would wash the material out.
         .background(.black.opacity(0.6))
         .background(.ultraThinMaterial)
+        .clipShape(.rect(topLeadingRadius: 48, topTrailingRadius: 48))
         .frame(maxHeight: .infinity, alignment: .bottom)
         .defaultFocus($focusedTab, .info)
         // Moving over a tab opens it.
@@ -89,17 +92,16 @@ struct PlayerPanel: View {
                     }
                     Text(verbatim: facts(item)).font(.callout).foregroundStyle(.secondary)
                     FormatBadges(badges: model.badges)
-                    if let overview = item.overview { Text(verbatim: overview).font(.callout).lineLimit(5) }
+                    if let overview = item.overview { Text(verbatim: overview).font(.callout).lineLimit(3) }
                     if let file = model.source?.fileName {
                         Text(verbatim: file).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                     }
+                    Button {
+                        model.seek(to: 0)
+                        model.panelVisible = false
+                    } label: { Label("tv.restart", systemImage: "arrow.counterclockwise").font(.callout) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityElement(children: .combine)
-                Button {
-                    model.seek(to: 0)
-                    model.panelVisible = false
-                } label: { Label("tv.restart", systemImage: "arrow.counterclockwise") }
             }
         }
         .padding(.horizontal, TVLayout.edge)
@@ -203,18 +205,17 @@ struct PlayerPanel: View {
     private var chapters: some View {
         let current = model.chapters.last { $0.start <= model.time }
         return ScrollView {
-            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 32), count: 3), spacing: 20) {
-                ForEach(Array(model.chapters.enumerated()), id: \.element.id) { index, chapter in
-                    PanelRow(title: chapter.title ?? "\(L10n.string("tv.player.chapter")) \(index + 1)", detail: TimeText.position(chapter.start),
-                             selected: chapter.id == current?.id) {
-                        model.seek(to: chapter.start)
-                        model.panelVisible = false
-                    }
+            TileGrid(items: model.chapters, columns: 3, spacing: 40, rowSpacing: 20) { chapter in
+                let number = (model.chapters.firstIndex(of: chapter) ?? 0) + 1
+                PanelRow(title: chapter.title ?? "\(L10n.string("tv.player.chapter")) \(number)", detail: TimeText.position(chapter.start),
+                         selected: chapter.id == current?.id) {
+                    model.seek(to: chapter.start)
+                    model.panelVisible = false
                 }
+                .frame(width: 560)
             }
             .padding(.horizontal, TVLayout.edge).padding(.vertical, 16)
         }
-        .focusSection()
     }
 
     private var episodes: some View {

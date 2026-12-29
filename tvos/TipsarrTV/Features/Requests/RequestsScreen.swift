@@ -22,6 +22,8 @@ private struct RequestList: View {
     @Environment(\.openRoute) private var openRoute
     @State private var filter: RequestFilter = .all
     @State private var reloads = 0
+    /// What the list holds.
+    @State private var shown: LoadKey?
 
     private struct LoadKey: Equatable {
         var filter: RequestFilter
@@ -43,12 +45,17 @@ private struct RequestList: View {
         }
         // Cancelled when the screen leaves; refreshes while something is still moving.
         .task(id: LoadKey(filter: filter, reloads: reloads)) {
-            await model.load(filter)
+            // Coming back from a request keeps the place in the list.
+            if shown == LoadKey(filter: filter, reloads: reloads), model.phase == .loaded {
+                await model.refresh()
+            } else {
+                await model.load(filter)
+                shown = LoadKey(filter: filter, reloads: reloads)
+            }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(15))
                 if Task.isCancelled { return }
-                // Reading the first page again would cut a list scrolled further.
-                if active, model.items.count <= 20 { await model.load(filter) }
+                if active { await model.refresh() }
             }
         }
     }

@@ -137,8 +137,7 @@ private struct TileProgress: View {
     }
 }
 
-/// A titled horizontal row. It starts on its first tile and, coming back to it, on the one left last:
-/// left to the system, moving between rows lands in the middle of the screen.
+/// A titled horizontal row. Up and down keep the column (`FocusColumn`).
 struct Rail<Item: Identifiable, Tile: View>: View {
     var title: LText?
     var items: [Item]
@@ -148,12 +147,7 @@ struct Rail<Item: Identifiable, Tile: View>: View {
     @ViewBuilder var tile: (Item) -> Tile
 
     @FocusState private var focused: Item.ID?
-    @State private var last: Item.ID?
-
-    private var entry: Item.ID? {
-        for id in [last, start].compactMap({ $0 }) where items.contains(where: { $0.id == id }) { return id }
-        return items.first?.id
-    }
+    @State private var geometry = RowGeometry()
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -162,8 +156,9 @@ struct Rail<Item: Identifiable, Tile: View>: View {
             }
             ScrollView(.horizontal) {
                 LazyHStack(alignment: .top, spacing: TVLayout.railSpacing) {
-                    ForEach(items) { item in tile(item).focused($focused, equals: item.id) }
+                    ForEach(items) { item in tile(item).focused($focused, equals: item.id).reportsWidth(to: geometry) }
                 }
+                .reportsOrigin(to: geometry)
                 .padding(.horizontal, TVLayout.edge)
                 // Room for the focused tile to grow.
                 .padding(.vertical, 24)
@@ -171,12 +166,9 @@ struct Rail<Item: Identifiable, Tile: View>: View {
             .scrollIndicators(.hidden)
             .scrollClipDisabled()
         }
-        .focusSection()
-        .defaultFocus($focused, entry, priority: .userInitiated)
+        .columnFocus($focused, ids: items.map(\.id), start: start, spacing: TVLayout.railSpacing, geometry: geometry)
         .onChange(of: focused) { _, id in
-            guard let id else { return }
-            last = id
-            if let item = items.first(where: { $0.id == id }) { onFocus(item) }
+            if let id, let item = items.first(where: { $0.id == id }) { onFocus(item) }
         }
     }
 }

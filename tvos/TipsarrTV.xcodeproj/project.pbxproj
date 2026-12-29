@@ -83,6 +83,7 @@
 		F372F419D377C319DDC0058E /* Navigation.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3374D238BA7E39FB626F9F3 /* Navigation.swift */; };
 		F5D5B39CF1FE1572C7D8E5B8 /* AcknowledgementsScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = A62B360A5AE53F39BB0BB076 /* AcknowledgementsScreen.swift */; };
 		F619B60A87E19025759761EB /* Models.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2B5EFAAE1B6FA168D836892 /* Models.swift */; };
+		FBB3737A0072F88EE3702129 /* FocusColumn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 649343072E9F25A6B51D0E5D /* FocusColumn.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -119,6 +120,7 @@
 		5DF370C630512F9B1D930A04 /* MediaModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaModels.swift; sourceTree = "<group>"; };
 		5F7411A950921853C03597B8 /* RemoteControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteControl.swift; sourceTree = "<group>"; };
 		607522A1B2F941BBCD2658AB /* DetailSupport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailSupport.swift; sourceTree = "<group>"; };
+		649343072E9F25A6B51D0E5D /* FocusColumn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusColumn.swift; sourceTree = "<group>"; };
 		67DFAB66E47847FD2C88C7DA /* MediaScreenModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MediaScreenModel.swift; sourceTree = "<group>"; };
 		7398AE5C146C6839EDB08D40 /* PersonScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PersonScreen.swift; sourceTree = "<group>"; };
 		7516B3EBD1BF8AB59C1E2FDF /* EpisodesSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EpisodesSection.swift; sourceTree = "<group>"; };
@@ -263,6 +265,7 @@
 		769493090670303EE9ECA31D /* DesignSystem */ = {
 			isa = PBXGroup;
 			children = (
+				649343072E9F25A6B51D0E5D /* FocusColumn.swift */,
 				755816DC5677AF5A6655D2EF /* Theme.swift */,
 			);
 			path = DesignSystem;
@@ -538,6 +541,7 @@
 				A8090A23A43084289DBE9259 /* DiscoverScreen.swift in Sources */,
 				3B4913B8A25AAC1F64FA809E /* EpisodeScreen.swift in Sources */,
 				5EDA51DB00F1B666AFFE5501 /* EpisodesSection.swift in Sources */,
+				FBB3737A0072F88EE3702129 /* FocusColumn.swift in Sources */,
 				6F7728406F3AD343D053A011 /* HomeModel.swift in Sources */,
 				3C0D5D1ACE95B61670D45AF8 /* HomeScreen.swift in Sources */,
 				D3138EA406F2A812A6ED43B7 /* ImageLoader.swift in Sources */,

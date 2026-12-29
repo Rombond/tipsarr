@@ -33,7 +33,7 @@ struct PlayerScreen: View {
                     NextEpisodeHint(next: next, raised: model.controlsVisible)
                 }
                 if model.panelVisible {
-                    PlayerPanel(model: model).transition(.move(edge: .bottom).combined(with: .opacity))
+                    PlayerPanel(model: model).transition(.move(edge: .bottom))
                 }
             }
             if let message = model.message {
@@ -46,7 +46,7 @@ struct PlayerScreen: View {
         }
         .ignoresSafeArea()
         .animation(.easeOut(duration: Tokens.Motion.normal), value: model.controlsVisible)
-        .animation(.easeOut(duration: Tokens.Motion.normal), value: model.panelVisible)
+        .animation(.smooth(duration: 0.45), value: model.panelVisible)
         .onExitCommand(perform: back)
         .onAppear {
             guard let context else { return }

@@ -6,6 +6,8 @@ struct PersonScreen: View {
     @Environment(\.openRoute) private var openRoute
     @State private var person: PersonDetail?
     @State private var error: APIError?
+    @FocusState private var photoFocused: Bool
+    @State private var focusPlaced = false
 
     var body: some View {
         Group {
@@ -16,7 +18,8 @@ struct PersonScreen: View {
                     Task { await load() }
                 }
             } else {
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                // Holds the focus: without any, Menu leaves the app instead of going back.
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).focusable()
             }
         }
         .background(Tokens.palette.bg.ignoresSafeArea())
@@ -50,6 +53,12 @@ struct PersonScreen: View {
             .padding(.vertical, 40)
         }
         .scrollClipDisabled()
+        .defaultFocus($photoFocused, true, priority: .userInitiated)
+        .task {
+            // Only once: on the way back from a title the focus stays where it was.
+            if !focusPlaced { photoFocused = true }
+            focusPlaced = true
+        }
     }
 
     private static func isOwned(_ item: MediaItem) -> Bool { item.state == .available || item.state == .partial }
@@ -58,17 +67,13 @@ struct PersonScreen: View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 32) {
                 Text(title).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
-                LazyVGrid(columns: Array(repeating: GridItem(.fixed(TVLayout.posterWidth), spacing: TVLayout.railSpacing, alignment: .top), count: 6), spacing: 48) {
-                    ForEach(items) { item in
-                        PosterTile(title: item.title, subtitle: item.releaseYear, state: RequestMarks.shared.state(of: item),
-                                   action: { openRoute(.media(item.route)) }) {
-                            RemoteImage(path: item.posterPath, size: .w500) { PosterPlaceholder(title: item.title) }
-                        }
+                TileGrid(items: items) { item in
+                    PosterTile(title: item.title, subtitle: item.releaseYear, state: RequestMarks.shared.state(of: item),
+                               action: { openRoute(.media(item.route)) }) {
+                        RemoteImage(path: item.posterPath, size: .w500) { PosterPlaceholder(title: item.title) }
                     }
                 }
-                .frame(maxWidth: .infinity)
             }
-            .focusSection()
         }
     }
 
@@ -80,6 +85,9 @@ struct PersonScreen: View {
             .frame(width: 280, height: 420)
             .clipShape(.rect(cornerRadius: Tokens.Radius.lg))
             .accessibilityHidden(true)
+            // Takes the focus on arrival without showing it: nothing looks selected.
+            .focusable()
+            .focused($photoFocused)
             VStack(alignment: .leading, spacing: 20) {
                 Text(verbatim: person.name).font(.title.weight(.bold)).accessibilityAddTraits(.isHeader)
                 Text(verbatim: facts(person)).font(.callout).foregroundStyle(Tokens.palette.mutedFg)

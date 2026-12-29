@@ -13,7 +13,8 @@ struct MediaScreen: View {
         Group {
             switch model.phase {
             case .loading:
-                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+                // Holds the focus: without any, Menu leaves the app instead of going back.
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity).focusable()
             case .failed(let error):
                 MessageView(symbol: "exclamationmark.triangle", title: .verbatim(error.localizedMessage)) {
                     Task { await reload() }
@@ -175,7 +176,11 @@ private struct MediaContent: View {
             }
         }
         .font(.callout.weight(.semibold))
-        .shadow(color: .black.opacity(0.6), radius: 6)
+        .padding(.horizontal, 32)
+        .padding(.vertical, 18)
+        // One plate behind them all: the picture can be any colour.
+        .background(.black.opacity(0.65), in: .capsule)
+        .opacity(scores.isEmpty ? 0 : 1)
         .padding(.top, 56)
         .padding(.trailing, TVLayout.edge)
     }

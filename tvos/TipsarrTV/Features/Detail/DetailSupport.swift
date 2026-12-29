@@ -46,12 +46,30 @@ struct ExpandableText: View {
                 .lineLimit(lines)
                 .multilineTextAlignment(.leading)
                 .frame(maxWidth: 1000, alignment: .leading)
-                .padding(16)
         }
-        .buttonStyle(.plain)
-        // The text lines up with what is above and below; the focus platter sticks out sideways only, so it covers nothing.
-        .padding(.horizontal, -16)
+        .buttonStyle(QuietTextStyle())
         .fullScreenCover(isPresented: $open) { FullTextScreen(title: title, text: text) }
+    }
+}
+
+/// The system lights a plate as large as the text; here only a small "Read more" says that it has the focus.
+private struct QuietTextStyle: ButtonStyle {
+    func makeBody(configuration: Configuration) -> some View { Content(configuration: configuration) }
+
+    private struct Content: View {
+        let configuration: Configuration
+        @Environment(\.isFocused) private var isFocused
+
+        var body: some View {
+            VStack(alignment: .leading, spacing: 10) {
+                configuration.label.opacity(isFocused ? 1 : 0.85)
+                Text("person.read_more").font(.caption.weight(.semibold)).foregroundStyle(.black)
+                    .padding(.horizontal, 20).padding(.vertical, 6)
+                    .background(.white, in: .capsule)
+                    .opacity(isFocused ? 1 : 0)
+            }
+            .animation(.easeOut(duration: Tokens.Motion.fast), value: isFocused)
+        }
     }
 }
 
