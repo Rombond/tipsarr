@@ -105,6 +105,10 @@ struct PlayerPanel: View {
                     if let file = model.source?.fileName {
                         Text(verbatim: file).font(.caption2).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                     }
+                    // Says why there is no skip button.
+                    if item.isEpisode || !model.segments.isEmpty {
+                        Text(verbatim: VideoSegment.summary(model.segments)).font(.caption2).foregroundStyle(.secondary)
+                    }
                     Button {
                         model.seek(to: 0)
                         model.panelVisible = false

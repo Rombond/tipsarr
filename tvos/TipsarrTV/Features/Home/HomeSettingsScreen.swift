@@ -7,7 +7,6 @@ struct HomeSettingsScreen: View {
     @State private var libraries: [JFLibrary] = []
 
     var body: some View {
-        @Bindable var store = store
         let rows = store.layout.rows(libraries)
         let shown = rows.filter(store.layout.isShown)
         let hidden = rows.filter { !store.layout.isShown($0) }
@@ -19,19 +18,6 @@ struct HomeSettingsScreen: View {
             .frame(width: 560, alignment: .leading)
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Menu {
-                        Picker(selection: $store.layout.perLibrary) {
-                            Text("tv.home_settings.mixed").tag(false)
-                            Text("tv.home_settings.per_library").tag(true)
-                        } label: { EmptyView() }
-                        .pickerStyle(.inline)
-                    } label: {
-                        HStack {
-                            Text("tv.home_settings.recent")
-                            Spacer()
-                            Text(choose(store.layout.perLibrary, "tv.home_settings.per_library", "tv.home_settings.mixed")).foregroundStyle(.secondary)
-                        }
-                    }
                     header("tv.home_settings.shown")
                     ForEach(shown) { row in
                         Menu {
@@ -73,7 +59,7 @@ struct HomeSettingsScreen: View {
 
     private func label(_ row: HomeRow, _ symbol: String) -> some View {
         HStack {
-            Text(row.title).lineLimit(1)
+            Text(row.settingsTitle).lineLimit(1)
             Spacer()
             Image(systemName: symbol).accessibilityHidden(true)
         }

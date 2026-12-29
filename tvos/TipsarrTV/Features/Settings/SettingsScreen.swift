@@ -33,6 +33,7 @@ struct SettingsScreen: View {
         VStack(spacing: 24) {
             NavigationLink { HomeSettingsScreen() } label: { row("tv.settings.home") }
             Button { session.showProfiles() } label: { row("tv.settings.switch_profile") }
+            NavigationLink { CloudScreen() } label: { row(.verbatim("iCloud")) }
             NavigationLink { AcknowledgementsScreen() } label: { row("tv.settings.acknowledgements") }
             Button(role: .destructive) { confirmSignOut = true } label: {
                 Text("m.settings.sign_out").frame(maxWidth: .infinity)

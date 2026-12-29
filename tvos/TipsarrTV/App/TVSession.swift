@@ -162,7 +162,7 @@ final class TVSession {
 
     /// The name given to the Apple TV in tvOS, so Jellyfin tells several apart. `UIDevice.name` only says "Apple TV";
     /// the network name is made from the real one ("Living-Room.local").
-    private static let deviceName: String = {
+    nonisolated static let deviceName: String = {
         var buffer = [CChar](repeating: 0, count: 256)
         guard gethostname(&buffer, buffer.count - 1) == 0 else { return "Apple TV" }
         let host = String(decoding: buffer.prefix { $0 != 0 }.map(UInt8.init(bitPattern:)), as: UTF8.self)

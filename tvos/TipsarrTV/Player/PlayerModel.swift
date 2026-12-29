@@ -101,7 +101,14 @@ final class PlayerModel {
         return duration - time <= 30 || (segment?.kind == .outro && endsVideo(segment))
     }
 
-    private(set) var segments: [VideoSegment] = []
+    /// Marked by Jellyfin or, for the kinds it does not know, by the names of the chapters.
+    var segments: [VideoSegment] {
+        marked + VideoSegment.fromChapters(chapters, duration: duration).filter { found in !marked.contains { $0.kind == found.kind } }
+    }
+
+    private var marked: [VideoSegment] = []
+    /// Where the person was when the current part was noticed: marks can arrive after its start.
+    private var noticed: (segment: VideoSegment, at: Double)?
     private var skippedSegment: VideoSegment?
     /// The part being played now.
     private var segment: VideoSegment? { segments.first { $0.start <= time && time < $0.end - 1 } }
@@ -109,7 +116,8 @@ final class PlayerModel {
     /// What the skip button skips. It leaves after a while, so that Select pauses again, and comes back with the controls.
     var skippable: VideoSegment? {
         guard let segment, segment != skippedSegment, !endsVideo(segment), !showsNext, hasPicture, state != .failed else { return nil }
-        return controlsVisible || time < segment.start + 15 ? segment : nil
+        let since = noticed?.segment == segment ? noticed?.at ?? time : time
+        return controlsVisible || time < since + 15 ? segment : nil
     }
 
     /// Nothing worth seeing follows.
@@ -262,7 +270,8 @@ final class PlayerModel {
         allCues = []
         cues = []
         next = nil
-        segments = []
+        marked = []
+        noticed = nil
         skippedSegment = nil
         chapters = []
         episodes = []
@@ -297,6 +306,7 @@ final class PlayerModel {
             if duration > 0, start > duration * 0.95 { start = 0 }
             time = start
             updateNowPlaying(item, client: client, generation: generation)
+            findSegments(item.id, client: client, generation: generation)
             #if DEBUG
             // `TV_TRANSCODE=1` exercises the server-converted path, which real files rarely take.
             let converted = ProcessInfo.processInfo.environment["TV_TRANSCODE"] != nil
@@ -312,11 +322,7 @@ final class PlayerModel {
                 Self.log.warning("direct play failed: \(String(describing: error))")
                 try await mount(item, target: target, from: start, transcode: true, client: client, generation: generation)
             }
-            let playing = item.id
-            async let marked = client.segments(playing)
             await findNext(item, client: client, generation: generation)
-            let found = await marked
-            if generation == self.generation { segments = found }
         } catch is CancellationError {
         } catch {
             guard generation == self.generation else { return }
@@ -390,6 +396,14 @@ final class PlayerModel {
         panelVisible = false
         scrub = nil
         state = .failed
+    }
+
+    /// On its own: an intro can be the very first thing, before a long show's episodes are listed.
+    private func findSegments(_ id: String, client: JellyfinClient, generation: Int) {
+        Task {
+            let found = await client.segments(id)
+            if generation == self.generation { marked = found }
+        }
     }
 
     private func findNext(_ item: JFItem, client: JellyfinClient, generation: Int) async {
@@ -467,6 +481,8 @@ final class PlayerModel {
     private func tick(_ seconds: Double) {
         guard isLoaded, seeksRunning == 0, seconds > 0 || hasPicture else { return }
         time = seconds
+        let now = segment
+        if now != noticed?.segment { noticed = now.map { ($0, seconds) } }
     }
 
     private func showCues() {

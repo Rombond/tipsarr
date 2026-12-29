@@ -51,6 +51,7 @@
 		80AB901CFCA944CC7161A1C5 /* RequestState.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55F91B59FF99ADBF4BAEBCDA /* RequestState.swift */; };
 		814AA2C5BE6B7F798C884C4D /* TVSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 484226ACCCA44E89EC25451A /* TVSession.swift */; };
 		837A751724E1E0E0848DFC1B /* Middleware.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78B29A052DF25C22851B2996 /* Middleware.swift */; };
+		87CF2CB6EEAC6742C3552AAB /* CloudScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = FE611B7193AC5689AFFA220B /* CloudScreen.swift */; };
 		8C24CC5F8089CD9EF5691E80 /* PlayerControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2461474BEE6EB020E5324AB2 /* PlayerControls.swift */; };
 		8D718EB0821C1BEE2F153F83 /* RequestDetailScreen.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9112F598F5F445B63A2FA56E /* RequestDetailScreen.swift */; };
 		90A02946A7F7CEF57314930E /* VideoEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8DB1B008C42F95952363A85A /* VideoEngine.swift */; };
@@ -175,6 +176,7 @@
 		F2B5EFAAE1B6FA168D836892 /* Models.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Models.swift; sourceTree = "<group>"; };
 		FA5B90B0A75F03FC81FFAFF7 /* TipsarrAPI+Permissions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "TipsarrAPI+Permissions.swift"; sourceTree = "<group>"; };
 		FA6A287A54494412B855B08B /* QuickConnect.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickConnect.swift; sourceTree = "<group>"; };
+		FE611B7193AC5689AFFA220B /* CloudScreen.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudScreen.swift; sourceTree = "<group>"; };
 		FE9B3F4D36709104A53D6C08 /* ProfileModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileModels.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -374,6 +376,7 @@
 			isa = PBXGroup;
 			children = (
 				A62B360A5AE53F39BB0BB076 /* AcknowledgementsScreen.swift */,
+				FE611B7193AC5689AFFA220B /* CloudScreen.swift */,
 				4A939A1B797FA6AD57FDFF5A /* SettingsScreen.swift */,
 			);
 			path = Settings;
@@ -556,6 +559,7 @@
 				E79FA0A1AB2D017D469A5F20 /* AppContext.swift in Sources */,
 				D7BFA446E6FDE6035B48ABEE /* AppSettings.swift in Sources */,
 				BBEA35AF7D197E71CB022035 /* AppVersion.swift in Sources */,
+				87CF2CB6EEAC6742C3552AAB /* CloudScreen.swift in Sources */,
 				C34C873B5E78F1F90A31ADB1 /* DebugLaunch.swift in Sources */,
 				2AD02CE3ABE07EFE13D4D6AF /* DetailSupport.swift in Sources */,
 				D58F00F57130A65E8A5A4853 /* DiscoverModel.swift in Sources */,

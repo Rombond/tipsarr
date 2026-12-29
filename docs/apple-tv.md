@@ -19,15 +19,17 @@ Several people can sign in on one Apple TV. Settings, Switch profile shows them,
 
 ## Home screen
 
-Settings, Home sets which rows show and in which order. Recently added titles come as one row of movies and one of shows, or as one row per library. Favorites, sagas and trending titles are hidden at first.
+Settings, Home sets which rows show and in which order. Every Jellyfin library has its own row of recently added titles, hidden at first like favorites, sagas and trending titles.
 
 ## Several Apple TVs
 
 iCloud shares the list of profiles, the Home screen and the sort order of the libraries between the Apple TVs that use the same Apple account. Passwords and sessions are never shared: a profile from another Apple TV shows as "Sign in", and needs one sign-in on each. Sound and subtitle settings stay on each Apple TV.
 
+This happens by itself, sometimes with a delay. Settings, iCloud shows what was sent last and by which Apple TV, and has buttons to send this Apple TV's settings or to get those from iCloud.
+
 ## Skip intro and credits
 
-A button skips the intro, the recap or the credits: press the center of the remote. Jellyfin has to know where they are, which needs a plugin such as Intro Skipper. At the end of an episode, the button plays the next one.
+A button skips the intro, the recap or the credits: press the center of the remote. Jellyfin has to know where they are, which needs a plugin such as Intro Skipper; chapters named Opening, Ending and so on work too. Swipe down during playback: the Info tab lists the parts that were found. At the end of an episode, the button plays the next one.
 
 ## Watchlist
 

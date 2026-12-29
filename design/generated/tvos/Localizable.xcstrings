@@ -19364,6 +19364,182 @@
         }
       }
     },
+    "tv.cloud.different": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Different from this Apple TV"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Différent de cette Apple TV"
+          }
+        }
+      }
+    },
+    "tv.cloud.fetch": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get the settings from iCloud"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Récupérer les réglages d’iCloud"
+          }
+        }
+      }
+    },
+    "tv.cloud.fetched": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Settings from iCloud applied."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Réglages d’iCloud appliqués."
+          }
+        }
+      }
+    },
+    "tv.cloud.hint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your profiles, Home screen and library sort order follow on the Apple TVs with the same Apple account. Sending and fetching are automatic, sometimes with a delay. Passwords are never sent."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tes profils, ton accueil et le tri des bibliothèques suivent sur les Apple TV qui ont le même compte Apple. L’envoi et la réception sont automatiques, avec parfois un délai. Les mots de passe ne sont jamais envoyés."
+          }
+        }
+      }
+    },
+    "tv.cloud.last": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Last sent"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dernier envoi"
+          }
+        }
+      }
+    },
+    "tv.cloud.nothing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nothing yet"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rien pour l’instant"
+          }
+        }
+      }
+    },
+    "tv.cloud.profiles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profiles in iCloud"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Profils dans iCloud"
+          }
+        }
+      }
+    },
+    "tv.cloud.same": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Same as this Apple TV"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Identique à cette Apple TV"
+          }
+        }
+      }
+    },
+    "tv.cloud.send": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send this Apple TV’s settings"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer les réglages de cette Apple TV"
+          }
+        }
+      }
+    },
+    "tv.cloud.sent": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sent to iCloud."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyé à iCloud."
+          }
+        }
+      }
+    },
+    "tv.cloud.unavailable": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud is not available on this Apple TV."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "iCloud n’est pas disponible sur cette Apple TV."
+          }
+        }
+      }
+    },
     "tv.detail.file": {
       "localizations": {
         "en": {
@@ -19563,13 +19739,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recently added · %@"
+            "value": "%@ · recently added"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajouts récents · %@"
+            "value": "%@ · ajoutés récemment"
           }
         }
       }
@@ -19654,6 +19830,38 @@
         }
       }
     },
+    "tv.home_settings.all_movies": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recently added movies (all libraries)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Films ajoutés récemment (toutes les bibliothèques)"
+          }
+        }
+      }
+    },
+    "tv.home_settings.all_shows": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Recently added shows (all libraries)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Séries ajoutées récemment (toutes les bibliothèques)"
+          }
+        }
+      }
+    },
     "tv.home_settings.down": {
       "localizations": {
         "en": {
@@ -19714,54 +19922,6 @@
           "stringUnit": {
             "state": "translated",
             "value": "Choisis une rangée pour la déplacer ou la masquer. Tes autres Apple TV suivent par iCloud."
-          }
-        }
-      }
-    },
-    "tv.home_settings.mixed": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "All together"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tout mélangé"
-          }
-        }
-      }
-    },
-    "tv.home_settings.per_library": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "By library"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Par bibliothèque"
-          }
-        }
-      }
-    },
-    "tv.home_settings.recent": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Recently added"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ajouts récents"
           }
         }
       }
@@ -20298,6 +20458,103 @@
         }
       }
     },
+    "tv.player.mark_ads": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ads"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "pub"
+          }
+        }
+      }
+    },
+    "tv.player.mark_credits": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "credits"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "générique"
+          }
+        }
+      }
+    },
+    "tv.player.mark_intro": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "intro"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "intro"
+          }
+        }
+      }
+    },
+    "tv.player.mark_preview": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "preview"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "aperçu"
+          }
+        }
+      }
+    },
+    "tv.player.mark_recap": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "recap"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "récap"
+          }
+        }
+      }
+    },
+    "tv.player.marks": {
+      "comment": "placeholders: list",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Marked parts: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passages repérés : %@"
+          }
+        }
+      }
+    },
     "tv.player.next_episode": {
       "localizations": {
         "en": {
@@ -20310,6 +20567,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Épisode suivant"
+          }
+        }
+      }
+    },
+    "tv.player.no_marks": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No marked parts (intro, credits)"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucun passage repéré (intro, générique)"
           }
         }
       }

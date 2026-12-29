@@ -34,35 +34,50 @@ enum HomeRow: Hashable, Sendable, Identifiable {
         case .library(let library): .verbatim(L10n.string("tv.home.new_in", library.name))
         }
     }
+
+    /// In the settings, "all movies" must not read like a library called Movies.
+    var settingsTitle: LText {
+        switch self {
+        case .movies: "tv.home_settings.all_movies"
+        case .shows: "tv.home_settings.all_shows"
+        default: title
+        }
+    }
 }
 
-/// The order of the Home rows, which ones show, and how recent titles are grouped.
+/// The order of the Home rows and which ones show. Every library has a row of its own, hidden until chosen.
 struct HomeLayout: Codable, Equatable, Sendable {
     static let libraryPrefix = "library:"
     private static let fixed: [HomeRow] = [.resume, .nextUp, .watchlist, .movies, .shows, .favorites, .sagas, .trending]
 
     private(set) var order = Self.fixed.map(\.id)
     private(set) var hidden: Set<String> = [HomeRow.favorites.id, HomeRow.sagas.id, HomeRow.trending.id]
-    /// One row of recent titles per library, instead of all movies and all shows.
-    var perLibrary = false
+    /// Library rows chosen by the person. Optional: layouts saved by earlier versions do not have it.
+    private var chosen: Set<String>?
+
+    var usesLibraries: Bool { chosen?.isEmpty == false }
 
     /// Every row that exists, in order. A library not seen before goes with the other recent titles.
     func rows(_ libraries: [JFLibrary]) -> [HomeRow] {
         let recent = libraries.filter { $0.kind != .sagas }.map(HomeRow.library)
         let known = Dictionary((Self.fixed + recent).map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
-        return complete(recent.map(\.id)).compactMap { known[$0] }.filter { row in
-            switch row {
-            case .movies, .shows: !perLibrary
-            case .library: perLibrary
-            default: true
-            }
-        }
+        return complete(recent.map(\.id)).compactMap { known[$0] }
     }
 
-    func isShown(_ row: HomeRow) -> Bool { !hidden.contains(row.id) }
+    func isShown(_ row: HomeRow) -> Bool {
+        if case .library = row { chosen?.contains(row.id) == true } else { !hidden.contains(row.id) }
+    }
 
     mutating func setShown(_ shown: Bool, _ row: HomeRow) {
-        if shown { hidden.remove(row.id) } else { hidden.insert(row.id) }
+        if case .library = row {
+            var rows = chosen ?? []
+            if shown { rows.insert(row.id) } else { rows.remove(row.id) }
+            chosen = rows
+        } else if shown {
+            hidden.remove(row.id)
+        } else {
+            hidden.insert(row.id)
+        }
     }
 
     /// Swaps places with the next (or previous) row that shows.

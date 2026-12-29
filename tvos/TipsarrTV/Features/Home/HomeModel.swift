@@ -56,7 +56,7 @@ final class HomeModel {
     }
 
     func load(_ context: TVContext, _ layout: HomeLayout) async {
-        let libraries = layout.perLibrary ? try? await context.jellyfin.libraries() : []
+        let libraries = layout.usesLibraries ? try? await context.jellyfin.libraries() : []
         let rows = layout.rows(libraries ?? []).filter(layout.isShown)
         let results = await withTaskGroup(of: (HomeRow, [HomeTitle]?).self) { group in
             for row in rows { group.addTask { (row, try? await Self.items(row, context)) } }
