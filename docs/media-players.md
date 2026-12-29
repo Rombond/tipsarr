@@ -12,11 +12,13 @@ without someone asking for it.
 
 ## Moonfin
 
-The Moonfin apps (Apple TV included) reach Seerr through the Moonfin plugin of your Jellyfin server, so the address is set
-once, in Jellyfin:
+The Moonfin apps (Apple TV included) reach Seerr through **Moonbase**, Moonfin's plugin for the Jellyfin server, so the
+plugin is required and the address is set once, in Jellyfin:
 
-1. In Jellyfin, Dashboard → Plugins → Moonfin: turn Seerr on, enter Tipsarr's address **ending in `/seerr`**, and test it.
-   It must be reachable from the Jellyfin server, and must not go through a proxy login page (Authelia...).
+1. In Jellyfin, add the plugin repository `https://raw.githubusercontent.com/Moonfin-Client/Plugin/refs/heads/master/manifest.json`,
+   install Moonbase from the catalog and restart Jellyfin. In the plugin's settings, turn Seerr on, enter Tipsarr's
+   address **ending in `/seerr`**, and test it. It must be reachable from the Jellyfin server, and must not go through a
+   proxy login page (Authelia...).
 2. In the app, sign in to Seerr with your **Jellyfin** user name and password, or with Quick Connect if it is on in
    Jellyfin. Choose the Jellyfin sign-in; there are no separate Seerr accounts.
 
