@@ -1,0 +1,252 @@
+// The only file that knows the playback engine. Everything else sees the types declared here.
+import AetherEngine
+import AVKit
+import Combine
+import MediaPlayer
+import SwiftUI
+
+enum VideoState: Equatable, Sendable { case idle, loading, playing, paused, ended, failed }
+
+enum VideoRange: Equatable, Sendable {
+    case sdr, hdr10, hdr10Plus, dolbyVision, hlg
+    var badge: String? {
+        switch self {
+        case .sdr: nil
+        case .hdr10: "HDR10"
+        case .hdr10Plus: "HDR10+"
+        case .dolbyVision: "Dolby Vision"
+        case .hlg: "HLG"
+        }
+    }
+}
+
+struct VideoTrack: Equatable, Sendable {
+    var id: Int
+    var isExternal: Bool
+    var isAtmos: Bool
+}
+
+struct VideoCue: Identifiable, Equatable {
+    enum Body {
+        case text(AttributedString)
+        /// `position` is 0...1 against `canvas` (in pixels, zero when the canvas is the video).
+        case image(CGImage, position: CGRect, canvas: CGSize)
+    }
+    var id: Int
+    var start: Double
+    var end: Double
+    var body: Body
+    static func == (lhs: VideoCue, rhs: VideoCue) -> Bool { lhs.id == rhs.id && lhs.start == rhs.start && lhs.end == rhs.end }
+}
+
+/// What the system (Control Center, iPhone remote, HDMI-CEC) asks of the running video.
+enum SystemCommand: Sendable { case play, pause, toggle, skip(Double), seek(Double), next, previous }
+
+struct VideoSource {
+    var url: URL
+    var headers: [String: String]
+    var start: Double
+    /// Server-side HLS: AVPlayer reads it as it is.
+    var isTranscode: Bool
+    /// Position of the wanted audio stream inside the file.
+    var audioStream: Int?
+    var subtitles: [Subtitle] = []
+
+    struct Subtitle {
+        var url: URL
+        var language: String?
+        var name: String?
+    }
+}
+
+/// One engine for the life of the app: rebuilding it would reset the audio session and the TV's mode switching.
+@MainActor
+final class VideoEngine {
+    static let shared = VideoEngine()
+
+    var onState: ((VideoState) -> Void)?
+    var onBuffering: ((Bool) -> Void)?
+    var onTime: ((Double) -> Void)?
+    var onDuration: ((Double) -> Void)?
+    /// The time of the picture on screen, in the file's own timestamps (subtitles are stamped with it).
+    var onPictureTime: ((Double) -> Void)?
+    var onFirstFrame: ((Bool) -> Void)?
+    var onTracks: (() -> Void)?
+    var onCues: (([VideoCue]) -> Void)?
+    var onRange: (() -> Void)?
+    var onCommand: ((SystemCommand) -> Void)?
+
+    private let engine: AetherEngine?
+    private var subscriptions: Set<AnyCancellable> = []
+
+    private init() {
+        engine = try? AetherEngine()
+        guard let engine else { return }
+        // No AVPlayerViewController: the engine activates the audio session after the TV's mode switch.
+        engine.nativeAudioSessionActivationEnabled = true
+        // Released on stop, or a receiver can keep looping the last Atmos frame.
+        engine.deactivatesAudioSessionOnStop = true
+        engine.ownsVideoNowPlayingSession = true
+        engine.ownsVideoNowPlayingCommands = true
+        engine.ownsSoftwareNowPlaying = true
+        engine.nowPlayingCommandInterceptor = { [weak self] command in
+            self?.onCommand?(Self.command(command))
+            return true
+        }
+        observe(engine)
+    }
+
+    private func observe(_ engine: AetherEngine) {
+        engine.$state.sink { [weak self] state in
+            self?.onState?(Self.state(state))
+        }.store(in: &subscriptions)
+        engine.$playbackPhase.sink { [weak self] phase in
+            switch phase {
+            case .loading, .rebuffering, .stalled, .seeking: self?.onBuffering?(true)
+            default: self?.onBuffering?(false)
+            }
+        }.store(in: &subscriptions)
+        engine.clock.$currentTime.sink { [weak self] in self?.onTime?($0) }.store(in: &subscriptions)
+        engine.clock.$sourceTime.sink { [weak self] in self?.onPictureTime?($0) }.store(in: &subscriptions)
+        engine.$duration.sink { [weak self] in self?.onDuration?($0) }.store(in: &subscriptions)
+        engine.$hasFirstFrameReadyForDisplay.sink { [weak self] in self?.onFirstFrame?($0) }.store(in: &subscriptions)
+        engine.$subtitleCues.sink { [weak self] in self?.onCues?($0.map(Self.cue)) }.store(in: &subscriptions)
+        // `@Published` fires before the value is stored: read on the next turn.
+        Publishers.Merge(engine.$audioTracks.map { _ in () }, engine.$subtitleTracks.map { _ in () })
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in self?.onTracks?() }.store(in: &subscriptions)
+        Publishers.Merge(engine.$videoFormat.map { _ in () }, engine.$sourceVideoFormat.map { _ in () })
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in self?.onRange?() }.store(in: &subscriptions)
+    }
+
+    // MARK: Session
+
+    func load(_ source: VideoSource) async throws {
+        guard let engine else { throw VideoEngineError.unavailable }
+        var options = LoadOptions(httpHeaders: source.headers)
+        options.matchContentEnabled = Self.matchContentEnabled
+        options.nativeRemoteHLS = source.isTranscode
+        options.externalSubtitles = source.subtitles.map {
+            ExternalSubtitleTrack(url: $0.url, name: $0.name, language: $0.language, httpHeaders: source.headers)
+        }
+        try await engine.load(url: source.url, startPosition: source.start > 0 ? source.start : nil, options: options,
+                              audioSourceStreamIndex: source.audioStream.map(Int32.init))
+    }
+
+    /// `leaving` gives the TV back its own picture mode; false keeps it for the next title.
+    func stop(leaving: Bool = true) { engine?.stop(resetDisplayCriteria: leaving) }
+    func play() { engine?.play() }
+    func pause() { engine?.pause() }
+    func seek(to seconds: Double) async { await engine?.seek(to: seconds) }
+    func setRate(_ rate: Double) { engine?.setRate(Float(rate)) }
+
+    // MARK: Tracks
+
+    var audioTracks: [VideoTrack] { engine?.audioTracks.map(Self.track) ?? [] }
+    var subtitleTracks: [VideoTrack] { engine?.subtitleTracks.map(Self.track) ?? [] }
+    var activeAudioID: Int? { engine?.activeAudioTrackIndex }
+    func selectAudio(_ id: Int) { engine?.selectAudioTrack(index: id) }
+    func selectSubtitle(_ id: Int?) {
+        if let id { engine?.selectSubtitleTrack(index: id) } else { engine?.clearSubtitle() }
+    }
+
+    // MARK: Dynamic range
+
+    /// What the file carries.
+    var sourceRange: VideoRange { engine.map { Self.range($0.sourceVideoFormat) } ?? .sdr }
+    /// What is sent to the TV.
+    var outputRange: VideoRange { engine.map { Self.range($0.videoFormat) } ?? .sdr }
+
+    // MARK: Now Playing
+
+    func setNowPlaying(title: String, subtitle: String?, artwork: UIImage?) {
+        var info: [String: Any] = [MPMediaItemPropertyTitle: title]
+        if let subtitle { info[MPMediaItemPropertyArtist] = subtitle }
+        if let artwork { info[MPMediaItemPropertyArtwork] = Self.artwork(artwork) }
+        engine?.setNowPlayingInfo(info)
+    }
+
+    /// Nonisolated: the system calls the artwork handler off the main actor.
+    private nonisolated static func artwork(_ image: UIImage) -> MPMediaItemArtwork {
+        MPMediaItemArtwork(boundsSize: image.size) { _ in image }
+    }
+
+    // MARK: Mapping
+
+    private static var matchContentEnabled: Bool {
+        let window = UIApplication.shared.connectedScenes.compactMap { ($0 as? UIWindowScene)?.windows.first }.first
+        return window?.avDisplayManager.isDisplayCriteriaMatchingEnabled ?? true
+    }
+
+    private static func state(_ state: PlaybackState) -> VideoState {
+        switch state {
+        case .idle: .idle
+        case .loading, .seeking: .loading
+        case .playing: .playing
+        case .paused: .paused
+        case .ended: .ended
+        case .error: .failed
+        }
+    }
+
+    private static func command(_ command: NowPlayingRemoteCommand) -> SystemCommand {
+        switch command {
+        case .play: .play
+        case .pause: .pause
+        case .togglePlayPause: .toggle
+        case .skip(let seconds): .skip(seconds)
+        case .changePosition(let position): .seek(position)
+        case .nextTrack: .next
+        case .previousTrack: .previous
+        }
+    }
+
+    private static func range(_ format: VideoFormat) -> VideoRange {
+        switch format {
+        case .sdr: .sdr
+        case .hdr10: .hdr10
+        case .hdr10Plus: .hdr10Plus
+        case .dolbyVision: .dolbyVision
+        case .hlg: .hlg
+        }
+    }
+
+    private static func track(_ track: TrackInfo) -> VideoTrack {
+        VideoTrack(id: track.id, isExternal: track.isExternal, isAtmos: track.isAtmos)
+    }
+
+    private static func cue(_ cue: SubtitleCue) -> VideoCue {
+        let body: VideoCue.Body
+        switch cue.body {
+        case .text(let text):
+            body = .text(AttributedString(text))
+        case .richText(let runs):
+            body = .text(runs.reduce(into: AttributedString()) { result, run in
+                var part = AttributedString(run.text)
+                var intent: InlinePresentationIntent = []
+                if run.isBold { intent.insert(.stronglyEmphasized) }
+                if run.isItalic { intent.insert(.emphasized) }
+                if !intent.isEmpty { part.inlinePresentationIntent = intent }
+                if run.isUnderlined { part.underlineStyle = .single }
+                result += part
+            })
+        case .image(let image):
+            body = .image(image.cgImage, position: image.position, canvas: image.canvasSize)
+        }
+        return VideoCue(id: cue.id, start: cue.startTime, end: cue.endTime, body: body)
+    }
+}
+
+enum VideoEngineError: Error { case unavailable }
+
+/// The picture.
+struct VideoSurface: View {
+    var body: some View { VideoEngine.shared.surface }
+}
+
+private extension VideoEngine {
+    @ViewBuilder var surface: some View {
+        if let engine { AetherPlayerSurface(engine: engine) }
+    }
+}
