@@ -8,8 +8,6 @@ struct RequestsScreen: View {
     @State private var records: [RequestRecord]?
     @State private var error: APIError?
     @State private var filter: RequestFilter = .all
-    @State private var cancelling: RequestRecord?
-    @State private var failure: String?
     @State private var reloads = 0
 
     private var active: Bool { records?.contains { [.requested, .approved, .searching, .downloading].contains($0.state) } ?? false }
@@ -37,15 +35,6 @@ struct RequestsScreen: View {
                 if Task.isCancelled { return }
                 if active || records == nil { await load() }
             }
-        }
-        .confirmationDialog(Text(verbatim: L10n.string("m.request.cancel_confirm", cancelling?.title ?? "")),
-                            isPresented: Binding { cancelling != nil } set: { if !$0 { cancelling = nil } },
-                            titleVisibility: .visible, presenting: cancelling) { record in
-            Button("m.request.cancel", role: .destructive) { Task { await cancel(record) } }
-            Button("m.request.keep", role: .cancel) {}
-        }
-        .alert(Text(verbatim: failure ?? ""), isPresented: Binding { failure != nil } set: { if !$0 { failure = nil } }) {
-            Button("common.dismiss", role: .cancel) {}
         }
     }
 
@@ -79,23 +68,8 @@ struct RequestsScreen: View {
     }
 
     private func row(_ record: RequestRecord) -> some View {
-        HStack(spacing: 32) {
-            Button {
-                if record.tmdbId > 0 { openRoute(.media(MediaRoute(type: record.type, tmdbId: record.tmdbId, title: record.title))) }
-            } label: {
-                RequestRow(record: record)
-            }
+        Button { openRoute(.request(record, linksToTitle: true)) } label: { RequestRow(record: record) }
             .buttonStyle(.card)
-            // Keeps the rows aligned when there is nothing to cancel.
-            ZStack {
-                if record.isOpen {
-                    Button("common.cancel") { cancelling = record }
-                        .accessibilityLabel(Text(verbatim: "\(L10n.string("m.request.cancel")), \(record.title)"))
-                }
-            }
-            .frame(width: 220)
-        }
-        .focusSection()
     }
 
     private func load() async {
@@ -112,18 +86,6 @@ struct RequestsScreen: View {
         } catch {
             if !Task.isCancelled, records == nil { self.error = APIError.from(error) }
         }
-    }
-
-    private func cancel(_ record: RequestRecord) async {
-        guard let context else { return }
-        do {
-            try await context.api.deleteRequest(id: record.id)
-            records?.removeAll { $0.id == record.id }
-            RequestMarks.shared.set(nil, type: record.type, tmdbId: record.tmdbId)
-        } catch {
-            failure = APIError.from(error).localizedMessage
-        }
-        reloads += 1
     }
 
     private static func matches(_ record: RequestRecord, _ filter: RequestFilter) -> Bool {

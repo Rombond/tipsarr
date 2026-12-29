@@ -55,7 +55,7 @@ struct ExpandableText: View {
     }
 }
 
-private struct FullTextScreen: View {
+struct FullTextScreen: View {
     var title: String
     var text: String
 

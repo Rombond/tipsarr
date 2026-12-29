@@ -127,19 +127,3 @@ struct JellyfinAddressScreen: View {
         }
     }
 }
-
-struct RoomScreen: View {
-    @Environment(TVSession.self) private var session
-    @State private var custom = ""
-
-    var body: some View {
-        SignInFrame(title: "tv.room.title", subtitle: "tv.room.subtitle") {
-            ForEach(["tv.room.living", "tv.room.bedroom", "tv.room.office"], id: \.self) { key in
-                let name = L10n.string(key)
-                Button { session.setRoom(name) } label: { Text(verbatim: name).frame(maxWidth: .infinity) }
-            }
-            TextField(text: $custom) { Text("tv.room.other") }
-                .onSubmit { session.setRoom(custom) }
-        }
-    }
-}

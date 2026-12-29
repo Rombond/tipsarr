@@ -155,13 +155,21 @@ private struct HomeRailView: View {
     }
 
     @ViewBuilder private func tile(_ item: JFItem) -> some View {
-        if rail.kind.playsAtOnce {
+        switch rail.kind {
+        case .resume:
             LandscapeTile(title: item.headline, subtitle: subtitle(item), progress: item.progress) {
                 playback.play(item.id)
             } artwork: {
                 JellyfinImage(url: wideURL(item)) { PosterPlaceholder(title: item.headline) }
             }
-        } else {
+        case .nextUp:
+            // The show's poster says more than a still of an episode not seen yet.
+            PosterTile(title: item.headline, subtitle: item.episodeCode) {
+                playback.play(item.id)
+            } artwork: {
+                JellyfinImage(url: context?.jellyfin.posterURL(item)) { PosterPlaceholder(title: item.headline) }
+            }
+        case .movies, .shows:
             PosterTile(title: item.name, subtitle: item.productionYear.map(String.init), progress: item.progress,
                        watched: item.userData?.played == true) {
                 open(item)
@@ -194,11 +202,11 @@ private struct HomeRailView: View {
         return L10n.string("tv.minutes_left", max(1, Int(((total - item.resumeSeconds) / 60).rounded())))
     }
 
-    /// The episode's still, else the wide artwork of the movie or of the show.
+    /// The wide artwork of the movie or of the show: a still of the episode does not say which show it is.
     private func wideURL(_ item: JFItem) -> URL? {
         guard let jellyfin = context?.jellyfin else { return nil }
-        let own = jellyfin.imageURL(item, item.isEpisode ? .primary : .thumb, maxWidth: 840)
-        return own ?? jellyfin.imageURL(item, .backdrop, maxWidth: 840) ?? jellyfin.imageURL(item, .primary, maxWidth: 840)
+        return (item.isEpisode ? nil : jellyfin.imageURL(item, .thumb, maxWidth: 840))
+            ?? jellyfin.imageURL(item, .backdrop, maxWidth: 840) ?? jellyfin.imageURL(item, .primary, maxWidth: 840)
     }
 
     /// An episode has its own ids: its page is the show's.
@@ -210,13 +218,7 @@ private struct HomeRailView: View {
         }
     }
 
-    private func push(_ item: JFItem) {
-        if let tmdbId = item.tmdbId {
-            openRoute(.media(MediaRoute(type: item.isSeries ? .tv : .movie, tmdbId: tmdbId, title: item.name)))
-        } else {
-            openRoute(.libraryItem(item))
-        }
-    }
+    private func push(_ item: JFItem) { openRoute(TVRoute(item)) }
 
     private func setWatched(_ watched: Bool, _ item: JFItem) {
         guard let jellyfin = context?.jellyfin else { return }

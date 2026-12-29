@@ -9,7 +9,8 @@ final class MediaScreenModel {
     /// The request part of the button row.
     enum OpenRequest: Equatable {
         case none
-        case state(RequestState, cancellable: Bool)
+        /// `mine`: the person's own request, which can be opened.
+        case state(RequestState, mine: Bool)
         case declined
         case failed
     }
@@ -23,6 +24,8 @@ final class MediaScreenModel {
     /// Tipsarr says the title is there but Jellyfin did not answer.
     private(set) var jellyfinFailed = false
     private(set) var episodes: [JFItem] = []
+    /// Every episode the server knows, by season: also those the library does not have. Loaded when a season is shown.
+    private(set) var announced: [Int: SeasonEpisodes] = [:]
     private(set) var seasonNames: [Int: String] = [:]
     /// The episode the main button plays.
     private(set) var upNext: JFItem?
@@ -110,6 +113,13 @@ final class MediaScreenModel {
         }
     }
 
+    func loadSeason(_ number: Int, _ context: TVContext) async {
+        // Specials are not listed by the server.
+        guard number > 0, announced[number] == nil, let route, route.type == .tv,
+              let found = try? await context.api.season(tmdbId: route.tmdbId, season: number) else { return }
+        announced[number] = found
+    }
+
     private static func fallbackEpisode(_ episodes: [JFItem]) -> JFItem? {
         let regular = episodes.filter { ($0.parentIndexNumber ?? 0) > 0 }
         return regular.first { $0.resumeSeconds > 0 } ?? regular.first { $0.userData?.played != true } ?? regular.first ?? episodes.first
@@ -182,14 +192,14 @@ final class MediaScreenModel {
     var openRequest: OpenRequest {
         guard let route, let detail else { return .none }
         if route.type == .movie, item != nil { return .none }
-        if detail.availability == .available { return item == nil && !jellyfinFailed ? .state(.available, cancellable: false) : .none }
+        if detail.availability == .available { return item == nil && !jellyfinFailed ? .state(.available, mine: false) : .none }
         if let request {
-            if request.isOpen { return .state(request.state, cancellable: true) }
+            if request.isOpen { return .state(request.state, mine: true) }
             if request.state == .declined { return .declined }
             if request.state == .failed { return .failed }
         }
-        if detail.requestOpen { return .state(.requested, cancellable: false) }
-        if nothingLeftToRequest, item == nil { return .state(.approved, cancellable: false) }
+        if detail.requestOpen { return .state(.requested, mine: false) }
+        if nothingLeftToRequest, item == nil { return .state(.approved, mine: false) }
         return .none
     }
 
@@ -211,26 +221,6 @@ final class MediaScreenModel {
             if APIError.from(error).code == "season_numbering_changed" { await refreshRequest(context) }
             throw error
         }
-    }
-
-    func cancelRequest(_ context: TVContext) async throws {
-        guard let request, let route else { return }
-        busy = true
-        defer { busy = false }
-        try await context.api.deleteRequest(id: request.id)
-        self.request = nil
-        coveredSeasons.subtract(request.seasons)
-        detail?.requestOpen = false
-        RequestMarks.shared.set(detail?.availability == .partial ? .partial : nil, type: route.type, tmdbId: route.tmdbId)
-        // Someone else's request may still cover the title.
-        await refreshRequest(context)
-    }
-
-    func retryRequest(_ context: TVContext) async throws {
-        guard let request else { return }
-        busy = true
-        defer { busy = false }
-        self.request = try await context.api.retryRequest(id: request.id)
     }
 
     func toggleWatchlist(_ context: TVContext) async throws {

@@ -59,11 +59,11 @@ private struct MediaContent: View {
     @State private var scrolled = false
     @State private var focusPlaced = false
     @State private var requesting = false
-    @State private var confirmCancel = false
+    @State private var trailer: Trailer?
     @State private var message: String?
     @State private var failure: String?
 
-    private enum HeroFocus: Hashable { case overview, play, restart, request, state, watchlist, watched, retry }
+    private enum HeroFocus: Hashable { case overview, play, restart, request, state, trailer, watchlist, watched, retry }
 
     private var detail: MediaDetail? { model.detail }
     private var item: JFItem? { model.item }
@@ -102,15 +102,16 @@ private struct MediaContent: View {
             focusPlaced = true
         }
         .overlay(alignment: .topTrailing) { toast }
+        .fullScreenCover(item: $trailer) { TrailerScreen(trailer: $0) }
+        // The remote control starts a video: nothing may stay in front of the player.
+        .onChange(of: playback.request) { _, request in
+            if request != nil { trailer = nil }
+        }
         .fullScreenCover(isPresented: $requesting) {
             RequestPanel(model: model, context: context) { record in
                 requesting = false
                 announce(record)
             }
-        }
-        .confirmationDialog(Text(verbatim: L10n.string("m.request.cancel_confirm", title)), isPresented: $confirmCancel, titleVisibility: .visible) {
-            Button("m.request.cancel", role: .destructive) { run { try await model.cancelRequest(context) } }
-            Button("m.request.keep", role: .cancel) {}
         }
         .alert(Text(verbatim: failure ?? ""), isPresented: Binding { failure != nil } set: { if !$0 { failure = nil } }) {
             Button("common.dismiss", role: .cancel) {}
@@ -215,6 +216,7 @@ private struct MediaContent: View {
         else if model.jellyfinFailed { .retry }
         else if model.canRequest(context.profile) || model.openRequest == .declined { .request }
         else if case .state(_, true) = model.openRequest { .state }
+        else if model.openRequest == .failed { .state }
         else { .watchlist }
     }
 
@@ -226,6 +228,10 @@ private struct MediaContent: View {
                     .focused($focus, equals: .retry)
             }
             requestButtons
+            if let key = detail?.trailerKey, !key.isEmpty {
+                Button { Task { await playTrailer(key) } } label: { Label("actions.trailer", systemImage: "movieclapper") }
+                    .focused($focus, equals: .trailer)
+            }
             if detail != nil {
                 iconButton(model.flags.watchlisted ? "bookmark.fill" : "bookmark",
                            label: choose(model.flags.watchlisted, "actions.on_watchlist", "actions.watchlist")) {
@@ -273,25 +279,27 @@ private struct MediaContent: View {
             .focused($focus, equals: .request)
         }
         switch model.openRequest {
-        case .state(let state, let cancellable):
-            if cancellable {
-                Button { confirmCancel = true } label: { stateLabel(state) }
-                    .focused($focus, equals: .state)
-                    .accessibilityHint(Text("m.request.cancel"))
-                    .disabled(model.busy)
+        case .state(let state, let mine):
+            if mine {
+                requestLink(state)
             } else {
                 stateLabel(state).font(.headline).foregroundStyle(state.color).padding(.horizontal, 12)
             }
         case .failed:
-            if context.profile.can(.manageRequests) {
-                Button { run { try await model.retryRequest(context) } } label: { Label("common.retry", systemImage: "arrow.clockwise") }
-                    .disabled(model.busy)
-            } else {
-                stateLabel(.failed).font(.headline).foregroundStyle(RequestState.failed.color)
-            }
+            requestLink(.failed)
         case .declined, .none:
             EmptyView()
         }
+    }
+
+    /// Opens the request: its progress, and cancelling or retrying it.
+    private func requestLink(_ state: RequestState) -> some View {
+        Button {
+            if let request = model.request { openRoute(.request(request, linksToTitle: false)) }
+        } label: {
+            stateLabel(state)
+        }
+        .focused($focus, equals: .state)
     }
 
     private func stateLabel(_ state: RequestState) -> some View {
@@ -337,6 +345,14 @@ private struct MediaContent: View {
     }
 
     // MARK: Actions
+
+    private func playTrailer(_ key: String) async {
+        if let found = await Trailer.onServer(key, context) {
+            trailer = found
+        } else if !(await Trailer.openYouTube(key)) {
+            failure = L10n.string("tv.detail.no_youtube")
+        }
+    }
 
     private func run(_ work: @escaping () async throws -> Void) {
         Task {

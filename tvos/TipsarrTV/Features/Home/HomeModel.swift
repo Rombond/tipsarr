@@ -12,9 +12,6 @@ enum HomeRailKind: CaseIterable, Sendable {
         case .shows: "tv.home.new_shows"
         }
     }
-
-    /// Wide tiles that play at once; the others are posters that open the title.
-    var playsAtOnce: Bool { self == .resume || self == .nextUp }
 }
 
 struct HomeRail: Identifiable, Equatable {

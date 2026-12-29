@@ -8,6 +8,10 @@ enum TVRoute: Hashable {
     /// A Jellyfin title without a TMDB id: playable, but nothing to request.
     case libraryItem(JFItem)
     case person(PersonRoute)
+    /// A Jellyfin library, saga or folder.
+    case library(JFLibrary)
+    /// `linksToTitle` is false when the title page opened it.
+    case request(RequestRecord, linksToTitle: Bool)
 }
 
 /// Asks for playback from anywhere; `RootView` shows the player over the app.

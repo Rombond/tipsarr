@@ -19380,6 +19380,22 @@
         }
       }
     },
+    "tv.detail.no_youtube": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Install the YouTube app on this Apple TV to watch the trailer."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Installe l’appli YouTube sur cette Apple TV pour voir la bande-annonce."
+          }
+        }
+      }
+    },
     "tv.detail.season_missing": {
       "localizations": {
         "en": {
@@ -19589,18 +19605,34 @@
         }
       }
     },
-    "tv.library.watched_any": {
+    "tv.library.group_sagas": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Watched or not"
+            "value": "Group collections"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vus et non vus"
+            "value": "Regrouper les sagas"
+          }
+        }
+      }
+    },
+    "tv.library.unwatched_only": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unwatched only"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Non vus seulement"
           }
         }
       }
@@ -19666,6 +19698,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "Plus d’infos"
+          }
+        }
+      }
+    },
+    "tv.person.in_library": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In your library"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans ta bibliothèque"
+          }
+        }
+      }
+    },
+    "tv.person.other_titles": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Other titles"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le reste de sa filmographie"
           }
         }
       }
@@ -19946,102 +20010,6 @@
         }
       }
     },
-    "tv.room.bedroom": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bedroom"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Chambre"
-          }
-        }
-      }
-    },
-    "tv.room.living": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Living room"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Salon"
-          }
-        }
-      }
-    },
-    "tv.room.office": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Office"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Bureau"
-          }
-        }
-      }
-    },
-    "tv.room.other": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Other name"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Autre nom"
-          }
-        }
-      }
-    },
-    "tv.room.subtitle": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "This name shows up in Jellyfin and in the remote controls of your home."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ce nom s’affiche dans Jellyfin et dans les télécommandes de ta maison."
-          }
-        }
-      }
-    },
-    "tv.room.title": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Which room is this Apple TV in?"
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Dans quelle pièce est cette Apple TV ?"
-          }
-        }
-      }
-    },
     "tv.season": {
       "comment": "placeholders: number",
       "localizations": {
@@ -20080,13 +20048,29 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Room name"
+            "value": "Name of this Apple TV"
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nom de la pièce"
+            "value": "Nom de cette Apple TV"
+          }
+        }
+      }
+    },
+    "tv.settings.room_hint": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Shown in Jellyfin and in your remote controls. Useful with several Apple TVs, to choose which one starts a movie."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Affiché dans Jellyfin et dans tes télécommandes. Utile si tu as plusieurs Apple TV, pour choisir celle qui doit lancer un film."
           }
         }
       }

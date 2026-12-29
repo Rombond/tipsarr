@@ -42,25 +42,34 @@ struct PersonScreen: View {
         ScrollView {
             VStack(alignment: .leading, spacing: TVLayout.sectionSpacing) {
                 header(person)
-                if !person.credits.isEmpty {
-                    VStack(alignment: .leading, spacing: 32) {
-                        Text("m.person.known_for").font(.title3.weight(.semibold))
-                        LazyVGrid(columns: Array(repeating: GridItem(.fixed(TVLayout.posterWidth), spacing: TVLayout.railSpacing, alignment: .top), count: 6), spacing: 48) {
-                            ForEach(person.credits) { item in
-                                PosterTile(title: item.title, subtitle: item.releaseYear, state: RequestMarks.shared.state(of: item),
-                                           action: { openRoute(.media(item.route)) }) {
-                                    RemoteImage(path: item.posterPath, size: .w500) { PosterPlaceholder(title: item.title) }
-                                }
-                            }
-                        }
-                        .frame(maxWidth: .infinity)
-                    }
-                    .focusSection()
-                }
+                // What can be watched now comes first.
+                let owned = person.credits.filter(Self.isOwned)
+                grid("tv.person.in_library", owned)
+                grid(owned.isEmpty ? "m.person.known_for" : "tv.person.other_titles", person.credits.filter { !Self.isOwned($0) })
             }
             .padding(.vertical, 40)
         }
         .scrollClipDisabled()
+    }
+
+    private static func isOwned(_ item: MediaItem) -> Bool { item.state == .available || item.state == .partial }
+
+    @ViewBuilder private func grid(_ title: LText, _ items: [MediaItem]) -> some View {
+        if !items.isEmpty {
+            VStack(alignment: .leading, spacing: 32) {
+                Text(title).font(.title3.weight(.semibold)).accessibilityAddTraits(.isHeader)
+                LazyVGrid(columns: Array(repeating: GridItem(.fixed(TVLayout.posterWidth), spacing: TVLayout.railSpacing, alignment: .top), count: 6), spacing: 48) {
+                    ForEach(items) { item in
+                        PosterTile(title: item.title, subtitle: item.releaseYear, state: RequestMarks.shared.state(of: item),
+                                   action: { openRoute(.media(item.route)) }) {
+                            RemoteImage(path: item.posterPath, size: .w500) { PosterPlaceholder(title: item.title) }
+                        }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+            .focusSection()
+        }
     }
 
     private func header(_ person: PersonDetail) -> some View {

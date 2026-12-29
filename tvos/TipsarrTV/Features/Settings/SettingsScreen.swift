@@ -38,12 +38,16 @@ struct SettingsScreen: View {
                 renaming = true
             } label: {
                 LabeledContent {
-                    Text(verbatim: session.roomName)
+                    Text(verbatim: session.device.name)
                 } label: {
                     Text("tv.settings.room")
                 }
                 .frame(maxWidth: .infinity)
             }
+            Text("tv.settings.room_hint")
+                .font(.caption).foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 24).padding(.bottom, 16)
             NavigationLink {
                 AcknowledgementsScreen()
             } label: {

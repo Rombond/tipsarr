@@ -33,12 +33,12 @@ final class TVSession {
         case login(Server)
         /// The Tipsarr sign-in worked but Jellyfin's address is unknown (or less safe than Tipsarr's): the person types it.
         case jellyfinAddress(Server, suggestion: String)
-        case room
         case ready
     }
 
     private(set) var phase: Phase
     private(set) var account: TVAccount?
+    /// Optional, set in Settings: tells several Apple TVs apart in Jellyfin.
     private(set) var roomName: String
     /// Set when a saved session was refused, shown on the sign-in screen.
     private(set) var expired = false
@@ -58,7 +58,7 @@ final class TVSession {
         account = TVAccountStore.load()
         // A saved account opens the app at once; `validate` checks it afterwards.
         phase = .connect
-        if account != nil { phase = roomName.isEmpty ? .room : .ready }
+        if account != nil { phase = .ready }
     }
 
     var device: JellyfinDevice { JellyfinDevice(id: deviceID, name: roomName.isEmpty ? "Apple TV" : roomName) }
@@ -156,7 +156,7 @@ final class TVSession {
         expired = false
         save(TVAccount(serverURL: server.url, token: pending.result.token, jellyfinURL: jellyfinURL,
                        jellyfinToken: signedIn.token ?? "", jellyfinUserID: signedIn.userID, profile: pending.result.profile))
-        phase = roomName.isEmpty ? .room : .ready
+        phase = .ready
     }
 
     /// Tipsarr gives the address of Jellyfin in the "Play" link of any title of the library:
@@ -175,7 +175,6 @@ final class TVSession {
         guard !name.isEmpty else { return }
         roomName = name
         UserDefaults.standard.set(name, forKey: "roomName")
-        if account != nil { phase = .ready }
     }
 
     // MARK: Account

@@ -1,12 +1,14 @@
 import SwiftUI
 
-/// Season picker and the episodes Jellyfin has; seasons it does not have say so.
+/// Season picker and all the episodes of a season. Only those Jellyfin has can be played; the others open their summary.
 struct EpisodesSection: View {
     let model: MediaScreenModel
     let context: TVContext
 
     @Environment(PlaybackCenter.self) private var playback
     @State private var picked: Int?
+    @State private var loading = false
+    @State private var reading: EpisodeInfo?
 
     private struct Season: Identifiable {
         var number: Int
@@ -14,6 +16,23 @@ struct EpisodesSection: View {
         var episodes: [JFItem]
         var info: SeasonInfo?
         var id: Int { number }
+    }
+
+    private struct Episode: Identifiable {
+        var number: Int
+        var file: JFItem?
+        var info: EpisodeInfo?
+        var id: String { file?.id ?? "announced-\(number)" }
+    }
+
+    /// The files and the server's list, by episode number.
+    private func episodes(_ season: Season) -> [Episode] {
+        let listed = model.announced[season.number]?.episodes ?? []
+        let info = Dictionary(listed.map { ($0.number, $0) }, uniquingKeysWith: { first, _ in first })
+        let files = season.episodes.map { file in Episode(number: file.indexNumber ?? 0, file: file, info: file.indexNumber.flatMap { info[$0] }) }
+        let owned = Set(files.map(\.number))
+        let others = listed.filter { !owned.contains($0.number) }.map { Episode(number: $0.number, info: $0) }
+        return (files + others).sorted { $0.number < $1.number }
     }
 
     /// The library's seasons and Tipsarr's, by number; specials last.
@@ -50,6 +69,15 @@ struct EpisodesSection: View {
             .focusSection()
             if let current { content(current) }
         }
+        .task(id: current?.number) {
+            guard let current else { return }
+            loading = true
+            await model.loadSeason(current.number, context)
+            if !Task.isCancelled { loading = false }
+        }
+        .fullScreenCover(item: $reading) { episode in
+            FullTextScreen(title: "\(episode.number). \(episode.name)", text: episode.overview ?? "")
+        }
     }
 
     private func seasonButton(_ season: Season, selected: Bool) -> some View {
@@ -66,57 +94,83 @@ struct EpisodesSection: View {
         .accessibilityAddTraits(selected ? .isSelected : [])
     }
 
-    @ViewBuilder private func content(_ season: Season) -> some View {
-        if season.episodes.isEmpty {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 16) {
-                    Text("tv.detail.season_missing")
-                    ForEach(season.info?.badges ?? [], id: \.self) { state in
-                        Label { Text(state.title) } icon: { Image(systemName: state.symbol) }.foregroundStyle(state.color)
-                    }
-                    if season.info?.badges.isEmpty != false, model.coveredSeasons.contains(season.number) {
-                        Label { Text(RequestState.requested.title) } icon: { Image(systemName: RequestState.requested.symbol) }
-                            .foregroundStyle(RequestState.requested.color)
-                    }
-                }
-                if let count = season.info?.episodeCount, count > 0 {
-                    Text(verbatim: Plural.text("seasons.episodes", count: count)).foregroundStyle(Tokens.palette.mutedFg)
-                }
-            }
-            .font(.callout)
-            .padding(.horizontal, TVLayout.edge)
-            .frame(height: 200, alignment: .topLeading)
-        } else {
-            VStack(alignment: .leading, spacing: 8) {
+    private func content(_ season: Season) -> some View {
+        let episodes = episodes(season)
+        return VStack(alignment: .leading, spacing: 8) {
+            summary(season, count: max(season.info?.episodeCount ?? 0, episodes.count))
+            if episodes.isEmpty {
+                Text(loading ? "seasons.loading" : "seasons.no_episodes")
+                    .foregroundStyle(Tokens.palette.mutedFg)
+                    .padding(.horizontal, TVLayout.edge)
+                    .frame(height: 200, alignment: .topLeading)
+            } else {
                 ScrollView(.horizontal) {
                     LazyHStack(alignment: .top, spacing: TVLayout.railSpacing) {
-                        ForEach(season.episodes) { episode in tile(episode) }
+                        ForEach(episodes) { episode in tile(episode, partial: !season.episodes.isEmpty) }
                     }
                     .padding(.horizontal, TVLayout.edge)
                     .padding(.vertical, 24)
                 }
                 .scrollIndicators(.hidden)
                 .scrollClipDisabled()
-                if let total = season.info?.episodeCount, season.episodes.count < total {
-                    Text(verbatim: L10n.string("tv.detail.season_partial", season.episodes.count, total))
-                        .font(.callout)
-                        .foregroundStyle(Tokens.palette.mutedFg)
-                        .padding(.horizontal, TVLayout.edge)
+                .id(season.number)
+            }
+            if model.announced[season.number]?.fromTVDB == true {
+                Text("seasons.tvdb_credit").font(.caption2).foregroundStyle(Tokens.palette.mutedFg).padding(.horizontal, TVLayout.edge)
+            }
+        }
+        .font(.callout)
+        .focusSection()
+    }
+
+    /// Number of episodes, year, and what of it is in the library or on its way.
+    private func summary(_ season: Season, count: Int) -> some View {
+        let badges = season.info?.badges ?? []
+        let year = season.info?.airDate.flatMap { $0.count >= 4 ? String($0.prefix(4)) : nil }
+        let owned = season.episodes.count
+        let library: String? = owned == 0 ? L10n.string("tv.detail.season_missing")
+            : owned < count ? L10n.string("tv.detail.season_partial", owned, count) : nil
+        let facts = [count > 0 ? Plural.text("seasons.episodes", count: count) : nil, year, library].compactMap { $0 }
+        return HStack(spacing: 24) {
+            Text(verbatim: facts.joined(separator: " · ")).foregroundStyle(Tokens.palette.mutedFg)
+            ForEach(badges.filter { $0 != .available && $0 != .partial }, id: \.self) { mark($0) }
+            if badges.isEmpty, model.coveredSeasons.contains(season.number) { mark(.requested) }
+        }
+        .padding(.horizontal, TVLayout.edge)
+    }
+
+    private func mark(_ state: RequestState) -> some View {
+        Label { Text(state.title) } icon: { Image(systemName: state.symbol) }.foregroundStyle(state.color)
+    }
+
+    @ViewBuilder private func tile(_ episode: Episode, partial: Bool) -> some View {
+        let title = "\(episode.number). \(episode.file?.name ?? episode.info?.name ?? "")"
+        if let file = episode.file {
+            LandscapeTile(title: title, subtitle: subtitle(file), progress: file.progress, watched: file.userData?.played == true,
+                          action: { playback.play(file.id) }) {
+                if let url = context.jellyfin.imageURL(file, .primary, maxWidth: 840) {
+                    JellyfinImage(url: url) { PosterPlaceholder(title: title) }
+                } else {
+                    RemoteImage(path: episode.info?.stillPath, size: .w500) { PosterPlaceholder(title: title) }
                 }
             }
-            .focusSection()
-            .id(season.number)
+        } else if let info = episode.info {
+            LandscapeTile(title: title, subtitle: subtitle(info), action: { if info.overview != nil { reading = info } }) {
+                RemoteImage(path: info.stillPath, size: .w500) { PosterPlaceholder(title: L10n.string("seasons.no_preview")) }
+                    // Next to playable episodes, the missing ones step back.
+                    .opacity(partial ? 0.4 : 1)
+                    .overlay(alignment: .topTrailing) {
+                        if info.state == "monitored" {
+                            Image(systemName: RequestState.approved.symbol).foregroundStyle(RequestState.approved.color).padding(16)
+                        }
+                    }
+            }
         }
     }
 
-    private func tile(_ episode: JFItem) -> some View {
-        LandscapeTile(title: [episode.indexNumber.map { "\($0)." }, episode.name].compactMap { $0 }.joined(separator: " "),
-                      subtitle: subtitle(episode), progress: episode.progress, watched: episode.userData?.played == true,
-                      action: { playback.play(episode.id) }) {
-            JellyfinImage(url: context.jellyfin.imageURL(episode, .primary, maxWidth: 840)) {
-                PosterPlaceholder(title: episode.episodeCode ?? episode.name)
-            }
-        }
+    private func subtitle(_ info: EpisodeInfo) -> String? {
+        let parts = [info.airDate.flatMap(TimeText.date), info.runtimeMinutes.flatMap { $0 > 0 ? TimeText.runtime(Double($0 * 60)) : nil }]
+        return parts.compactMap { $0 }.joined(separator: " · ")
     }
 
     private func subtitle(_ episode: JFItem) -> String? {

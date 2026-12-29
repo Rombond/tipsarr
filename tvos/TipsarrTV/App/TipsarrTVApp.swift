@@ -29,7 +29,6 @@ struct RootView: View {
             case .connect: ConnectScreen()
             case .login(let server): LoginScreen(server: server)
             case .jellyfinAddress(let server, let suggestion): JellyfinAddressScreen(server: server, suggestion: suggestion)
-            case .room: RoomScreen()
             case .ready:
                 if let context = session.context {
                     SignedInView(context: context).id(context.account.token)
@@ -99,6 +98,8 @@ extension View {
             case .media(let media): MediaScreen(route: media)
             case .libraryItem(let item): MediaScreen(item: item)
             case .person(let person): PersonScreen(route: person)
+            case .library(let library): LibraryContentScreen(library: library)
+            case .request(let record, let linksToTitle): RequestDetailScreen(record: record, linksToTitle: linksToTitle)
             }
         }
     }
