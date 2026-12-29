@@ -88,6 +88,24 @@ type requestList struct {
 	Items []requests.View `json:"items"`
 }
 
+// requestOptions is what this person may pick when requesting a movie or a show.
+func requestOptions(ctx context.Context, d Deps, u *store.User, mediaType string) (*requests.Options, error) {
+	o, err := d.Requests.Options(ctx, mediaType)
+	if errors.Is(err, requests.ErrNoInstance) {
+		return nil, reqErr(err)
+	}
+	if err != nil {
+		return nil, fail(502, "servarr_error", err.Error())
+	}
+	if !u.Mask().MayRequest4K(mediaType) { // 4K profiles only for people with the 4K right
+		o.Profiles = slices.DeleteFunc(o.Profiles, func(p servarr.QualityProfile) bool { return p.UHD })
+	}
+	if !u.Can(perms.RequestAdvanced) {
+		o.RootFolders, o.RootFolder = []servarr.RootFolder{}, "" // everyone picks the quality profile; the folder needs the advanced-requests right
+	}
+	return o, nil
+}
+
 func registerRequests(api huma.API, d Deps) {
 	sec := []map[string][]string{{"session": {}}, {"bearer": {}}}
 	errs := []int{http.StatusUnauthorized, http.StatusNotFound}
@@ -232,17 +250,8 @@ func registerRequests(api huma.API, d Deps) {
 		if err != nil {
 			return nil, err
 		}
-		o, err := d.Requests.Options(ctx, in.Type)
-		if err != nil && !errors.Is(err, requests.ErrNoInstance) {
-			return nil, fail(502, "servarr_error", err.Error())
-		}
-		if o != nil && !u.Mask().MayRequest4K(in.Type) { // 4K profiles only for people with the 4K right
-			o.Profiles = slices.DeleteFunc(o.Profiles, func(p servarr.QualityProfile) bool { return p.UHD })
-		}
-		if o != nil && !u.Can(perms.RequestAdvanced) {
-			o.RootFolders, o.RootFolder = []servarr.RootFolder{}, "" // everyone picks the quality profile; the folder needs the advanced-requests right
-		}
-		return &struct{ Body *requests.Options }{o}, reqErr(err)
+		o, err := requestOptions(ctx, d, u, in.Type)
+		return &struct{ Body *requests.Options }{o}, err
 	})
 
 	type idIn struct {

@@ -61,6 +61,26 @@ func fakeJellyfin(t *testing.T) *httptest.Server {
 			w.WriteHeader(http.StatusUnauthorized)
 		}
 	})
+	// Quick Connect: "good" is an approved secret (bob's)
+	mux.HandleFunc("POST /QuickConnect/Initiate", func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = w.Write([]byte(`{"Code":"123456","Secret":"good","Authenticated":false}`))
+	})
+	mux.HandleFunc("GET /QuickConnect/Connect", func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Query().Get("secret") != "good" {
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+		_, _ = w.Write([]byte(`{"Code":"123456","Secret":"good","Authenticated":true}`))
+	})
+	mux.HandleFunc("POST /Users/AuthenticateWithQuickConnect", func(w http.ResponseWriter, r *http.Request) {
+		var in struct{ Secret string }
+		_ = json.NewDecoder(r.Body).Decode(&in)
+		if in.Secret != "good" {
+			w.WriteHeader(http.StatusUnauthorized)
+			return
+		}
+		_, _ = w.Write([]byte(`{"AccessToken":"t","User":{"Id":"bbbbbbbbbbbbccccddddeeeeeeeeeeee","Name":"bob","Policy":{"IsAdministrator":false}}}`))
+	})
 	// ---- library / history (need the API key) ----
 	const aliceID, bobID = "aaaaaaaabbbbccccddddeeeeeeeeeeee", "bbbbbbbbbbbbccccddddeeeeeeeeeeee"
 	keyed := func(h http.HandlerFunc) http.HandlerFunc {

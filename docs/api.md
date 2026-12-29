@@ -28,6 +28,11 @@ curl -H "X-Api-Key: $KEY" https://tipsarr.example.org/api/v1/requests/counts
 
 It works with Homepage, Glance and similar dashboards. "Create a new key" invalidates the old one at once.
 
+## Seerr-compatible API
+
+`/seerr/api/v1` answers like a Seerr server for media players that support Seerr, see [media players](media-players.md).
+It is not part of the OpenAPI spec and follows Seerr's API, not Tipsarr's versioning.
+
 ## Live events
 
 `GET /api/v1/events` is a Server-Sent Events stream (request progress, sync status). Reverse proxies must not buffer it.

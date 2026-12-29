@@ -67,6 +67,7 @@ popular, see what your server already has, ask for what it lacks, and let [Radar
 - **Notifications**: outgoing webhooks with Liquid templates and presets for Discord, ntfy, Gotify, Telegram, Slack,
   Pushover, Apprise and Home Assistant, HMAC signatures, per-recipient delivery.
 - **Native iOS and Android apps** with push notifications through a privacy-preserving relay (see below).
+- **Works in media players that support Seerr**, such as Moonfin ([how](docs/media-players.md)).
 - **Read-only API key** for dashboards (Homepage, Glance…), full OpenAPI spec.
 - **English and French**; a new language is a folder of JSON files ([how to translate](CONTRIBUTING-TRANSLATIONS.md)).
 - **SQLite by default**, or PostgreSQL / MySQL. amd64 and arm64 images.

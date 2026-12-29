@@ -86,6 +86,43 @@ func (c *Client) Authenticate(ctx context.Context, username, password string) (*
 	return &out, nil
 }
 
+// QuickConnect is a pending Quick Connect sign-in: the person approves Code in Jellyfin, then Secret signs in.
+type QuickConnect struct {
+	Code          string `json:"Code"`
+	Secret        string `json:"Secret"`
+	Authenticated bool   `json:"Authenticated"`
+}
+
+// InitiateQuickConnect starts a Quick Connect sign-in. Jellyfin refuses when the feature is off.
+func (c *Client) InitiateQuickConnect(ctx context.Context) (*QuickConnect, error) {
+	var out QuickConnect
+	return &out, c.do(ctx, http.MethodPost, "/QuickConnect/Initiate", nil, &out)
+}
+
+// QuickConnectState reports whether the code behind secret was approved.
+func (c *Client) QuickConnectState(ctx context.Context, secret string) (*QuickConnect, error) {
+	var out QuickConnect
+	return &out, c.do(ctx, http.MethodGet, "/QuickConnect/Connect?secret="+url.QueryEscape(secret), nil, &out)
+}
+
+// AuthenticateQuickConnect signs in with an approved Quick Connect secret.
+func (c *Client) AuthenticateQuickConnect(ctx context.Context, secret string) (*AuthResult, error) {
+	body, _ := json.Marshal(map[string]string{"Secret": secret})
+	var out AuthResult
+	err := c.do(ctx, http.MethodPost, "/Users/AuthenticateWithQuickConnect", body, &out)
+	var se *statusError
+	if errors.As(err, &se) && se.code >= 400 && se.code < 500 {
+		return nil, ErrInvalidCredentials
+	}
+	if err != nil {
+		return nil, err
+	}
+	if out.User.ID == "" {
+		return nil, errors.New("unexpected Jellyfin response (no user id)")
+	}
+	return &out, nil
+}
+
 type statusError struct{ code int }
 
 func (e *statusError) Error() string { return fmt.Sprintf("jellyfin returned HTTP %d", e.code) }

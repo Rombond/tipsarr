@@ -24,6 +24,9 @@ func New(d api.Deps) (http.Handler, huma.API) {
 	// the client address only trusts X-Forwarded-For / X-Real-IP from a trusted proxy (TIPSARR_TRUSTED_PROXIES)
 	r.Use(middleware.RequestID, ips.Middleware, middleware.Recoverer, securityHeaders)
 	a := api.NewHuma(r, d)
+	if !d.NoSeerrAPI && !d.Demo {
+		api.MountSeerr(r, d)
+	}
 	r.NotFound(notFound(web.Handler()))
 	if d.Demo {
 		return demo.Guard(r), a
