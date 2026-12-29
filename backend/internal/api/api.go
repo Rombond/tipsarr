@@ -119,7 +119,6 @@ func NewHuma(r chi.Router, d Deps) huma.API {
 		registerSuggestions(api, d)
 		registerTeasers(api, d)
 		registerTeaserFiles(api, d)
-		registerTrailer(api, d)
 		registerBoxOffice(api, d)
 		registerProfile(api, d)
 		registerSessions(api, d)

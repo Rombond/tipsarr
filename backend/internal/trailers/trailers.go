@@ -387,41 +387,6 @@ func (s *Service) refreshRequested(ctx context.Context, row *store.TrailerFile, 
 	return s.store.SaveTrailerFile(ctx, row)
 }
 
-// Prepare is Ensure for a person waiting in front of the screen: a file in progress is looked up at the resolver now
-// instead of by the next sync job. It answers "ready", "preparing" or "failed" and never waits for the download.
-func (s *Service) Prepare(ctx context.Context, key string) (string, error) {
-	if err := s.Ensure(ctx, key); err != nil {
-		return "", err
-	}
-	row, err := s.store.TrailerFileByKey(ctx, key)
-	if err != nil {
-		return "", err
-	}
-	if row != nil && (row.Status == store.TrailerQueued || row.Status == store.TrailerRunning) {
-		c, _, err := s.client(ctx)
-		if err != nil {
-			return "", err
-		}
-		st, found, err := c.Status(ctx, key)
-		if err != nil {
-			return "", err
-		}
-		if found { // else the sync job asks again
-			s.apply(row, st)
-			if err := s.store.SaveTrailerFile(ctx, row); err != nil {
-				return "", err
-			}
-		}
-	}
-	switch {
-	case row == nil || row.Status == store.TrailerQueued || row.Status == store.TrailerRunning:
-		return "preparing", nil
-	case row.Status == store.TrailerReady:
-		return "ready", nil
-	}
-	return "failed", nil
-}
-
 // EnsureMany calls Ensure for each key and stops at the first resolver error (a dead resolver is not asked 24 times).
 func (s *Service) EnsureMany(ctx context.Context, keys []string) error {
 	for _, k := range keys {

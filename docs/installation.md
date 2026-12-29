@@ -195,6 +195,6 @@ sent, then restart with `TIPSARR_DRY_RUN=false`.
 
 ## Teasers (optional, experimental)
 
-The Teasers tab of the mobile apps, and the Trailer button of the Apple TV app, play trailer files downloaded by the separate
+The Teasers tab of the mobile apps plays trailer files downloaded by the separate
 [`trailer-resolver`](../trailer-resolver/README.md) container (yt-dlp). Read its README first: downloading from YouTube
 is against YouTube's terms and is your decision. Without it the tab is hidden.
