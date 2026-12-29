@@ -247,6 +247,15 @@ func (s *Service) Counts(ctx context.Context, u *store.User) (open, resolved int
 	return s.store.IssueCounts(ctx, by)
 }
 
+// KindCounts counts the issues u may see by kind.
+func (s *Service) KindCounts(ctx context.Context, u *store.User) (map[string]int, error) {
+	by := u.ID
+	if u.Can(perms.ViewIssues) {
+		by = ""
+	}
+	return s.store.IssueKindCounts(ctx, by)
+}
+
 func (s *Service) Get(ctx context.Context, u *store.User, id string) (*IssueThread, error) {
 	i, err := s.store.GetIssue(ctx, id)
 	if err != nil {

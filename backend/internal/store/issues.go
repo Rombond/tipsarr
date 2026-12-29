@@ -121,6 +121,24 @@ func (s *Store) IssueCounts(ctx context.Context, createdBy string) (open, resolv
 	return
 }
 
+// IssueKindCounts counts the issues by kind; createdBy limits it to one person's.
+func (s *Store) IssueKindCounts(ctx context.Context, createdBy string) (map[string]int, error) {
+	var rows []struct {
+		Kind string `bun:"kind"`
+		N    int    `bun:"n"`
+	}
+	q := s.DB.NewSelect().Model((*Issue)(nil)).ColumnExpr("kind").ColumnExpr("COUNT(*) AS n").Group("kind")
+	if createdBy != "" {
+		q = q.Where("created_by = ?", createdBy)
+	}
+	err := q.Scan(ctx, &rows)
+	out := map[string]int{}
+	for _, r := range rows {
+		out[r.Kind] = r.N
+	}
+	return out, err
+}
+
 func (s *Store) IssueComments(ctx context.Context, issueIDs []string) ([]IssueComment, error) {
 	var rows []IssueComment
 	if len(issueIDs) == 0 {

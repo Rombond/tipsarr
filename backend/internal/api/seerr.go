@@ -130,7 +130,7 @@ func MountSeerr(r chi.Router, d Deps) {
 		get("/issue/{id:[0-9]+}", s.issueAct(func(ctx context.Context, u *store.User, id string, _ *http.Request) (*issues.IssueThread, error) {
 			return s.d.Issues.Get(ctx, u, id)
 		}))
-		post("/issue/{id:[0-9]+}/comment", 201, s.issueAct(func(ctx context.Context, u *store.User, id string, r *http.Request) (*issues.IssueThread, error) {
+		post("/issue/{id:[0-9]+}/comment", 200, s.issueAct(func(ctx context.Context, u *store.User, id string, r *http.Request) (*issues.IssueThread, error) {
 			var in struct {
 				Message string `json:"message"`
 			}
@@ -395,7 +395,7 @@ func (s seerrAPI) publicSettings(w http.ResponseWriter, r *http.Request) {
 		"movie4kEnabled": false, "series4kEnabled": false,
 		"discoverRegion": "", "streamingRegion": "", "originalLanguage": "", "mediaServerType": 2, "partialRequestsEnabled": true,
 		"enableSpecialEpisodes": false, "cacheImages": false, "vapidPublic": "", "enablePushRegistration": false, "locale": "en",
-		"emailEnabled": false, "newPlexLogin": true, "youtubeUrl": "", "versionCheck": false,
+		"emailEnabled": false, "newPlexLogin": true, "youtubeUrl": "", "versionCheck": false, "plexClientIdentifier": "",
 	})
 }
 
@@ -410,18 +410,39 @@ func seerrPerms(u *store.User) int64 {
 }
 
 func (s seerrAPI) me(ctx context.Context, u *store.User) (any, error) {
-	nums, err := s.d.Store.SeerrNums(ctx, store.SeerrUser, []string{u.ID})
+	users, err := s.people(ctx, []string{u.ID})
 	if err != nil {
 		return nil, err
 	}
-	o := seerrUser(nums, u.ID, u.Name)
-	o["permissions"], o["createdAt"], o["jellyfinUserId"] = seerrPerms(u), seerr.Time(u.CreatedAt), u.ID
+	o := users.view(u.ID, u.Name)
+	o["permissions"], o["jellyfinUserId"] = seerrPerms(u), u.ID
 	o["settings"] = seerr.Obj{"locale": media.LanguageCode(u.Language), "discoverRegion": u.Region, "streamingRegion": u.Region, "originalLanguage": ""}
 	return o, nil
 }
 
-func seerrUser(nums map[string]int64, id, name string) seerr.Obj {
-	return seerr.Obj{"id": nums[id], "displayName": name, "username": name, "jellyfinUsername": name, "email": "", "avatar": "", "userType": 3}
+// seerrPeople is what it takes to show accounts to a Seerr client: their numbers and when they were created.
+type seerrPeople struct {
+	nums    map[string]int64
+	created map[string]int64
+}
+
+func (s seerrAPI) people(ctx context.Context, ids []string) (seerrPeople, error) {
+	p := seerrPeople{created: map[string]int64{}}
+	var err error
+	if p.nums, err = s.d.Store.SeerrNums(ctx, store.SeerrUser, ids); err != nil {
+		return p, err
+	}
+	users, err := s.d.Store.ListUsers(ctx)
+	for _, u := range users {
+		p.created[u.ID] = u.CreatedAt
+	}
+	return p, err
+}
+
+func (p seerrPeople) view(id, name string) seerr.Obj {
+	created := seerr.Time(p.created[id])
+	return seerr.Obj{"id": p.nums[id], "displayName": name, "username": name, "jellyfinUsername": name, "email": "", "avatar": "", "userType": 3,
+		"createdAt": created, "updatedAt": created}
 }
 
 // person loads the account {id} names: oneself, or anyone for people who manage users.
@@ -802,7 +823,7 @@ func (s seerrAPI) requestViews(ctx context.Context, views []requests.View) ([]an
 	if err != nil {
 		return nil, err
 	}
-	users, err := s.d.Store.SeerrNums(ctx, store.SeerrUser, people)
+	users, err := s.people(ctx, people)
 	if err != nil {
 		return nil, err
 	}
@@ -822,10 +843,10 @@ func (s seerrAPI) requestViews(ctx context.Context, views []requests.View) ([]an
 		o := seerr.Obj{"id": nums[v.ID], "status": status, "type": v.Type, "is4k": false, "createdAt": seerr.Time(v.CreatedAt), "updatedAt": seerr.Time(v.UpdatedAt),
 			"seasons": seasons, "seasonCount": len(seasons), "isAutoRequest": false, "media": m, "requestedBy": nil, "modifiedBy": nil}
 		if v.RequestedBy.ID != "" { // imported from Radarr/Sonarr: nobody asked
-			o["requestedBy"] = seerrUser(users, v.RequestedBy.ID, v.RequestedBy.Name)
+			o["requestedBy"] = users.view(v.RequestedBy.ID, v.RequestedBy.Name)
 		}
 		if v.DecidedBy != nil {
-			o["modifiedBy"] = seerrUser(users, v.DecidedBy.ID, v.DecidedBy.Name)
+			o["modifiedBy"] = users.view(v.DecidedBy.ID, v.DecidedBy.Name)
 		}
 		if v.QualityProfileID > 0 {
 			o["profileId"] = v.QualityProfileID
@@ -959,7 +980,7 @@ func (s seerrAPI) issueView(ctx context.Context, t *issues.IssueThread) (any, er
 	for _, c := range t.Comments {
 		people, comments = append(people, c.User.ID), append(comments, c.ID)
 	}
-	users, err := s.d.Store.SeerrNums(ctx, store.SeerrUser, people)
+	users, err := s.people(ctx, people)
 	if err != nil {
 		return nil, err
 	}
@@ -980,16 +1001,16 @@ func (s seerrAPI) issueView(ctx context.Context, t *issues.IssueThread) (any, er
 	m := mediaInfo(t.Type, t.TMDBID, seerr.MediaAvailable)
 	m["title"], m["posterPath"] = t.Title, t.PosterPath
 	o := seerr.Obj{"id": nums[t.ID], "issueType": kind, "status": 1, "problemSeason": t.Season, "problemEpisode": t.Episode, "media": m,
-		"createdBy": seerrUser(users, t.CreatedBy.ID, t.CreatedBy.Name), "modifiedBy": nil, "createdAt": seerr.Time(t.CreatedAt), "updatedAt": seerr.Time(t.UpdatedAt)}
+		"createdBy": users.view(t.CreatedBy.ID, t.CreatedBy.Name), "modifiedBy": nil, "createdAt": seerr.Time(t.CreatedAt), "updatedAt": seerr.Time(t.UpdatedAt)}
 	if t.Status == store.IssueResolved {
 		o["status"] = 2
 	}
 	if t.ResolvedBy != nil {
-		o["modifiedBy"] = seerrUser(users, t.ResolvedBy.ID, t.ResolvedBy.Name)
+		o["modifiedBy"] = users.view(t.ResolvedBy.ID, t.ResolvedBy.Name)
 	}
 	cs := []any{}
 	for _, c := range t.Comments {
-		cs = append(cs, seerr.Obj{"id": cnums[c.ID], "user": seerrUser(users, c.User.ID, c.User.Name), "message": c.Message, "createdAt": seerr.Time(c.CreatedAt), "updatedAt": seerr.Time(c.CreatedAt)})
+		cs = append(cs, seerr.Obj{"id": cnums[c.ID], "user": users.view(c.User.ID, c.User.Name), "message": c.Message, "createdAt": seerr.Time(c.CreatedAt), "updatedAt": seerr.Time(c.CreatedAt)})
 	}
 	o["comments"] = cs
 	return o, nil
@@ -1025,7 +1046,12 @@ func (s seerrAPI) issueList(ctx context.Context, u *store.User, r *http.Request)
 
 func (s seerrAPI) issueCount(ctx context.Context, u *store.User, _ *http.Request) (any, error) {
 	open, resolved, err := s.d.Issues.Counts(ctx, u)
-	return seerr.Obj{"total": open + resolved, "open": open, "closed": resolved}, err
+	if err != nil {
+		return nil, err
+	}
+	kinds, err := s.d.Issues.KindCounts(ctx, u)
+	return seerr.Obj{"total": open + resolved, "open": open, "closed": resolved,
+		"video": kinds["video"], "audio": kinds["audio"], "subtitles": kinds["subtitles"], "others": kinds["other"]}, err
 }
 
 func (s seerrAPI) issueCreate(ctx context.Context, u *store.User, r *http.Request) (any, error) {

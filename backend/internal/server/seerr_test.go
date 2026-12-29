@@ -159,6 +159,9 @@ func TestSeerrRequests(t *testing.T) {
 	admin, _ := seerrLogin(t, e, "/auth/jellyfin", `{"username":"alice","password":"secret"}`)
 	bob, me := seerrLogin(t, e, "/auth/jellyfin", `{"username":"bob","password":"hunter2"}`)
 	bobID := num(me["id"])
+	if created, _ := me["createdAt"].(string); created == "" || strings.HasPrefix(created, "1970") || me["updatedAt"] != me["createdAt"] {
+		t.Fatalf("dates of an account = %v", me)
+	}
 
 	if resp, _ := call(t, e.app, "POST", seerrBase+"/request", `{"mediaId":5,"mediaType":"movie","is4k":true}`, bob); resp.StatusCode != 403 {
 		t.Fatalf("4K request = %d", resp.StatusCode)
@@ -246,7 +249,7 @@ func TestSeerrShowSeasonsAndIssues(t *testing.T) {
 		t.Fatalf("issue = %d %s", resp.StatusCode, body)
 	}
 	path := "/issue/" + strconv.Itoa(num(asObj(t, body)["id"]))
-	if resp, body := call(t, e.app, "POST", seerrBase+path+"/comment", `{"message":"Still none"}`, bob); resp.StatusCode != 201 || len(asObj(t, body)["comments"].([]any)) != 2 {
+	if resp, body := call(t, e.app, "POST", seerrBase+path+"/comment", `{"message":"Still none"}`, bob); resp.StatusCode != 200 || len(asObj(t, body)["comments"].([]any)) != 2 {
 		t.Fatalf("comment = %d %s", resp.StatusCode, body)
 	}
 	if resp, body := call(t, e.app, "POST", seerrBase+path+"/resolved", "", bob); resp.StatusCode != 200 || num(asObj(t, body)["status"]) != 2 {
@@ -255,7 +258,7 @@ func TestSeerrShowSeasonsAndIssues(t *testing.T) {
 	if l := seerrGet(t, e, "/issue?filter=resolved&take=20", bob); num(l["results"].([]any)[0].(map[string]any)["issueType"]) != 3 {
 		t.Fatalf("issues = %v", l)
 	}
-	if c := seerrGet(t, e, "/issue/count", bob); num(c["closed"]) != 1 || num(c["open"]) != 0 {
+	if c := seerrGet(t, e, "/issue/count", bob); num(c["closed"]) != 1 || num(c["subtitles"]) != 1 || num(c["open"]) != 0 {
 		t.Fatalf("issue count = %v", c)
 	}
 }
