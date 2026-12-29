@@ -38,7 +38,15 @@ final class PlaybackCenter {
     }
 }
 
+/// Pushes on the showing tab's stack, for controls that only have an action (tiles, menu items).
+struct OpenRoute {
+    var path: Binding<NavigationPath>?
+    @MainActor func callAsFunction(_ route: TVRoute) { path?.wrappedValue.append(route) }
+}
+
 extension EnvironmentValues {
+    @Entry var openRoute = OpenRoute()
+
     /// Set on every signed-in screen.
     @Entry var tvContext: TVContext? = nil
 }

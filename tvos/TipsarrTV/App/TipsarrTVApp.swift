@@ -85,7 +85,9 @@ private struct MainTabs: View {
     }
 
     private func stack(_ tab: String, @ViewBuilder _ root: () -> some View) -> some View {
-        NavigationStack(path: Binding { paths[tab] ?? NavigationPath() } set: { paths[tab] = $0 }) { root().tvDestinations() }
+        let path = Binding { paths[tab] ?? NavigationPath() } set: { paths[tab] = $0 }
+        return NavigationStack(path: path) { root().tvDestinations() }
+            .environment(\.openRoute, OpenRoute(path: path))
     }
 }
 

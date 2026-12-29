@@ -36,5 +36,14 @@
   "tv.player.loading": "Chargement",
   "tv.player.speed": "Vitesse",
   "tv.player.info": "Infos",
-  "tv.player.chapters": "Chapitres"
+  "tv.player.chapters": "Chapitres",
+  "tv.library.watched_any": "Vus et non vus",
+  "tv.settings.acknowledgements": "Remerciements",
+  "tv.ack.aether": "LGPL-3.0 avec exception App Store · {version}",
+  "tv.detail.jellyfin_failed": "Jellyfin ne répond pas : la lecture n’est pas disponible pour le moment.",
+  "tv.detail.season_missing": "Cette saison n’est pas dans ta bibliothèque.",
+  "tv.detail.season_partial": "Dans ta bibliothèque : {count} épisodes sur {total}",
+  "tv.player.forced": "Forcés",
+  "tv.player.output": "Sortie TV : {format}",
+  "tv.player.close": "Fermer"
 }

@@ -5,7 +5,7 @@ import Foundation
 /// `SIMCTL_CHILD_TV_SERVER=http://localhost:8089 SIMCTL_CHILD_TV_USER=alice SIMCTL_CHILD_TV_PASSWORD=test xcrun simctl launch ...`
 /// `TV_TAB` picks the first tab, `TV_OPEN=movie:1` pushes a title on it, `TV_PLAY=<Jellyfin item id>` starts playback.
 enum DebugLaunch {
-    private static func value(_ name: String) -> String? { ProcessInfo.processInfo.environment[name] }
+    private static func value(_ name: String) -> String? { ProcessInfo.processInfo.environment[name].flatMap { $0.isEmpty ? nil : $0 } }
 
     static var tab: String? { value("TV_TAB") }
 
@@ -16,6 +16,9 @@ enum DebugLaunch {
     }
 
     static var play: String? { value("TV_PLAY") }
+
+    /// `TV_QUERY` fills the search field.
+    static var query: String? { value("TV_QUERY") }
 
     @MainActor static func signIn(_ session: TVSession) async {
         guard session.account == nil, let server = value("TV_SERVER"), let user = value("TV_USER") else { return }

@@ -19347,6 +19347,72 @@
         }
       }
     },
+    "tv.ack.aether": {
+      "comment": "placeholders: version",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LGPL-3.0 with App Store exception · %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "LGPL-3.0 avec exception App Store · %@"
+          }
+        }
+      }
+    },
+    "tv.detail.jellyfin_failed": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jellyfin does not answer, so playback is not available right now."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jellyfin ne répond pas : la lecture n’est pas disponible pour le moment."
+          }
+        }
+      }
+    },
+    "tv.detail.season_missing": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This season is not in your library."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cette saison n’est pas dans ta bibliothèque."
+          }
+        }
+      }
+    },
+    "tv.detail.season_partial": {
+      "comment": "placeholders: count, total",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In your library: %1$@ of %2$@ episodes"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dans ta bibliothèque : %1$@ épisodes sur %2$@"
+          }
+        }
+      }
+    },
     "tv.episodes": {
       "localizations": {
         "en": {
@@ -19523,6 +19589,22 @@
         }
       }
     },
+    "tv.library.watched_any": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Watched or not"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vus et non vus"
+          }
+        }
+      }
+    },
     "tv.mark_unwatched": {
       "localizations": {
         "en": {
@@ -19653,6 +19735,22 @@
         }
       }
     },
+    "tv.player.close": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Close"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fermer"
+          }
+        }
+      }
+    },
     "tv.player.failed": {
       "localizations": {
         "en": {
@@ -19665,6 +19763,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Impossible de lire cette vidéo"
+          }
+        }
+      }
+    },
+    "tv.player.forced": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forced"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forcés"
           }
         }
       }
@@ -19713,6 +19827,23 @@
           "stringUnit": {
             "state": "translated",
             "value": "Épisode suivant"
+          }
+        }
+      }
+    },
+    "tv.player.output": {
+      "comment": "placeholders: format",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "TV output: %@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sortie TV : %@"
           }
         }
       }
@@ -19924,6 +20055,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Saison %@"
+          }
+        }
+      }
+    },
+    "tv.settings.acknowledgements": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Acknowledgements"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Remerciements"
           }
         }
       }

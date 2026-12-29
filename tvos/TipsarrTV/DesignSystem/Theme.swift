@@ -57,6 +57,9 @@ struct PosterTile<Artwork: View>: View {
                 .frame(width: width, height: width * Tokens.Size.posterRatio)
                 .overlay(alignment: .topTrailing) { TileBadge(state: state, watched: watched) }
                 .overlay(alignment: .bottom) { TileProgress(value: progress) }
+                // Keeps the corners round once the focus effect lifts the artwork.
+                .clipShape(.rect(cornerRadius: Tokens.Radius.lg))
+                .hoverEffect(.highlight)
             TileCaption(title: title, subtitle: subtitle, width: width)
         }
         .buttonStyle(.borderless)
@@ -80,6 +83,9 @@ struct LandscapeTile<Artwork: View>: View {
                 .frame(width: width, height: width * 9 / 16)
                 .overlay(alignment: .topTrailing) { TileBadge(state: nil, watched: watched) }
                 .overlay(alignment: .bottom) { TileProgress(value: progress) }
+                // Keeps the corners round once the focus effect lifts the artwork.
+                .clipShape(.rect(cornerRadius: Tokens.Radius.lg))
+                .hoverEffect(.highlight)
             TileCaption(title: title, subtitle: subtitle, width: width)
         }
         .buttonStyle(.borderless)
