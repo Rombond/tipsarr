@@ -661,6 +661,8 @@ final class PlayerModel {
     func setVersion(_ version: TitleVersion) {
         guard isLoaded, let context, version.id != source?.id else { return }
         VersionChoice.pick(version, among: version.item.versions)
+        // A lighter file may not have the bitrate chosen for this one.
+        let quality = PlaybackQuality.choices(for: version.source).contains(quality) ? quality : .original
         let ids = queue
         open(PlaybackTarget(itemID: version.item.id, startAt: time, sourceID: version.id, quality: quality), context: context)
         queue = ids

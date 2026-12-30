@@ -116,8 +116,7 @@ struct JFMediaSource: Codable, Sendable, Hashable, Identifiable {
     var badges: [String] {
         var out: [String] = []
         if let video {
-            let width = video.width ?? 0
-            if width >= 3200 { out.append("4K") } else if width >= 1800 { out.append("1080p") } else if width >= 1200 { out.append("720p") }
+            if let resolution = video.resolution, (video.width ?? 0) >= 1200 { out.append(resolution) }
             switch video.videoRangeType ?? "" {
             case let range where range.hasPrefix("DOVI"): out.append("Dolby Vision")
             case "HDR10Plus": out.append("HDR10+")
@@ -152,6 +151,12 @@ struct JFMediaStream: Codable, Sendable, Hashable {
     var isForced: Bool?
     var isExternal: Bool?
     var deliveryUrl: String?
+
+    /// "4K", "1080p"... By the width: a wide film has fewer lines. Smaller pictures give their own height.
+    var resolution: String? {
+        let width = width ?? 0
+        return width >= 3200 ? "4K" : width >= 1800 ? "1080p" : width >= 1200 ? "720p" : height.map { "\($0)p" }
+    }
 
     enum CodingKeys: String, CodingKey {
         case index = "Index", type = "Type", codec = "Codec", language = "Language", displayTitle = "DisplayTitle"

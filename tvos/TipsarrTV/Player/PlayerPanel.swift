@@ -131,8 +131,8 @@ struct PlayerPanel: View {
             }
         }
         PanelColumn(title: "tv.player.quality") {
-            ForEach(PlaybackQuality.allCases, id: \.self) { quality in
-                PanelRow(title: quality == .original ? L10n.string("tv.player.quality_original") : quality.label,
+            ForEach(PlaybackQuality.choices(for: model.source), id: \.self) { quality in
+                PanelRow(title: quality.label ?? L10n.string("tv.player.quality_original"),
                          detail: quality == .original ? original : nil, selected: model.quality == quality) { model.setQuality(quality) }
             }
         }
@@ -155,7 +155,7 @@ struct PlayerPanel: View {
     }
 
     private var original: String? {
-        let parts = [model.source?.video?.codec?.uppercased(), model.source?.bitrateText]
+        let parts = [model.source?.video?.resolution, model.source?.video?.codec?.uppercased(), model.source?.bitrateText]
         let text = parts.compactMap { $0 }.joined(separator: " · ")
         return text.isEmpty ? nil : text
     }

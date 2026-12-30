@@ -1,15 +1,25 @@
 import Foundation
 
-/// Picture quality asked for. Anything but the original is converted by the server.
-enum PlaybackQuality: String, CaseIterable, Sendable {
-    case original, high, medium, low, minimal
+/// Picture quality asked for. Anything but the original is converted by the server, which picks the resolution for the bitrate.
+struct PlaybackQuality: Hashable, Sendable {
+    /// Bits per second, sound included; nil for the original file.
+    var bitrate: Int?
 
-    var width: Int { switch self { case .original, .high: 1920; case .medium, .low: 1280; case .minimal: 854 } }
-    var megabits: Double { switch self { case .original: 400; case .high: 20; case .medium: 8; case .low: 4; case .minimal: 1.5 } }
-    /// "1080p · 20 Mb/s"
-    var label: String {
-        let height = switch self { case .original, .high: "1080p"; case .medium, .low: "720p"; case .minimal: "480p" }
-        return "\(height) · \(megabits.formatted()) Mb/s"
+    static let original = PlaybackQuality()
+    /// The bitrates Jellyfin's own web player offers.
+    private static let steps = [120_000_000, 80_000_000, 60_000_000, 40_000_000, 20_000_000, 15_000_000, 10_000_000, 8_000_000,
+                                6_000_000, 4_000_000, 3_000_000, 1_500_000, 720_000, 420_000]
+
+    /// The original, then what is lighter than the file: a conversion to more would only lose quality.
+    static func choices(for source: JFMediaSource?) -> [PlaybackQuality] {
+        let limit = source?.bitrate.flatMap { $0 > 0 ? $0 : nil } ?? .max
+        return [.original] + steps.filter { $0 < limit }.map { PlaybackQuality(bitrate: $0) }
+    }
+
+    /// "6 Mb/s", "720 kb/s"; nil for the original.
+    var label: String? {
+        guard let bitrate else { return nil }
+        return bitrate < 1_000_000 ? "\(bitrate / 1000) kb/s" : "\((Double(bitrate) / 1_000_000).formatted()) Mb/s"
     }
 }
 
@@ -21,12 +31,12 @@ extension JellyfinClient {
         var body: [String: Any] = [
             "UserId": userID,
             "StartTimeTicks": JFTicks.ticks(start),
-            "MaxStreamingBitrate": Int(quality.megabits * 1_000_000),
+            "MaxStreamingBitrate": quality.bitrate ?? Self.maxBitrate,
             "EnableDirectPlay": !transcode,
             "EnableDirectStream": !transcode,
             "EnableTranscoding": true,
             "AutoOpenLiveStream": true,
-            "DeviceProfile": Self.deviceProfile(quality),
+            "DeviceProfile": Self.deviceProfile,
         ]
         if let source { body["MediaSourceId"] = source }
         if let audio { body["AudioStreamIndex"] = audio }
@@ -37,7 +47,7 @@ extension JellyfinClient {
     private static var maxBitrate: Int { 400_000_000 }
 
     /// The engine reads nearly everything, so the server has no reason to transcode.
-    private static func deviceProfile(_ quality: PlaybackQuality) -> [String: Any] {
+    private static var deviceProfile: [String: Any] {
         let text = ["srt", "subrip", "ass", "ssa", "vtt", "webvtt", "mov_text"]
         let bitmap = ["pgssub", "pgs", "dvdsub", "dvbsub", "sup"]
         let subtitles = (text + bitmap).map { ["Format": $0, "Method": "Embed"] }
@@ -55,10 +65,7 @@ extension JellyfinClient {
                 "BreakOnNonKeyFrames": true,
             ]],
             "SubtitleProfiles": subtitles,
-            "CodecProfiles": quality == .original ? [] : [[
-                "Type": "Video",
-                "Conditions": [["Condition": "LessThanEqual", "Property": "Width", "Value": "\(quality.width)", "IsRequired": false]],
-            ]],
+            "CodecProfiles": [[String: Any]](),
         ]
     }
 

@@ -39,6 +39,10 @@ A button skips the intro, the recap or the credits: press the center of the remo
 
 A thin yellow band in the corner of a title means it was not watched. Once started, the band is wider and shows how far you are: in the movie or episode, or in the whole show. A watched title has no band.
 
+## Picture quality
+
+During playback, the Video tab sets the quality. Original plays the file as it is, and shows its definition, codec and bitrate. The other choices are bitrates below that of the file: Jellyfin converts the video, and picks the definition that suits the bitrate. They help on a slow connection.
+
 ## Several versions of a movie or episode
 
 When Jellyfin has several files, a button next to Play shows the version and opens the list, with the format, bitrate, size, codecs and full name of each file. The best one is used first (definition, then HDR, then bitrate); a choice is kept for that title on this Apple TV. It works whether Jellyfin shows the files as one title, or a movie is in two libraries (one for 4K, for example). During playback, files of one title can also be changed in the Video tab.
