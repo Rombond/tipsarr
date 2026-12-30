@@ -4,8 +4,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/http"
+	"strings"
+	"time"
 )
+
+// addMovieRetryDelays are the waits before each new try when Radarr answers with the metadata race
+// (see isMetadataRace). A variable so tests do not wait.
+var addMovieRetryDelays = []time.Duration{time.Second, 2 * time.Second, 4 * time.Second}
 
 type Movie struct {
 	ID               int    `json:"id"`
@@ -56,14 +63,41 @@ func (c *Client) AddMovie(ctx context.Context, tmdbID, qualityProfileID int, roo
 	lookup["minimumAvailability"] = "released"
 	lookup["addOptions"] = map[string]any{"searchForMovie": true}
 
-	var created Movie
-	if err := c.send(ctx, http.MethodPost, "/movie", lookup, &created); err != nil {
+	for try := 0; ; try++ {
+		var created Movie
+		err := c.send(ctx, http.MethodPost, "/movie", lookup, &created)
+		if err == nil {
+			return created.ID, nil
+		}
 		if errors.Is(err, ErrDryRun) {
 			return 0, err
 		}
-		return 0, fmt.Errorf("add movie: %w", err)
+		if !isMetadataRace(err) || try >= len(addMovieRetryDelays) {
+			return 0, fmt.Errorf("add movie: %w", err)
+		}
+		slog.Info("radarr was saving the same movie from its collection, trying again", "tmdbId", tmdbID, "try", try+1)
+		select {
+		case <-ctx.Done():
+			return 0, fmt.Errorf("add movie: %w", ctx.Err())
+		case <-time.After(addMovieRetryDelays[try]):
+		}
+		// something else may have added it meanwhile
+		if existing, err := c.MovieByTMDB(ctx, tmdbID); err != nil {
+			return 0, err
+		} else if existing != nil {
+			return existing.ID, nil
+		}
 	}
-	return created.ID, nil
+}
+
+// isMetadataRace reports whether Radarr refused a movie because it was saving the same movie's
+// metadata at that moment. Adding a movie makes Radarr refresh its collection in the background,
+// which stores the metadata of every movie in it; adding another movie of the collection then hits
+// the unique index on MovieMetadata.TmdbId. Nothing was added, and a new try finds the saved row.
+func isMetadataRace(err error) bool {
+	var se *statusError
+	return errors.As(err, &se) && strings.Contains(se.body, "MovieMetadata") &&
+		strings.Contains(strings.ToLower(se.body), "unique")
 }
 
 // Movies lists every movie Radarr tracks.
