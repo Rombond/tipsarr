@@ -164,6 +164,9 @@ final class VideoEngine {
         var options = LoadOptions(httpHeaders: source.headers)
         options.matchContentEnabled = Self.matchContentEnabled
         options.nativeRemoteHLS = source.isTranscode
+        // Three times the engine's own 10: rides out a short network cut. In pieces of the file, about 4 s each or more.
+        // No effect on a converted video, which AVPlayer loads by itself.
+        options.forwardBufferSegments = 30
         options.externalSubtitles = source.subtitles.map {
             ExternalSubtitleTrack(url: $0.url, name: $0.name, language: $0.language, httpHeaders: source.headers)
         }
