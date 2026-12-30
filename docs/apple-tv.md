@@ -41,7 +41,9 @@ A thin yellow band in the corner of a title means it was not watched. Once start
 
 ## Picture quality
 
-During playback, the Video tab sets the quality. Original plays the file as it is, and shows its definition, codec and bitrate. The other choices are bitrates below that of the file: Jellyfin converts the video, and picks the definition that suits the bitrate. They help on a slow connection.
+During playback, the Video tab sets the quality. Original plays the file as it is, and shows its definition, codec and bitrate. The other choices are bitrates below that of the file: Jellyfin converts the video, and picks the definition that suits the bitrate. They help on a slow connection. Once the converted video plays, the quality in use says in which definition it is received.
+
+The Data tab compares the file with what reaches the Apple TV: resolution, codec, bitrate, frames per second, dynamic range and sound. The bitrate of the file is an average of everything it holds, all sound tracks included. The received one is that of the last seconds played, or the one Jellyfin announces when it converts the video.
 
 ## Several versions of a movie or episode
 

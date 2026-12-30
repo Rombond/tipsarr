@@ -71,6 +71,7 @@ final class PlayerModel {
     private(set) var time = 0.0
     private(set) var duration = 0.0
     private(set) var badges: [String] = []
+    private(set) var received = ReceivedVideo()
     private(set) var outputRange: VideoRange = .sdr
     private(set) var audio: [Track] = []
     private(set) var subtitles: [Track] = []
@@ -168,6 +169,11 @@ final class PlayerModel {
         }
         video.onTracks = { [weak self] in self?.tracksChanged() }
         video.onRange = { [weak self] in self?.updateBadges() }
+        video.onReceived = { [weak self] in
+            guard let self else { return }
+            received = video.received
+            updateBadges()
+        }
         video.onChapters = { [weak self] in self?.chapters = self?.video.chapters ?? [] }
         video.onCommand = { [weak self] in self?.perform($0) }
     }
@@ -715,14 +721,70 @@ final class PlayerModel {
         guard let source else { return }
         outputRange = video.outputRange
         var found = source.badges
-        let resolution = found.first { ["4K", "1080p", "720p"].contains($0) }
-        let range = video.sourceRange.badge ?? found.first { ["Dolby Vision", "HDR10+", "HDR10", "HLG"].contains($0) }
+        // What is on screen: of a converted video, nothing is taken from the file.
+        let resolution = isTranscode ? receivedResolution : found.first { ["4K", "1080p", "720p"].contains($0) }
+        let range = video.sourceRange.badge ?? (isTranscode ? [] : found).first { ["Dolby Vision", "HDR10+", "HDR10", "HLG"].contains($0) }
         let stream = source.mediaStreams?.first { $0.type == "Audio" && $0.index == audioIndex }
-        let engineTrack = audioIndex.flatMap(engineAudioID).flatMap { id in video.audioTracks.first { $0.id == id } }
-        let atmos = engineTrack?.isAtmos == true || Self.isAtmos(stream)
-        let channels = stream?.channels ?? 0
+        let engineTrack = receivedAudio
+        let atmos = engineTrack?.isAtmos == true || (!isTranscode && Self.isAtmos(stream))
+        let channels = (isTranscode ? engineTrack?.channels : stream?.channels) ?? 0
         found = [resolution, range, atmos ? "Dolby Atmos" : channels >= 8 ? "7.1" : channels >= 6 ? "5.1" : nil].compactMap { $0 }
         if found != badges { badges = found }
+    }
+
+    var receivedResolution: String? { JFMediaStream.resolution(width: received.width, height: received.height) }
+
+    /// The server sends one track, not numbered like those of the file.
+    private var receivedAudio: VideoTrack? {
+        let tracks = video.audioTracks
+        let id = isTranscode ? video.activeAudioID : audioIndex.flatMap(engineAudioID)
+        return tracks.first { $0.id == id } ?? (isTranscode ? tracks.first { !$0.isExternal } : nil)
+    }
+
+    struct DataRow: Identifiable {
+        var id: String
+        var file: String?
+        var received: String?
+    }
+
+    /// The file on the server next to what reaches the TV. A row with nothing known is left out.
+    func dataRows() -> [DataRow] {
+        let file = source?.video
+        let sound = source?.mediaStreams?.first { $0.type == "Audio" && $0.index == audioIndex }
+        let track = receivedAudio
+        func size(_ width: Int?, _ height: Int?) -> String? {
+            guard let width, let height else { return nil }
+            return "\(width) × \(height)"
+        }
+        func rate(_ value: Double?) -> String? { value.map { $0.formatted(.number.precision(.fractionLength(0...3))) } }
+        func audio(_ codec: String?, _ profile: String?, _ channels: Int?, _ atmos: Bool) -> String? {
+            let parts = [codec.map { Self.codecName($0, profile: profile) }, Self.channelsText(channels ?? 0), atmos ? "Atmos" : nil]
+            let text = parts.compactMap { $0 }.joined(separator: " ")
+            return text.isEmpty ? nil : text
+        }
+        let rows = [
+            DataRow(id: "tv.player.data_playback", received: L10n.string(isTranscode ? "tv.player.data_converted" : "tv.player.data_direct")),
+            DataRow(id: "tv.player.data_resolution", file: size(file?.width, file?.height), received: size(received.width, received.height)),
+            DataRow(id: "tv.player.data_codec", file: file?.codec?.uppercased(), received: received.codec?.uppercased()),
+            DataRow(id: "tv.player.data_bitrate", file: source?.bitrateText.map { L10n.string("tv.player.data_average", $0) },
+                    received: video.receivedBitrate.flatMap(JFMediaSource.bitrateText)
+                        .map { L10n.string(isTranscode ? "tv.player.data_announced" : "tv.player.data_now", $0) }),
+            DataRow(id: "tv.player.data_fps", file: rate(file?.frameRate), received: rate(received.frameRate)),
+            DataRow(id: "tv.player.data_range", file: file.map { $0.rangeName ?? "SDR" }, received: received.width == nil ? nil : video.sourceRange.badge ?? "SDR"),
+            DataRow(id: "tv.player.data_sound", file: audio(sound?.codec, sound?.profile, sound?.channels, Self.isAtmos(sound)),
+                    received: audio(track?.codec, isTranscode ? nil : sound?.profile, track?.channels, track?.isAtmos == true)),
+            DataRow(id: "tv.player.data_ahead", received: video.secondsAhead.map { "\(Int($0)) s" }),
+        ]
+        return rows.filter { $0.file != nil || $0.received != nil }
+    }
+
+    private static func channelsText(_ channels: Int) -> String? {
+        switch channels {
+        case 8...: "7.1"
+        case 6...: "5.1"
+        case 2: "2.0"
+        default: nil
+        }
     }
 
     private static func isAtmos(_ stream: JFMediaStream?) -> Bool {
@@ -738,12 +800,7 @@ final class PlayerModel {
         if let name = stream.title, name != title { detail.append(name) }
         if stream.type == "Audio" {
             if isAtmos(stream) { detail.append("Dolby Atmos") } else if let codec = stream.codec { detail.append(codecName(codec, profile: stream.profile)) }
-            switch stream.channels ?? 0 {
-            case 8...: detail.append("7.1")
-            case 6...: detail.append("5.1")
-            case 2: detail.append("2.0")
-            default: break
-            }
+            if let channels = channelsText(stream.channels ?? 0) { detail.append(channels) }
         } else if stream.isForced == true {
             detail.append(L10n.string("tv.player.forced"))
         }

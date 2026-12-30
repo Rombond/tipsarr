@@ -114,5 +114,22 @@
   "tv.player.mark_ads": "pub",
   "tv.home.recent": "Ajoutés récemment",
   "tv.watched_share": "{percent} vu",
-  "tv.version": "Version"
+  "tv.version": "Version",
+  "tv.player.data": "Données",
+  "tv.player.data_file": "Fichier",
+  "tv.player.data_received": "Reçu",
+  "tv.player.data_playback": "Lecture",
+  "tv.player.data_direct": "Directe, sans conversion",
+  "tv.player.data_converted": "Convertie par Jellyfin",
+  "tv.player.data_resolution": "Résolution",
+  "tv.player.data_codec": "Codec vidéo",
+  "tv.player.data_bitrate": "Débit",
+  "tv.player.data_fps": "Images par seconde",
+  "tv.player.data_range": "Plage dynamique",
+  "tv.player.data_sound": "Son",
+  "tv.player.data_ahead": "Avance chargée",
+  "tv.player.received_in": "Reçu en {resolution}",
+  "tv.player.data_average": "{bitrate} en moyenne",
+  "tv.player.data_now": "{bitrate} en ce moment",
+  "tv.player.data_announced": "{bitrate} annoncé"
 }

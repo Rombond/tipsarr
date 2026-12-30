@@ -114,5 +114,22 @@
   "tv.player.mark_ads": "ads",
   "tv.home.recent": "Recently added",
   "tv.watched_share": "{percent} watched",
-  "tv.version": "Version"
+  "tv.version": "Version",
+  "tv.player.data": "Data",
+  "tv.player.data_file": "File",
+  "tv.player.data_received": "Received",
+  "tv.player.data_playback": "Playback",
+  "tv.player.data_direct": "Direct, not converted",
+  "tv.player.data_converted": "Converted by Jellyfin",
+  "tv.player.data_resolution": "Resolution",
+  "tv.player.data_codec": "Video codec",
+  "tv.player.data_bitrate": "Bitrate",
+  "tv.player.data_fps": "Frames per second",
+  "tv.player.data_range": "Dynamic range",
+  "tv.player.data_sound": "Sound",
+  "tv.player.data_ahead": "Loaded ahead",
+  "tv.player.received_in": "Received in {resolution}",
+  "tv.player.data_average": "{bitrate} on average",
+  "tv.player.data_now": "{bitrate} right now",
+  "tv.player.data_announced": "{bitrate} announced"
 }

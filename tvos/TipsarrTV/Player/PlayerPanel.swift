@@ -10,7 +10,7 @@ struct PlayerPanel: View {
     @State private var tabsReached = Date.now
 
     private enum Tab: Hashable, CaseIterable {
-        case info, video, audio, subtitles
+        case info, video, audio, subtitles, data
 
         var title: LText {
             switch self {
@@ -18,6 +18,7 @@ struct PlayerPanel: View {
             case .video: "tv.player.video"
             case .audio: "tv.player.audio"
             case .subtitles: "tv.player.subtitles"
+            case .data: "tv.player.data"
             }
         }
     }
@@ -67,6 +68,7 @@ struct PlayerPanel: View {
         case .video: columns { video }
         case .audio: columns { audio }
         case .subtitles: columns { subtitles }
+        case .data: data
         }
     }
 
@@ -133,7 +135,7 @@ struct PlayerPanel: View {
         PanelColumn(title: "tv.player.quality") {
             ForEach(PlaybackQuality.choices(for: model.source), id: \.self) { quality in
                 PanelRow(title: quality.label ?? L10n.string("tv.player.quality_original"),
-                         detail: quality == .original ? original : nil, selected: model.quality == quality) { model.setQuality(quality) }
+                         detail: detail(quality), selected: model.quality == quality) { model.setQuality(quality) }
             }
         }
         PanelColumn(title: "tv.player.speed") {
@@ -154,10 +156,45 @@ struct PlayerPanel: View {
         return parts.isEmpty ? nil : parts.joined(separator: " · ")
     }
 
+    /// The file's own figures, and on the quality in use the definition the server sends.
+    private func detail(_ quality: PlaybackQuality) -> String? {
+        let received = model.isConverted && quality == model.quality
+            ? model.receivedResolution.map { L10n.string("tv.player.received_in", $0) } : nil
+        let parts = [quality == .original ? original : nil, received].compactMap { $0 }
+        return parts.isEmpty ? nil : parts.joined(separator: " · ")
+    }
+
     private var original: String? {
         let parts = [model.source?.video?.resolution, model.source?.video?.codec?.uppercased(), model.source?.bitrateText]
         let text = parts.compactMap { $0 }.joined(separator: " · ")
         return text.isEmpty ? nil : text
+    }
+
+    // MARK: Data
+
+    private var data: some View {
+        // The bitrate and what is loaded ahead move.
+        TimelineView(.periodic(from: .now, by: 1)) { _ in
+            Grid(alignment: .leading, horizontalSpacing: 80, verticalSpacing: 14) {
+                GridRow {
+                    Color.clear.gridCellUnsizedAxes([.horizontal, .vertical]).accessibilityHidden(true)
+                    Text("tv.player.data_file")
+                    Text("tv.player.data_received")
+                }
+                .font(.headline).foregroundStyle(.secondary)
+                ForEach(model.dataRows()) { row in
+                    GridRow {
+                        Text(verbatim: L10n.string(row.id)).foregroundStyle(.secondary)
+                        Text(verbatim: row.file ?? "").frame(minWidth: 380, alignment: .leading)
+                        Text(verbatim: row.received ?? "").frame(minWidth: 380, alignment: .leading)
+                    }
+                    .font(.callout).monospacedDigit().lineLimit(1)
+                    .accessibilityElement(children: .combine)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, TVLayout.edge)
     }
 
     // MARK: Audio

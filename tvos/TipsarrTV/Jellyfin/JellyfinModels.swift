@@ -117,13 +117,7 @@ struct JFMediaSource: Codable, Sendable, Hashable, Identifiable {
         var out: [String] = []
         if let video {
             if let resolution = video.resolution, (video.width ?? 0) >= 1200 { out.append(resolution) }
-            switch video.videoRangeType ?? "" {
-            case let range where range.hasPrefix("DOVI"): out.append("Dolby Vision")
-            case "HDR10Plus": out.append("HDR10+")
-            case "HDR10": out.append("HDR10")
-            case "HLG": out.append("HLG")
-            default: break
-            }
+            if let range = video.rangeName { out.append(range) }
         }
         let audio = mediaStreams?.filter { $0.type == "Audio" } ?? []
         if audio.contains(where: { ($0.profile ?? "").localizedCaseInsensitiveContains("atmos") || ($0.displayTitle ?? "").localizedCaseInsensitiveContains("atmos") }) {
@@ -146,21 +140,35 @@ struct JFMediaStream: Codable, Sendable, Hashable {
     var width: Int?
     var height: Int?
     var channels: Int?
+    var frameRate: Double?
     var videoRangeType: String?
     var isDefault: Bool?
     var isForced: Bool?
     var isExternal: Bool?
     var deliveryUrl: String?
 
-    /// "4K", "1080p"... By the width: a wide film has fewer lines. Smaller pictures give their own height.
-    var resolution: String? {
-        let width = width ?? 0
-        return width >= 3200 ? "4K" : width >= 1800 ? "1080p" : width >= 1200 ? "720p" : height.map { "\($0)p" }
+    /// "Dolby Vision", "HDR10"...; nil in SDR.
+    var rangeName: String? {
+        switch videoRangeType ?? "" {
+        case let range where range.hasPrefix("DOVI"): "Dolby Vision"
+        case "HDR10Plus": "HDR10+"
+        case "HDR10": "HDR10"
+        case "HLG": "HLG"
+        default: nil
+        }
+    }
+
+    var resolution: String? { Self.resolution(width: width, height: height) }
+
+    /// "4K", "1080p", "540p"... A wide film has fewer lines: it counts as the full picture of its width.
+    static func resolution(width: Int?, height: Int?) -> String? {
+        guard let width, let height else { return nil }
+        return width >= 3200 ? "4K" : width >= 1800 ? "1080p" : width >= 1200 ? "720p" : "\(max(height, width * 9 / 16))p"
     }
 
     enum CodingKeys: String, CodingKey {
         case index = "Index", type = "Type", codec = "Codec", language = "Language", displayTitle = "DisplayTitle"
-        case title = "Title", profile = "Profile", width = "Width", height = "Height", channels = "Channels"
+        case title = "Title", profile = "Profile", width = "Width", height = "Height", channels = "Channels", frameRate = "RealFrameRate"
         case videoRangeType = "VideoRangeType", isDefault = "IsDefault", isForced = "IsForced"
         case isExternal = "IsExternal", deliveryUrl = "DeliveryUrl"
     }

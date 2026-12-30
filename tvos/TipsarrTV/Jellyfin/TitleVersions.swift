@@ -57,7 +57,11 @@ extension JFMediaSource {
     var formatTitle: String { badges.isEmpty ? name ?? fileName ?? id : badges.joined(separator: " · ") }
     /// "54 Mb/s", the average over the whole file.
     var bitrateText: String? {
-        guard let bitrate, bitrate > 0 else { return nil }
+        bitrate.flatMap(Self.bitrateText)
+    }
+    static func bitrateText(_ bitrate: Int) -> String? {
+        guard bitrate > 0 else { return nil }
+        if bitrate < 1_000_000 { return "\(bitrate / 1000) kb/s" }
         let megabits = Double(bitrate) / 1_000_000
         return "\(megabits.formatted(.number.precision(.fractionLength(0...(megabits < 10 ? 1 : 0))))) Mb/s"
     }

@@ -20,8 +20,18 @@ enum VideoRange: Equatable, Sendable {
     }
 }
 
+/// The video that reaches the player: another one than the file when the server converts it.
+struct ReceivedVideo: Equatable, Sendable {
+    var width: Int?
+    var height: Int?
+    var codec: String?
+    var frameRate: Double?
+}
+
 struct VideoTrack: Equatable, Sendable {
     var id: Int
+    var codec: String
+    var channels: Int
     var isExternal: Bool
     var isAtmos: Bool
 }
@@ -93,6 +103,7 @@ final class VideoEngine {
     var onTracks: (() -> Void)?
     var onCues: (([VideoCue]) -> Void)?
     var onRange: (() -> Void)?
+    var onReceived: (() -> Void)?
     var onChapters: (() -> Void)?
     var onCommand: ((SystemCommand) -> Void)?
 
@@ -140,6 +151,10 @@ final class VideoEngine {
         Publishers.Merge(engine.$videoFormat.map { _ in () }, engine.$sourceVideoFormat.map { _ in () })
             .receive(on: DispatchQueue.main)
             .sink { [weak self] in self?.onRange?() }.store(in: &subscriptions)
+        Publishers.Merge4(engine.$sourceVideoWidth.map { _ in () }, engine.$sourceVideoHeight.map { _ in () },
+                          engine.$sourceVideoCodecName.map { _ in () }, engine.$sourceVideoFrameRate.map { _ in () })
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] in self?.onReceived?() }.store(in: &subscriptions)
     }
 
     // MARK: Session
@@ -212,6 +227,19 @@ final class VideoEngine {
     /// What is sent to the TV.
     var outputRange: VideoRange { engine.map { Self.range($0.videoFormat) } ?? .sdr }
 
+    // MARK: Received
+
+    var received: ReceivedVideo {
+        guard let engine else { return ReceivedVideo() }
+        let width = Int(engine.sourceVideoWidth), height = Int(engine.sourceVideoHeight)
+        return ReceivedVideo(width: width > 0 ? width : nil, height: height > 0 ? height : nil,
+                             codec: engine.sourceVideoCodecName, frameRate: engine.sourceVideoFrameRate)
+    }
+    /// Bits per second over the last seconds played; of a converted stream, what the server announces.
+    var receivedBitrate: Int? { engine?.liveTelemetry?.instantBitrateMbps.map { Int($0 * 1_000_000) } }
+    /// Seconds loaded ahead of the picture.
+    var secondsAhead: Double? { engine.map { max(0, $0.clock.bufferedPosition - $0.clock.sourceTime) } }
+
     // MARK: Now Playing
 
     func setNowPlaying(title: String, subtitle: String?, artwork: UIImage?) {
@@ -267,7 +295,7 @@ final class VideoEngine {
     }
 
     private static func track(_ track: TrackInfo) -> VideoTrack {
-        VideoTrack(id: track.id, isExternal: track.isExternal, isAtmos: track.isAtmos)
+        VideoTrack(id: track.id, codec: track.codec, channels: track.channels, isExternal: track.isExternal, isAtmos: track.isAtmos)
     }
 
     private static func cue(_ cue: SubtitleCue) -> VideoCue {
