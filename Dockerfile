@@ -13,7 +13,7 @@ RUN npm run build
 # 2) build the Go binary with the SPA embedded (pure Go, no CGO)
 # cross-compiled natively for the target architecture (no QEMU)
 # golang:1.26-alpine
-FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:70bd7ddea8b6cbe5d6943cde279d6b67feb10cc924fb9100d1d8757c1575b280 AS backend
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine@sha256:8a75a689dd0c842764e6df05ff6d8a06fd2c2824f3668352f747bef28e6b39fa AS backend
 ARG TARGETOS
 ARG TARGETARCH
 # the release tag, shown in the apps (Settings > server version)
